@@ -1,0 +1,823 @@
+// Pulse's Sleep, Recovery and Strain kernels, ported from the app's TypeScript
+// (src/core/engine/{sleep,recovery,strain,baselines,math}.ts and the day loop in src/pipeline/engine.ts).
+// Input: the app's own 180-day demo fixture, one record per day (fixtures/days.json).
+namespace pulse_score
+
+// ── numbers ─────────────────────────────────────────────────────────────────
+
+/// JS Math.round: half up, toward +infinity.
+pub fn js_round(x: f64, dp: u64) -> f64 {
+    let f = std.f64.pow(10.0f64, dp.to_f64())
+    return (x * f + 0.5).floor() / f
+}
+
+/// Half away from zero to `dp` decimals (the engine's one rounding rule).
+pub fn round_half_away(x: f64, dp: u64) -> f64 {
+    if x == 0.0 { return 0.0 }
+    let f = std.f64.pow(10.0f64, dp.to_f64())
+    let s: f64 = if x < 0.0 { -1.0 } else { 1.0 }
+    return s * (x.abs() * f + 0.5).floor() / f
+}
+
+pub fn clampf(x: f64, lo: f64, hi: f64) -> f64 {
+    if x < lo { return lo }
+    if x > hi { return hi }
+    return x
+}
+
+pub fn mean_of(xs: Vec<f64>) -> Option<f64> {
+    let n = xs.len()
+    if n == 0 { return .None }
+    let s: f64 = 0.0
+    for i in 0..n {
+        s += xs[i]
+    }
+    return .Some(s / n.to_f64())
+}
+
+@derive(Copy)
+pub struct Stats { pub mean: f64, pub sd: f64, pub n: f64 }
+
+/// Population mean and SD (divisor n).
+pub fn pop_stats(xs: Vec<f64>) -> Option<Stats> {
+    let n = xs.len()
+    if n == 0 { return .None }
+    let m = mean_of(xs)
+    let mu = m.unwrap_or(0.0)
+    let v: f64 = 0.0
+    for i in 0..n {
+        let d = xs[i] - mu
+        v += d * d
+    }
+    return .Some(Stats { mean: mu, sd: (v / n.to_f64()).sqrt(), n: n.to_f64() })
+}
+
+// ── baselines ───────────────────────────────────────────────────────────────
+
+@derive(Copy, std.Json)
+pub struct Agg { pub avg: f64, pub sd: f64, pub count: f64 }
+
+/// Population mean and SD of the entries' day values; count = days.
+pub fn daily_pool(entries: Vec<Agg>) -> Option<Agg> {
+    let vals: Vec<f64> = []
+    for i in 0..entries.len() {
+        vals.push(entries[i].avg)
+    }
+    let s = pop_stats(vals)
+    if s.is_none() { return .None }
+    let st = s.unwrap_or(Stats { mean: 0.0, sd: 0.0, n: 0.0 })
+    return .Some(Agg { avg: st.mean, sd: st.sd, count: st.n })
+}
+
+/// Chan's pairwise merge of per-day statistics, oldest first, with (n − 1) weights.
+pub fn chan_merge(entries: Vec<Agg>) -> Option<Agg> {
+    let n_in = entries.len()
+    if n_in == 0 { return .None }
+    let m = entries[0].avg
+    let v = entries[0].sd * entries[0].sd
+    let n = entries[0].count
+    for i in 1..n_in {
+        let cnt = entries[i].count
+        let nn = cnt + n
+        let d = entries[i].avg - m
+        m = (d * cnt) / nn + m
+        v = ((n - 1.0) * v + entries[i].sd * entries[i].sd * (cnt - 1.0) + d * d * ((cnt * n) / nn)) / (nn - 1.0)
+        n = nn
+    }
+    return .Some(Agg { avg: m, sd: v.sqrt(), count: n })
+}
+
+/// A day's baseline from the aggregates of up to 60 days before it.
+pub fn baseline(prior: Vec<Option<Agg>>, combined: bool) -> Option<Agg> {
+    let total = prior.len()
+    let start = if total > 60 { total - 60 } else { 0 }
+    let entries: Vec<Agg> = []
+    for i in start..total {
+        let e = prior[i]
+        if e.is_some() {
+            entries.push(e.unwrap_or(Agg { avg: 0.0, sd: 0.0, count: 0.0 }))
+        }
+    }
+    if combined { return chan_merge(entries) }
+    return daily_pool(entries)
+}
+
+/// Calibrated once the data spans `span_days` and there are at least 5 days.
+pub fn calibrated(first_day: f64, last_day: f64, data_days: f64, span_days: f64) -> bool {
+    return data_days >= 5.0 && first_day + span_days <= last_day
+}
+
+// ── sleep ───────────────────────────────────────────────────────────────────
+
+// Stage codes: 0 awake, 1 light, 2 deep, 3 rem, 4 unspecified (a night with no hypnogram).
+@derive(Copy)
+pub struct SleepSeg { pub s: f64, pub e: f64, pub stage: u8 }
+
+@derive(Copy)
+pub struct StageSums { pub total: f64, pub asleep: f64, pub awake: f64, pub deep: f64, pub rem: f64, pub interruptions: f64 }
+
+pub fn trim_awake_edges(segs: Vec<SleepSeg>) -> Vec<SleepSeg> {
+    let out: Vec<SleepSeg> = []
+    let n = segs.len()
+    if n == 0 { return out }
+    let first: u64 = n
+    for i in 0..n {
+        if segs[i].stage != 0 {
+            first = i
+            break
+        }
+    }
+    if first >= n { return out }
+    let last = first
+    for i in 0..n {
+        if segs[i].stage != 0 { last = i }
+    }
+    for i in first..=last {
+        out.push(segs[i])
+    }
+    return out
+}
+
+/// Seconds per stage over the trimmed segments; every interior awake segment is one interruption.
+pub fn stage_sums(segs: Vec<SleepSeg>) -> StageSums {
+    let s = StageSums { total: 0.0, asleep: 0.0, awake: 0.0, deep: 0.0, rem: 0.0, interruptions: 0.0 }
+    let trimmed = trim_awake_edges(segs)
+    for i in 0..trimmed.len() {
+        let g = trimmed[i]
+        let d = g.e - g.s
+        s.total += d
+        if g.stage == 0 {
+            s.awake += d
+            s.interruptions += 1.0
+            continue
+        }
+        s.asleep += d
+        if g.stage == 2 { s.deep += d }
+        else if g.stage == 3 { s.rem += d }
+    }
+    return s
+}
+
+pub fn has_stages(segs: Vec<SleepSeg>) -> bool {
+    for i in 0..segs.len() {
+        let st = segs[i].stage
+        if st == 1 || st == 2 || st == 3 { return true }
+    }
+    return false
+}
+
+/// 1 up to 5 interruptions, then the study's table to 12, then −0.05 each, at least 0.4.
+pub fn continuity_factor(n: f64) -> f64 {
+    if n < 6.0 { return 1.0 }
+    if n <= 12.0 {
+        let table: Vec<f64> = [0.98, 0.95, 0.91, 0.86, 0.8, 0.73, 0.65]
+        return table[(n - 6.0).to_u64()]
+    }
+    let v = (n - 12.0) * -0.05 + 0.65
+    return if v < 0.4 { 0.4 } else { v }
+}
+
+@derive(Copy)
+pub struct Targets { pub deep: f64, pub rem: f64, pub hr_dip: f64 }
+
+/// Deep-sleep and heart-rate-dip targets by age and sex; REM is always 0.2.
+pub fn sleep_targets(age: f64, male: bool) -> Targets {
+    let band: f64 = if age < 30.0 { 0.0 } else if age < 40.0 { 1.0 } else if age < 50.0 { 2.0 } else if age < 60.0 { 3.0 } else if age < 70.0 { 4.0 } else { 5.0 }
+    if band == 0.0 { return Targets { deep: 0.15, rem: 0.2, hr_dip: 0.3 } }
+    let deep = (if male { 0.14 } else { 0.15 }) - 0.01 * band
+    let dip = (if male { 0.29 } else { 0.3 }) - 0.01 * band
+    return Targets { deep: deep, rem: 0.2, hr_dip: dip }
+}
+
+/// The Sleep Score, 0–100: six components, each min(1, (x / target)^exp), weighted; missing ones are dropped.
+pub fn sleep_score(sums: StageSums, staged: bool, need_s: f64, hr_dip: Option<f64>, age: f64, male: bool) -> Option<f64> {
+    let t = sleep_targets(age, male)
+    let inputs: Vec<Option<f64>> = []
+    let r_asleep = if need_s == 0.0 { 0.0 } else { sums.asleep / need_s }
+    inputs.push(.Some(r_asleep))
+    if staged {
+        inputs.push(.Some(if need_s == 0.0 { 0.0 } else { sums.deep / need_s }))
+        inputs.push(.Some(if need_s == 0.0 { 0.0 } else { sums.rem / need_s }))
+    } else {
+        inputs.push(.None)
+        inputs.push(.None)
+    }
+    inputs.push(hr_dip)
+    inputs.push(.Some(if sums.total == 0.0 { 1.0 } else { 1.0 - sums.awake / sums.total }))
+    inputs.push(.Some(continuity_factor(sums.interruptions)))
+
+    let targets: Vec<f64> = [1.0, t.deep, 0.2, t.hr_dip, 0.97, 1.0]
+    let exps: Vec<f64> = [3.0, 2.0, 2.0, 3.0, 15.0, 10.0]
+    let weights: Vec<f64> = [0.35, 0.2, 0.2, 0.1, 0.075, 0.075]
+    let num: f64 = 0.0
+    let den: f64 = 0.0
+    for i in 0..6 {
+        let x = inputs[i]
+        if x.is_none() { continue }
+        let v = x.unwrap_or(0.0)
+        let of_target = std.f64.pow(v / targets[i], exps[i])
+        let value = if of_target < 1.0 { of_target } else { 1.0 }
+        num += weights[i] * value
+        den += weights[i]
+    }
+    let first = inputs[0].unwrap_or(0.0)
+    if first == 0.0 { return .None }
+    if !(den > 0.0) { return .None }
+    return .Some(clampf((num * 100.0) / den, 0.0, 100.0))
+}
+
+/// 1 − sleeping HR ÷ the inactive-HR baseline, at least 0.
+pub fn hr_dip(sleeping_hr: Option<f64>, inactive_baseline: Option<f64>) -> Option<f64> {
+    if sleeping_hr.is_none() || inactive_baseline.is_none() { return .None }
+    let hr = sleeping_hr.unwrap_or(0.0)
+    let base = inactive_baseline.unwrap_or(0.0)
+    if !(base > 0.0) { return .None }
+    let d = 1.0 - hr / base
+    return .Some(if d < 0.0 { 0.0 } else { d })
+}
+
+/// The Sleep Bank in minutes over up to 7 days, oldest first, weighted e^(0.3·(j − newest)).
+pub fn sleep_bank(asleep_s: Vec<f64>, goal_hours: f64) -> f64 {
+    let n = asleep_s.len()
+    let start = if n > 7 { n - 7 } else { 0 }
+    let days: Vec<f64> = []
+    for i in start..n {
+        days.push(asleep_s[i])
+    }
+    let len = days.len()
+    let out: f64 = 0.0
+    for j in 0..len {
+        if days[j] == 0.0 { continue }
+        let w = (0.3 * (j.to_f64() - (len - 1).to_f64())).exp()
+        out += ((days[j] - goal_hours * 3600.0) / 60.0) * w
+    }
+    return out
+}
+
+@derive(Copy)
+pub struct SleepNeed { pub goal_s: f64, pub strain_s: f64, pub debt_s: f64, pub need_s: f64 }
+
+/// The strain term, seconds: 1.7 h / (1 + e^((17 − S) / 3.5)) for Day Strain S on 0–21.
+pub fn strain_need_s(day_strain: Option<f64>) -> f64 {
+    if day_strain.is_none() { return 0.0 }
+    let s = day_strain.unwrap_or(0.0)
+    let strain21 = (if s > 0.0 { s } else { 0.0 }) * (21.0 / 100.0)
+    return (1.7 * 3600.0) / (1.0 + ((17.0 - strain21) / 3.5).exp())
+}
+
+/// The debt term, seconds: half the negative bank, at most an hour.
+pub fn debt_need_s(bank_min: f64) -> f64 {
+    let debt = if bank_min < 0.0 { -bank_min } else { 0.0 }
+    let half = debt * 0.5
+    let capped = if half > 60.0 { 60.0 } else { half }
+    return capped * 60.0
+}
+
+/// The night's need: goal plus the strain and debt terms, held to 6.5–11 h.
+pub fn sleep_needed(goal_hours: f64, day_strain: Option<f64>, bank_min: f64) -> SleepNeed {
+    let goal_s = goal_hours * 3600.0
+    let strain_s = strain_need_s(day_strain)
+    let debt_s = debt_need_s(bank_min)
+    let raw = goal_s + strain_s + debt_s
+    let lo = 6.5 * 3600.0
+    let hi = 11.0 * 3600.0
+    let need_s = if raw < lo { lo } else if raw > hi { hi } else { raw }
+    return SleepNeed { goal_s: goal_s, strain_s: strain_s, debt_s: debt_s, need_s: need_s }
+}
+
+@derive(Copy, std.Json)
+pub struct Span { pub s: f64, pub e: f64 }
+
+/// Sleep Consistency, 0–100: how much the asleep minutes of up to 7 recent days agree, bin by bin.
+pub fn sleep_consistency(days: Vec<Vec<Span>>) -> Option<f64> {
+    let n = days.len()
+    if n < 2 { return .None }
+    let k = Vec.filled<f64>(1440, 0.0)
+    for di in 0..n {
+        let mark = Vec.filled<bool>(1440, false)
+        let ranges = days[di]
+        for ri in 0..ranges.len() {
+            let m0 = if ranges[ri].s > 0.0 { ranges[ri].s } else { 0.0 }
+            let m1 = if ranges[ri].e < 1440.0 { ranges[ri].e } else { 1440.0 }
+            let a = m0.to_u64()
+            let b = m1.to_u64()
+            for m in a..b {
+                if !mark[m] {
+                    mark[m] = true
+                    k[m] += 1.0
+                }
+            }
+        }
+    }
+    let nn = n.to_f64()
+    let agr: f64 = 0.0
+    for m in 0..1440 {
+        let km = k[m]
+        agr += km * (km - 1.0) + (nn - km) * (nn - km - 1.0)
+    }
+    return .Some((agr / ((nn - 1.0) * nn) / 1440.0) * 100.0)
+}
+
+// ── recovery ────────────────────────────────────────────────────────────────
+
+/// Higher is better (HRV): z = (cur − mean) / sd; SD 0 gives 50.
+pub fn comp_up(cur: f64, b: Agg) -> f64 {
+    let z = if b.sd == 0.0 { 0.0 } else { (cur - b.avg) / b.sd }
+    if z < -1.0 { return 0.0 }
+    let capped = if z > 1.0 { 1.0 } else { z }
+    return (capped * 0.5 + 0.5) * 100.0
+}
+
+/// Lower is better (resting HR): z = −(cur − mean) / sd; SD 0 gives 50.
+pub fn comp_down(cur: f64, b: Agg) -> f64 {
+    if b.sd == 0.0 { return 50.0 }
+    let z = -(cur - b.avg) / b.sd
+    if z < -1.0 { return 0.0 }
+    let capped = if z > 1.0 { 1.0 } else { z }
+    return (capped * 0.5 + 0.5) * 100.0
+}
+
+/// Respiratory rate: (component − 50) · 0.2, so ±10 points at most.
+pub fn rr_adjust(cur: f64, b: Agg) -> f64 {
+    return (comp_down(cur, b) - 50.0) * 0.2
+}
+
+/// Temperature above baseline only lowers the score: 30·atan(min(z, 0) / 10), at least −30.
+pub fn temp_adjust(cur: f64, b: Agg) -> f64 {
+    let z = if b.sd == 0.0 { 0.0 } else { -(cur - b.avg) / b.sd }
+    let m = if z < 0.0 { z } else { 0.0 }
+    let v = (m / 10.0).atan() * 30.0
+    return if v < -30.0 { -30.0 } else { v }
+}
+
+/// Recovery 1–100: 0.4·HRV + 0.3·RHR + 0.3·Sleep, plus the respiratory and temperature adjustments.
+pub fn recovery(
+    hrv: Option<f64>,
+    hrv_base: Option<Agg>,
+    rhr: Option<f64>,
+    rhr_base: Option<Agg>,
+    sleep_score: Option<f64>,
+    resp: Option<f64>,
+    resp_base: Option<Agg>,
+    temp: Option<f64>,
+    temp_base: Option<Agg>,
+) -> Option<f64> {
+    if hrv.is_none() || hrv_base.is_none() || rhr.is_none() || rhr_base.is_none() || sleep_score.is_none() {
+        return .None
+    }
+    let hb = hrv_base.unwrap_or(Agg { avg: 0.0, sd: 0.0, count: 0.0 })
+    let rb = rhr_base.unwrap_or(Agg { avg: 0.0, sd: 0.0, count: 0.0 })
+    let parts_hrv = comp_up(hrv.unwrap_or(0.0), hb)
+    let parts_rhr = comp_down(rhr.unwrap_or(0.0), rb)
+    let parts_sleep = sleep_score.unwrap_or(0.0)
+    let mut_parts_resp: f64 = 0.0
+    if resp.is_some() && resp_base.is_some() {
+        mut_parts_resp = rr_adjust(resp.unwrap_or(0.0), resp_base.unwrap_or(Agg { avg: 0.0, sd: 0.0, count: 0.0 }))
+    }
+    let parts_temp: f64 = 0.0
+    if temp.is_some() && temp_base.is_some() {
+        parts_temp = temp_adjust(temp.unwrap_or(0.0), temp_base.unwrap_or(Agg { avg: 0.0, sd: 0.0, count: 0.0 }))
+    }
+    let sum = parts_hrv * 0.4 + parts_rhr * 0.3 + parts_sleep * 0.3 + mut_parts_resp + parts_temp
+    return .Some(clampf(sum, 1.0, 100.0))
+}
+
+// ── strain ──────────────────────────────────────────────────────────────────
+
+pub struct Zones { pub lowest: Vec<f64>, pub max_hr: f64 }
+
+/// Zones on % of max HR: each lower bound ceil(round1(maxHr · p)) for p = 50, 60, 70, 80, 90 %.
+pub fn zones_of(max_hr: f64) -> Zones {
+    let lowest: Vec<f64> = []
+    let ps: Vec<f64> = [0.5, 0.6, 0.7, 0.8, 0.9]
+    for i in 0..5 {
+        lowest.push(round_half_away(max_hr * ps[i], 1).ceil())
+    }
+    return Zones { lowest: lowest, max_hr: max_hr }
+}
+
+/// 0 below zone 1, else the zone (5 at and above zone 5's lower bound).
+pub fn zone_of(hr: f64, z: Zones) -> u64 {
+    if hr >= 0.0 && hr < z.lowest[0] { return 0 }
+    for k in 1..5 {
+        if hr < z.lowest[k] { return k }
+    }
+    return 5
+}
+
+/// Units per second at hr: the zone's weights interpolated over its bpm range.
+pub fn weight(hr: f64, z: Zones) -> f64 {
+    let k = zone_of(hr, z)
+    let lo = if k == 0 { 0.0 } else { z.lowest[k - 1] }
+    let hi = if k == 5 { z.max_hr } else { z.lowest[k] }
+    let wl: Vec<f64> = [0.0, 2.0, 3.0, 4.0, 7.0, 12.0]
+    let wu: Vec<f64> = [1.0, 2.0, 4.0, 7.0, 12.0, 20.0]
+    if lo == hi { return (wl[k] + wu[k]) / 2.0 }
+    return wl[k] + ((hr - lo) / (hi - lo)) * (wu[k] - wl[k])
+}
+
+@derive(Copy, std.Json)
+pub struct HrPoint { pub ts: f64, pub bpm: f64 }
+
+@derive(Copy)
+pub struct HrSeg { pub bpm: f64, pub seconds: f64 }
+
+/// Each reading lasts until the next one (start to start), at most `cap` seconds; the last adds nothing.
+pub fn segments_of(xs: Vec<HrPoint>, cap: f64) -> Vec<HrSeg> {
+    let out: Vec<HrSeg> = []
+    for i in 0..xs.len() {
+        if i + 1 >= xs.len() { break }
+        let d = xs[i + 1].ts - xs[i].ts
+        let gap = if d > 0.0 { d } else { 0.0 }
+        let seconds = if gap < cap { gap } else { cap }
+        out.push(HrSeg { bpm: xs[i].bpm, seconds: seconds })
+    }
+    return out
+}
+
+/// Strain units of segments: Σ weight · seconds; `drop_below_zone1` leaves out zone 0.
+pub fn units(segs: Vec<HrSeg>, z: Zones, drop_below_zone1: bool) -> f64 {
+    let u: f64 = 0.0
+    for i in 0..segs.len() {
+        let bpm = segs[i].bpm
+        if drop_below_zone1 && bpm >= 0.0 && bpm < z.lowest[0] { continue }
+        u += weight(bpm, z) * segs[i].seconds
+    }
+    return u
+}
+
+/// Daily Strain, a percent: 16·atan(steps / 7000) + 66·atan(U / 20000).
+pub fn day_strain(steps: f64, u: f64) -> f64 {
+    return 16.0 * (steps / 7000.0).atan() + 66.0 * (u / 20000.0).atan()
+}
+
+/// The passive pool's gap cap, seconds.
+pub fn passive_gap_s() -> f64 {
+    return 1800.0
+}
+
+// ── the fixture and the day loop ────────────────────────────────────────────
+
+@derive(std.Json)
+pub struct Meta {
+    pub max_hr: f64,
+    pub goal_hours: f64,
+    pub tz_offset_s: f64,
+    pub sex_male: bool,
+    pub age: f64,
+    pub scoring_version: u64,
+}
+
+@derive(std.Json)
+pub struct FixtureSeg { pub s: f64, pub e: f64, pub stage: u8 }
+
+@derive(std.Json)
+pub struct Workout { pub segs: Vec<HrPoint> }
+
+@derive(std.Json)
+pub struct AwakeRun { pub m0: u64, pub bpms: str }
+
+@derive(std.Json)
+pub struct Expected {
+    pub sleep: Option<f64>,
+    pub need_min: Option<f64>,
+    pub bank_min: Option<f64>,
+    pub debt_min: Option<f64>,
+    pub consistency: Option<f64>,
+    pub recovery: Option<f64>,
+    pub strain: Option<f64>,
+}
+
+@derive(std.Json)
+pub struct DayIn {
+    pub day: str,
+    pub epoch_day: u64,
+    pub day_start: f64,
+    pub day_end: f64,
+    pub has_main: bool,
+    pub main_start: Option<f64>,
+    pub main_end: Option<f64>,
+    pub main_asleep_min: Option<f64>,
+    pub main_processed: bool,
+    pub main_stages_status: Option<str>,
+    pub segs: Vec<FixtureSeg>,
+    pub naps_asleep_min: f64,
+    pub hrv_ms: Option<f64>,
+    pub rhr: Option<f64>,
+    pub resp_bpm: Option<f64>,
+    pub temp_delta_c: Option<f64>,
+    pub sleeping_hr: Option<f64>,
+    pub inactive_hr: Option<Agg>,
+    pub awake_runs: Vec<AwakeRun>,
+    pub awake_steps: f64,
+    pub workouts: Vec<Workout>,
+    pub expected: Expected,
+}
+
+@derive(std.Json)
+pub struct Fixture { pub meta: Meta, pub days: Vec<DayIn> }
+
+pub struct AggRow { pub hrv: Option<Agg>, pub rhr: Option<Agg>, pub resp: Option<Agg>, pub temp: Option<Agg>, pub inactive_hr: Option<Agg> }
+
+pub struct EngineFold {
+    pub aggs: Vec<AggRow>,
+    pub asleep_s: Vec<f64>,
+    pub prev_strain: Option<f64>,
+    pub night_starts: Vec<f64>,
+    pub night_ends: Vec<f64>,
+    pub night_has: Vec<bool>,
+    pub night_spans: Vec<Span>,
+    pub night_span_counts: Vec<u64>,
+}
+
+pub fn new_fold() -> EngineFold {
+    return EngineFold {
+        aggs: [],
+        asleep_s: [],
+        prev_strain: .None,
+        night_starts: [],
+        night_ends: [],
+        night_has: [],
+        night_spans: [],
+        night_span_counts: [],
+    }
+}
+
+pub struct DayOut {
+    pub sleep: Option<f64>,
+    pub need_min: Option<f64>,
+    pub bank_min: Option<f64>,
+    pub debt_min: Option<f64>,
+    pub consistency: Option<f64>,
+    pub recovery: Option<f64>,
+    pub strain: Option<f64>,
+}
+
+fn agg_from(v: Option<f64>) -> Option<Agg> {
+    if v.is_none() { return .None }
+    return .Some(Agg { avg: v.unwrap_or(0.0), sd: 0.0, count: 1.0 })
+}
+
+/// Local clock minutes of an instant, for the sleep-consistency grid.
+fn local_minutes(ts: f64, offset_s: f64) -> f64 {
+    let day_s = 86400.0
+    let shifted = ts + offset_s
+    let rem = shifted - (shifted / day_s).floor() * day_s
+    return rem / 60.0
+}
+
+/// The clock-minute ranges a night was asleep in, clipped to its own local day.
+fn paint(f: EngineFold, idx: u64, from_idx: Option<u64>, offset_s: f64) -> Vec<Span> {
+    let out: Vec<Span> = []
+    let start_i = span_offset(f, idx)
+    let end_i = start_i + f.night_span_counts[idx]
+    let day_start = f.night_starts[idx]
+    let day_end = f.night_ends[idx]
+    if from_idx.is_some() {
+        let fi = from_idx.unwrap_or(0)
+        let fs = span_offset(f, fi)
+        let fe = fs + f.night_span_counts[fi]
+        for i in fs..fe {
+            push_clipped(mut out, f.night_spans[i], day_start, day_end, offset_s)
+        }
+    }
+    for i in start_i..end_i {
+        push_clipped(mut out, f.night_spans[i], day_start, day_end, offset_s)
+    }
+    return out
+}
+
+fn span_offset(f: EngineFold, idx: u64) -> u64 {
+    let acc: u64 = 0
+    for i in 0..idx {
+        acc += f.night_span_counts[i]
+    }
+    return acc
+}
+
+fn push_clipped(mut out: Vec<Span>, sp: Span, day_start: f64, day_end: f64, offset_s: f64) {
+    let a = if sp.s > day_start { sp.s } else { day_start }
+    let b = if sp.e < day_end { sp.e } else { day_end }
+    if !(a < b) { return }
+    let m0 = local_minutes(a - (a % 60.0), offset_s)
+    let m1 = if b == day_end { 1440.0 } else { local_minutes(b - (b % 60.0), offset_s) }
+    if m1 > m0 {
+        out.push(Span { s: m0, e: m1 })
+    }
+}
+
+/// One day: Sleep, Recovery and Strain, then the fold the next day reads.
+pub fn score_day(mut f: EngineFold, d: DayIn, m: Meta) -> DayOut {
+    // ── strain: the waking heart rate and steps, plus each workout's units ──
+    let zones = zones_of(m.max_hr)
+    let awake: Vec<HrPoint> = []
+    for r in 0..d.awake_runs.len() {
+        let vals = d.awake_runs[r].bpms.split(",")
+        for j in 0..vals.len() {
+            let bpm = std.num.parse_f64(vals[j]) ?? 0.0
+            awake.push(HrPoint { ts: d.day_start + (d.awake_runs[r].m0 + j).to_f64() * 60.0, bpm: bpm })
+        }
+    }
+    let awake_segs = segments_of(awake, passive_gap_s())
+    let passive = units(awake_segs, zones, true)
+    let workout_units: f64 = 0.0
+    for w in 0..d.workouts.len() {
+        let segs = segments_of(d.workouts[w].segs, 1.0e18)
+        workout_units += units(segs, zones, false)
+    }
+    let strain: Option<f64> = .None
+    if awake.len() > 0 || d.awake_steps != 0.0 {
+        strain = .Some(js_round(day_strain(d.awake_steps, passive + workout_units), 2))
+    }
+
+    // ── sleep ──
+    let segs: Vec<SleepSeg> = []
+    let staged = false
+    if d.has_main {
+        let status_ok = if d.main_stages_status is .Some(st) { st == "SUCCEEDED" } else { false }
+        if status_ok && d.segs.len() > 0 && has_stages(sleep_segs_of(d.segs)) {
+            staged = true
+            for i in 0..d.segs.len() {
+                segs.push(SleepSeg { s: d.segs[i].s, e: d.segs[i].e, stage: d.segs[i].stage })
+            }
+        } else {
+            let start = d.main_start.unwrap_or(0.0)
+            let end = d.main_end.unwrap_or(0.0)
+            let asleep_s = if d.main_asleep_min.is_some() { d.main_asleep_min.unwrap_or(0.0) * 60.0 } else { end - start }
+            segs.push(SleepSeg { s: start, e: start + asleep_s, stage: 4 })
+        }
+    }
+
+    let goal = m.goal_hours
+    let previous_bank = sleep_bank(f.asleep_s, goal)
+    let need = sleep_needed(goal, f.prev_strain, previous_bank)
+    let sums = stage_sums(segs)
+
+    let inactive_base = baseline(agg_rows_of(f.aggs), true)
+    let inactive_avg: Option<f64> = .None
+    if inactive_base.is_some() {
+        inactive_avg = .Some(inactive_base.unwrap_or(Agg { avg: 0.0, sd: 0.0, count: 0.0 }).avg)
+    }
+    let dip = hr_dip(d.sleeping_hr, inactive_avg)
+
+    let score: Option<f64> = .None
+    if d.has_main {
+        score = sleep_score(sums, staged, need.need_s, dip, m.age, m.sex_male)
+    }
+    let asleep_today = sums.asleep + d.naps_asleep_min * 60.0
+    let bank_min = sleep_bank(with_last(f.asleep_s, asleep_today), goal)
+
+    // Sleep Consistency over the up-to-7 recent days with a primary sleep.
+    let spans: Vec<Span> = []
+    if d.has_main {
+        for i in 0..segs.len() {
+            if segs[i].stage != 0 {
+                spans.push(Span { s: segs[i].s, e: segs[i].e })
+            }
+        }
+    }
+    f.night_starts.push(d.day_start)
+    f.night_ends.push(d.day_end)
+    f.night_has.push(spans.len() > 0)
+    f.night_span_counts.push(spans.len())
+    for i in 0..spans.len() {
+        f.night_spans.push(spans[i])
+    }
+    let nights_n = f.night_starts.len()
+    let from = if nights_n > 8 { nights_n - 8 } else { 0 }
+    let painted: Vec<Vec<Span>> = []
+    let have_prev = false
+    let prev: u64 = from
+    for i in (from + 1)..nights_n {
+        if !f.night_has[i] { continue }
+        if have_prev {
+            painted.push(paint(f, i, .Some(prev), m.tz_offset_s))
+        } else if f.night_has[from] {
+            painted.push(paint(f, i, .Some(from), m.tz_offset_s))
+        } else {
+            painted.push(paint(f, i, .None, m.tz_offset_s))
+        }
+        prev = i
+        have_prev = true
+    }
+    let consistency = sleep_consistency(painted)
+
+    // ── recovery: Fitbit's nightly HRV and the day's resting HR against their 60-day baselines ──
+    let hrv_base = baseline(agg_values(f.aggs, 0), false)
+    let rhr_base = baseline(agg_values(f.aggs, 1), true)
+    let resp_base = baseline(agg_values(f.aggs, 2), true)
+    let temp_base = baseline(agg_values(f.aggs, 3), false)
+    let rec = recovery(d.hrv_ms, hrv_base, d.rhr, rhr_base, score, d.resp_bpm, resp_base, d.temp_delta_c, temp_base)
+    let recovery_v: Option<f64> = .None
+    if rec.is_some() {
+        recovery_v = .Some(round_half_away(rec.unwrap_or(0.0), 1))
+    }
+
+    // ── the fold ──
+    f.aggs.push(AggRow {
+        hrv: agg_from(d.hrv_ms),
+        rhr: agg_from(d.rhr),
+        resp: agg_from(d.resp_bpm),
+        temp: agg_from(d.temp_delta_c),
+        inactive_hr: d.inactive_hr,
+    })
+    f.asleep_s.push(asleep_today)
+    f.prev_strain = strain
+
+    // The Sleep row's need, bank and debt are always present (a day without a night still has them).
+    let need_min: Option<f64> = .Some(round_half_away(need.need_s / 60.0, 1))
+    let bank_out: Option<f64> = .Some(round_half_away(bank_min, 1))
+    let neg = if bank_min < 0.0 { -bank_min } else { 0.0 }
+    let debt_out: Option<f64> = .Some(round_half_away(neg, 1))
+    let sleep_out: Option<f64> = .None
+    if score.is_some() {
+        sleep_out = .Some(round_half_away(score.unwrap_or(0.0), 1))
+    }
+    let cons_out: Option<f64> = .None
+    if consistency.is_some() {
+        cons_out = .Some(round_half_away(consistency.unwrap_or(0.0), 1))
+    }
+    return DayOut {
+        sleep: sleep_out,
+        need_min: need_min,
+        bank_min: bank_out,
+        debt_min: debt_out,
+        consistency: cons_out,
+        recovery: recovery_v,
+        strain: strain,
+    }
+}
+
+fn sleep_segs_of(src: Vec<FixtureSeg>) -> Vec<SleepSeg> {
+    let out: Vec<SleepSeg> = []
+    for i in 0..src.len() {
+        out.push(SleepSeg { s: src[i].s, e: src[i].e, stage: src[i].stage })
+    }
+    return out
+}
+
+fn agg_rows_of(rows: Vec<AggRow>) -> Vec<Option<Agg>> {
+    let out: Vec<Option<Agg>> = []
+    for i in 0..rows.len() {
+        out.push(rows[i].inactive_hr)
+    }
+    return out
+}
+
+/// 0 restingHRV, 1 restingHR, 2 resp, 3 temp.
+fn agg_values(rows: Vec<AggRow>, which: u8) -> Vec<Option<Agg>> {
+    let out: Vec<Option<Agg>> = []
+    for i in 0..rows.len() {
+        if which == 0 { out.push(rows[i].hrv) }
+        else if which == 1 { out.push(rows[i].rhr) }
+        else if which == 2 { out.push(rows[i].resp) }
+        else { out.push(rows[i].temp) }
+    }
+    return out
+}
+
+fn with_last(xs: Vec<f64>, x: f64) -> Vec<f64> {
+    let out: Vec<f64> = []
+    for i in 0..xs.len() {
+        out.push(xs[i])
+    }
+    out.push(x)
+    return out
+}
+
+/// The whole fixture, one pass.
+pub fn score_fixture(fx: Fixture) -> Vec<DayOut> {
+    let fold = new_fold()
+    let out: Vec<DayOut> = []
+    for i in 0..fx.days.len() {
+        let r = score_day(mut fold, fx.days[i], fx.meta)
+        out.push(r)
+    }
+    return out
+}
+
+/// How many of the fixture's 1,260 expected values the port reproduces exactly.
+pub fn count_mismatches(fx: Fixture, out: Vec<DayOut>) -> u64 {
+    let tol: f64 = 1.0e-9
+    let bad: u64 = 0
+    for i in 0..out.len() {
+        let e = fx.days[i].expected
+        let o = out[i]
+        if !close(e.sleep, o.sleep, tol) { bad += 1 }
+        if !close(e.need_min, o.need_min, tol) { bad += 1 }
+        if !close(e.bank_min, o.bank_min, tol) { bad += 1 }
+        if !close(e.debt_min, o.debt_min, tol) { bad += 1 }
+        if !close(e.consistency, o.consistency, tol) { bad += 1 }
+        if !close(e.recovery, o.recovery, tol) { bad += 1 }
+        if !close(e.strain, o.strain, tol) { bad += 1 }
+    }
+    return bad
+}
+
+fn close(a: Option<f64>, b: Option<f64>, tol: f64) -> bool {
+    if a.is_none() && b.is_none() { return true }
+    if a.is_none() || b.is_none() { return false }
+    let d = a.unwrap_or(0.0) - b.unwrap_or(0.0)
+    let ad = if d < 0.0 { -d } else { d }
+    return ad <= tol
+}

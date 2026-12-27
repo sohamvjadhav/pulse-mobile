@@ -1,0 +1,5 @@
+Package {
+    name: "pulse_score"
+    version: "0.1.0"
+    entry: "pulse_score.main"
+}

@@ -1,0 +1,66 @@
+// Parity: the Blood port against the numbers the TypeScript pipeline stored for the same 180 days.
+// Pure: no host effects, so it runs on the VM lane without a C compiler.
+namespace pulse_score
+
+fn same(a: Option<f64>, b: Option<f64>, tol: f64) -> bool {
+    if a.is_none() && b.is_none() { return true }
+    if a.is_none() || b.is_none() { return false }
+    let d = a.unwrap_or(0.0) - b.unwrap_or(0.0)
+    let ad = if d < 0.0 { -d } else { d }
+    return ad <= tol
+}
+
+pub struct Tally {
+    pub days: u64,
+    pub sleep_ok: u64,
+    pub need_ok: u64,
+    pub bank_ok: u64,
+    pub debt_ok: u64,
+    pub cons_ok: u64,
+    pub rec_ok: u64,
+    pub strain_ok: u64,
+    pub first_bad: u64,
+    pub bad: str,
+}
+
+fn note(mut t: Tally, i: u64, field: str, a: Option<f64>, b: Option<f64>) {
+    if t.bad.len() < 400 {
+        let aw = if a is .Some(v) { std.text.show(v) } else { "null" }
+        let bw = if b is .Some(v) { std.text.show(v) } else { "null" }
+        t.bad.push("|d${i} ${field} want ${aw} got ${bw}")
+    }
+}
+
+pub fn tally(fx: Fixture, out: Vec<DayOut>) -> Tally {
+    let tol: f64 = 1.0e-9
+    let t = Tally { days: out.len(), sleep_ok: 0, need_ok: 0, bank_ok: 0, debt_ok: 0, cons_ok: 0, rec_ok: 0, strain_ok: 0, first_bad: 0, bad: "" }
+    for i in 0..out.len() {
+        let e = fx.days[i].expected
+        let o = out[i]
+        if same(e.sleep, o.sleep, tol) { t.sleep_ok += 1 } else { note(mut t, i, "sleep", e.sleep, o.sleep) }
+        if same(e.need_min, o.need_min, tol) { t.need_ok += 1 } else { note(mut t, i, "need_min", e.need_min, o.need_min) }
+        if same(e.bank_min, o.bank_min, tol) { t.bank_ok += 1 } else { note(mut t, i, "bank_min", e.bank_min, o.bank_min) }
+        if same(e.debt_min, o.debt_min, tol) { t.debt_ok += 1 } else { note(mut t, i, "debt_min", e.debt_min, o.debt_min) }
+        if same(e.consistency, o.consistency, tol) { t.cons_ok += 1 } else { note(mut t, i, "consistency", e.consistency, o.consistency) }
+        if same(e.recovery, o.recovery, tol) { t.rec_ok += 1 } else { note(mut t, i, "recovery", e.recovery, o.recovery) }
+        if same(e.strain, o.strain, tol) { t.strain_ok += 1 } else { note(mut t, i, "strain", e.strain, o.strain) }
+    }
+    return t
+}
+
+test "the port reproduces the app's Sleep, Recovery and Strain on its own 180-day fixture" {
+    let text: str = fixture_json()
+    let fx: Fixture = std.json.decode<Fixture>(text)?
+    let out = score_fixture(fx)
+    assert out.len() == fx.days.len()
+    let t = tally(fx, out)
+    assert t.days == 180
+    assert t.bad == ""
+    assert t.sleep_ok == t.days
+    assert t.need_ok == t.days
+    assert t.bank_ok == t.days
+    assert t.debt_ok == t.days
+    assert t.cons_ok == t.days
+    assert t.rec_ok == t.days
+    assert t.strain_ok == t.days
+}
