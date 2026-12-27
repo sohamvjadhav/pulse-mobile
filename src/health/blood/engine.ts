@@ -12,14 +12,19 @@ type PulseEngineModule = {
 
 let loaded: PulseEngineModule | null | undefined;
 
-function load(): PulseEngineModule | null {
-  if (loaded !== undefined) return loaded;
+/** The native module once, or null when this build does not carry it. */
+function module(): PulseEngineModule | null {
+  if (loaded === undefined) load();
+  return loaded ?? null;
+}
+
+function load(): void {
+  if (loaded !== undefined) return;
   try {
     loaded = requireNativeModule<PulseEngineModule>("PulseEngine");
   } catch {
     loaded = null;
   }
-  return loaded;
 }
 
 /** The constant the Blood bridge exports. Its presence is what "the library is loaded" means. */
@@ -28,7 +33,7 @@ export const ENGINE_CONSTANT = 424242;
 export type EngineStatus = { available: boolean; reason: string };
 
 export function engineStatus(): EngineStatus {
-  const mod = load();
+  const mod = module();
   if (!mod) return { available: false, reason: "library_not_loaded" };
   try {
     const value = mod.constant();
@@ -41,7 +46,7 @@ export function engineStatus(): EngineStatus {
 
 /** A scored series as JSON. Throws when the library is absent or the engine refuses the input; the caller falls back. */
 export function scoreJson(fixture: string): string {
-  const mod = load();
+  const mod = module();
   if (!mod) throw new Error("library_not_loaded");
   const status = engineStatus();
   if (!status.available) throw new Error(status.reason);

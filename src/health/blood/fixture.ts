@@ -1,7 +1,7 @@
 import { contextAt, minuteHr, primaryOf, timeline, within } from "@/core/engine/context";
 import { dayAggregates } from "@/core/engine/days";
 import type { Store } from "@/data/store";
-import type { Profile, Session, Stage } from "@/data/types";
+import type { Profile, Session } from "@/data/types";
 import { addDays, localMidnight } from "@/lib/time";
 import { round, touching } from "@/pipeline/data";
 import { dayRestingHr } from "@/pipeline/restingHr";
@@ -91,7 +91,8 @@ export async function buildFixture(
   const tz = profile.timeZone;
   const rows = await store.scoresIn({ from: opts.from, to: opts.to });
   const sessions = (await store.allSessions()) as Session[];
-  const segsBySession = new Map<string, { startTs: number; endTs: number; stage: string }[]>();
+  type StoredSeg = Awaited<ReturnType<Store["segmentsFor"]>>[number];
+  const segsBySession = new Map<string, StoredSeg[]>();
   for (const g of await store.segmentsFor(sessions.map((s) => s.id))) {
     const list = segsBySession.get(g.sessionId) ?? [];
     list.push(g);
@@ -138,7 +139,7 @@ export async function buildFixture(
       segs: mainSegs
         .slice()
         .sort((a, b) => a.startTs - b.startTs || a.endTs - b.endTs)
-        .map((g) => ({ s: g.startTs, e: g.endTs, stage: STAGE_IDX[g.stage as Stage] })),
+        .map((g) => ({ s: g.startTs, e: g.endTs, stage: STAGE_IDX[g.stage] ?? 0 })),
       naps_asleep_min: sessions
         .filter((s) => s.day === day && s !== main && !s.isMain)
         .reduce((a, s) => a + (s.asleepMin ?? 0), 0),
@@ -184,7 +185,9 @@ export async function buildFixture(
 
   const last = days.length ? days[days.length - 1].day : opts.to;
   const age = ageOn(profile.birthDate, last);
-  const offset = days.length ? localMidnight(last, tz) - Date.parse(`${last}T00:00:00Z`) / 1000 : 0;
+  // The engine wants the local offset as UTC plus the zone (19800 for Asia/Kolkata), so it is midnight UTC minus
+  // local midnight, not the other way round.
+  const offset = days.length ? Date.parse(`${last}T00:00:00Z`) / 1000 - localMidnight(last, tz) : 0;
   const meta: EngineMeta = {
     max_hr: profile.maxHr ?? tanaka(age),
     goal_hours: profile.sleepGoal?.hours ?? 7.5,
