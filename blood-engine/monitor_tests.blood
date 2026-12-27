@@ -1,0 +1,75 @@
+// Parity for Health Monitor: the five vitals, their ranges and statuses, and the illness signal.
+namespace pulse_score
+
+fn m_near(a: f64, b: f64) -> bool {
+    let d = a - b
+    let ad = if d < 0.0 { -d } else { d }
+    return ad <= 1.0e-9
+}
+
+fn m_opt(a: Option<f64>, b: Option<f64>) -> bool {
+    if a.is_some() != b.is_some() { return false }
+    if a.is_none() { return true }
+    return m_near(a.unwrap_or(0.0), b.unwrap_or(0.0))
+}
+
+test "health monitor matches the app's vitals, ranges and illness signal" provide { std.sys.Host } {
+    let text: str = std.sys.Fs.read_text("/workspace/blood-pulse/fixtures/monitor.json")?
+    let fx: MonitorFixture = std.json.decode<MonitorFixture>(text)?
+    let mut_bad: u64 = 0
+    let mut_checked: u64 = 0
+    let mut_state = MonitorState { rows: [] }
+    for i in 0..fx.days.len() {
+        let d = fx.days[i].clone()
+        let out = score_monitor_day(mut mut_state, d.clone())
+        if d.expected.is_none() { continue }
+        mut_checked += 1
+        let e = d.expected.clone().unwrap_or(MonitorFx { reason: .None, in_range: .None, flagged: .None, stale: .None, vitals: [], illness: .None })
+        if e.reason.clone().unwrap_or("") != out.reason {
+            mut_bad += 1
+            std.sys.Stdio.eprintln("${d.day} reason ${e.reason.clone().unwrap_or("")} vs ${out.reason}\n")
+        }
+        if e.vitals.len() != out.vitals.len() {
+            mut_bad += 1
+            std.sys.Stdio.eprintln("${d.day} vitals ${e.vitals.len()} vs ${out.vitals.len()}\n")
+        } else {
+            for k in 0..e.vitals.len() {
+                let ev = e.vitals[k].clone()
+                let ov = out.vitals[k].clone()
+                if ev.key != ov.key { mut_bad += 1; std.sys.Stdio.eprintln("${d.day} key ${ev.key} vs ${ov.key}\n") }
+                if !m_opt(ev.value, ov.value) { mut_bad += 1; std.sys.Stdio.eprintln("${d.day} ${ev.key} value ${ev.value.unwrap_or(-999.0)} vs ${ov.value.unwrap_or(-999.0)}\n") }
+                if !m_opt(ev.range_low, ov.range_low) { mut_bad += 1; std.sys.Stdio.eprintln("${d.day} ${ev.key} low ${ev.range_low.unwrap_or(-999.0)} vs ${ov.range_low.unwrap_or(-999.0)}\n") }
+                if !m_opt(ev.range_high, ov.range_high) { mut_bad += 1; std.sys.Stdio.eprintln("${d.day} ${ev.key} high ${ev.range_high.unwrap_or(-999.0)} vs ${ov.range_high.unwrap_or(-999.0)}\n") }
+                if ev.range_source.clone().unwrap_or("") != ov.range_source { mut_bad += 1; std.sys.Stdio.eprintln("${d.day} ${ev.key} src ${ev.range_source.clone().unwrap_or("")} vs ${ov.range_source}\n") }
+                if ev.status.clone().unwrap_or("") != ov.status { mut_bad += 1; std.sys.Stdio.eprintln("${d.day} ${ev.key} status ${ev.status.clone().unwrap_or("")} vs ${ov.status}\n") }
+            }
+        }
+        if e.in_range.is_some() && e.in_range.unwrap_or(0) != out.in_range { mut_bad += 1; std.sys.Stdio.eprintln("${d.day} in_range ${e.in_range.unwrap_or(0)} vs ${out.in_range}\n") }
+        if e.flagged.is_some() && e.flagged.unwrap_or(0) != out.flagged { mut_bad += 1; std.sys.Stdio.eprintln("${d.day} flagged ${e.flagged.unwrap_or(0)} vs ${out.flagged}\n") }
+        if e.stale.is_some() {
+            let es = e.stale.clone().unwrap_or([])
+            if es.len() != out.stale.len() { mut_bad += 1; std.sys.Stdio.eprintln("${d.day} stale len ${es.len()} vs ${out.stale.len()}\n") }
+        }
+        if e.illness.is_some() {
+            let ei = e.illness.clone().unwrap_or(IllnessFx { score: .None, level: .None, fired_signals: [], suppressed_by: [], signal_count: .None, copy: .None, baseline_trusted: .None })
+            if !m_opt(ei.score, .Some(out.illness.score)) { mut_bad += 1; std.sys.Stdio.eprintln("${d.day} ill score ${ei.score.unwrap_or(-1.0)} vs ${out.illness.score}\n") }
+            if ei.level.clone().unwrap_or("") != out.illness.level { mut_bad += 1; std.sys.Stdio.eprintln("${d.day} ill level ${ei.level.clone().unwrap_or("")} vs ${out.illness.level}\n") }
+            if ei.fired_signals.len() != out.illness.fired_signals.len() { mut_bad += 1; std.sys.Stdio.eprintln("${d.day} ill fired len ${ei.fired_signals.len()} vs ${out.illness.fired_signals.len()}\n") } else {
+                for k in 0..ei.fired_signals.len() {
+                    if ei.fired_signals[k] != out.illness.fired_signals[k] { mut_bad += 1; std.sys.Stdio.eprintln("${d.day} ill fired ${ei.fired_signals[k]} vs ${out.illness.fired_signals[k]}\n") }
+                }
+            }
+            if ei.suppressed_by.len() != out.illness.suppressed_by.len() { mut_bad += 1; std.sys.Stdio.eprintln("${d.day} ill supp len\n") } else {
+                for k in 0..ei.suppressed_by.len() {
+                    if ei.suppressed_by[k] != out.illness.suppressed_by[k] { mut_bad += 1; std.sys.Stdio.eprintln("${d.day} ill supp ${ei.suppressed_by[k]} vs ${out.illness.suppressed_by[k]}\n") }
+                }
+            }
+            if ei.signal_count.is_some() && ei.signal_count.unwrap_or(0) != out.illness.signal_count { mut_bad += 1; std.sys.Stdio.eprintln("${d.day} ill count ${ei.signal_count.unwrap_or(0)} vs ${out.illness.signal_count}\n") }
+            if ei.copy.clone().unwrap_or("") != out.illness.copy { mut_bad += 1; std.sys.Stdio.eprintln("${d.day} ill copy\n  app: ${ei.copy.clone().unwrap_or("")}\n  port: ${out.illness.copy}\n") }
+            if ei.baseline_trusted.is_some() && ei.baseline_trusted.unwrap_or(false) != out.illness.baseline_trusted { mut_bad += 1; std.sys.Stdio.eprintln("${d.day} ill trusted ${ei.baseline_trusted.unwrap_or(false)} vs ${out.illness.baseline_trusted}\n") }
+        }
+    }
+    std.sys.Stdio.eprintln("checked=${mut_checked} mismatches=${mut_bad}\n")
+    assert mut_checked == fx.days.len()
+    assert mut_bad == 0
+}

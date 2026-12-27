@@ -1,0 +1,438 @@
+// Health Monitor: last night's five vitals against personal ranges (Google's where the caller has them, else the
+// Winsorized EWMA baselines), plus noop's illness signal as the combined flag. Ports healthMonitor.ts and illness.ts.
+namespace pulse_score
+
+// ── Config ────────────────────────────────────────────────────────────────
+
+pub const RANGE_SIGMAS: f64 = 2.0
+pub const SPO2_FLOOR_PCT: f64 = 95.0
+pub const SPO2_CFG: MetricCfg = MetricCfg { min_val: 70.0, max_val: 100.0, floor_spread: 0.5, half_life_b: 14.0, half_life_s: 21.0 }
+pub const SKIN_TEMP_DEV_CFG: MetricCfg = MetricCfg { min_val: -5.0, max_val: 5.0, floor_spread: 0.3, half_life_b: 14.0, half_life_s: 21.0 }
+pub const MON_HRV_CFG: MetricCfg = MetricCfg { min_val: 5.0, max_val: 250.0, floor_spread: 5.0, half_life_b: 14.0, half_life_s: 21.0 }
+pub const MON_RESP_CFG: MetricCfg = MetricCfg { min_val: 4.0, max_val: 40.0, floor_spread: 0.5, half_life_b: 14.0, half_life_s: 21.0 }
+
+// illness.ts constants.
+pub const RAISE_THRESHOLD: f64 = 50.0
+pub const MILD_THRESHOLD: f64 = 25.0
+pub const MIN_CORROBORATING: u64 = 2
+pub const SIGNAL_Z_THRESHOLD: f64 = 2.0
+pub const K_Z_TO_SCORE: f64 = 22.0
+pub const PER_SIGNAL_CAP: f64 = 40.0
+pub const CONFOUNDER_DAMPEN: f64 = 0.45
+pub const DISCLAIMER_TAIL: str = "On-device estimate - not a diagnosis."
+pub const ILLNESS_BASELINE_WINDOW: u64 = 30
+pub const ILLNESS_MIN_NIGHTS: u64 = 14
+
+// 0.5 × 1.253 × the baselines' floor spreads.
+pub const SD_FLOOR_RHR: f64 = 1.253
+pub const SD_FLOOR_HRV: f64 = 3.1325
+pub const SD_FLOOR_RESP: f64 = 0.31325
+pub const SD_FLOOR_TEMP: f64 = 0.18795
+
+// ── Types ─────────────────────────────────────────────────────────────────
+
+@derive(std.Json)
+pub struct Tags {
+    pub alcohol: bool,
+    pub sauna: bool,
+    pub travel: bool,
+    pub illness: bool,
+}
+
+@derive(std.Json)
+pub struct GoogleRanges {
+    pub rhr_low: Option<f64>,
+    pub rhr_high: Option<f64>,
+    pub hrv_low: Option<f64>,
+    pub hrv_high: Option<f64>,
+    pub temp_baseline: Option<f64>,
+    pub temp_sd: Option<f64>,
+}
+
+@derive(std.Json)
+pub struct MonitorRow {
+    pub day: str,
+    pub rhr: Option<f64>,
+    pub hrv: Option<f64>,
+    pub resp: Option<f64>,
+    pub spo2: Option<f64>,
+    pub skin_temp_dev: Option<f64>,
+}
+
+@derive(std.Json)
+pub struct VitalOut {
+    pub key: str,
+    pub value: Option<f64>,
+    pub range_low: Option<f64>,
+    pub range_high: Option<f64>,
+    pub range_source: str,
+    pub status: str,
+}
+
+@derive(std.Json)
+pub struct IllnessOut {
+    pub score: f64,
+    pub level: str,
+    pub fired_signals: Vec<str>,
+    pub suppressed_by: Vec<str>,
+    pub signal_count: u64,
+    pub copy: str,
+    pub baseline_trusted: bool,
+}
+
+@derive(std.Json)
+pub struct MonitorOut {
+    pub reason: str,
+    pub stale: Vec<str>,
+    pub in_range: u64,
+    pub flagged: u64,
+    pub vitals: Vec<VitalOut>,
+    pub illness: IllnessOut,
+}
+
+// ── Fixture shapes ────────────────────────────────────────────────────────
+
+@derive(std.Json)
+pub struct VitalFx {
+    pub key: str,
+    pub value: Option<f64>,
+    pub range_low: Option<f64>,
+    pub range_high: Option<f64>,
+    pub range_source: Option<str>,
+    pub status: Option<str>,
+}
+
+@derive(std.Json)
+pub struct IllnessFx {
+    pub score: Option<f64>,
+    pub level: Option<str>,
+    pub fired_signals: Vec<str>,
+    pub suppressed_by: Vec<str>,
+    pub signal_count: Option<u64>,
+    pub copy: Option<str>,
+    pub baseline_trusted: Option<bool>,
+}
+
+@derive(std.Json)
+pub struct MonitorFx {
+    pub reason: Option<str>,
+    pub in_range: Option<u64>,
+    pub flagged: Option<u64>,
+    pub stale: Option<Vec<str>>,
+    pub vitals: Vec<VitalFx>,
+    pub illness: Option<IllnessFx>,
+}
+
+@derive(std.Json)
+pub struct MonitorDayIn {
+    pub day: str,
+    pub rhr: Option<f64>,
+    pub hrv: Option<f64>,
+    pub resp: Option<f64>,
+    pub spo2: Option<f64>,
+    pub skin_temp_dev: Option<f64>,
+    pub stale: Vec<str>,
+    pub main: bool,
+    pub tags: Tags,
+    pub google: GoogleRanges,
+    pub expected: Option<MonitorFx>,
+}
+
+@derive(std.Json)
+pub struct MonitorFixture {
+    pub days: Vec<MonitorDayIn>,
+}
+
+@derive(std.Json)
+pub struct MonitorState {
+    pub rows: Vec<MonitorRow>,
+}
+
+// ── Ranges ────────────────────────────────────────────────────────────────
+
+fn vital_status(value: Option<f64>, low: f64, high: f64, no_high: bool) -> str {
+    if value.is_none() { return "no_data" }
+    let v = value.unwrap_or(0.0)
+    if v < low { return "low" }
+    if v > high && !no_high { return "high" }
+    return "in_range"
+}
+
+fn pick(rows: Vec<MonitorRow>, idx: u64) -> Vec<Option<f64>> {
+    let out: Vec<Option<f64>> = []
+    for i in 0..rows.len() {
+        let r = rows[i].clone()
+        let v: Option<f64> = if idx == 0 { r.rhr } else if idx == 1 { r.hrv } else if idx == 2 { r.resp } else if idx == 3 { r.spo2 } else { r.skin_temp_dev }
+        out.push(v)
+    }
+    return out
+}
+
+fn cfg_of(idx: u64) -> MetricCfg {
+    if idx == 0 { return RESTING_HR }
+    if idx == 1 { return MON_HRV_CFG }
+    if idx == 2 { return MON_RESP_CFG }
+    if idx == 3 { return SPO2_CFG }
+    return SKIN_TEMP_DEV_CFG
+}
+
+fn key_of(idx: u64) -> str {
+    if idx == 0 { return "restingHr" }
+    if idx == 1 { return "hrv" }
+    if idx == 2 { return "resp" }
+    if idx == 3 { return "spo2" }
+    return "skinTempDev"
+}
+
+/// The five vitals for the newest of `rows`, with the ranges and statuses the app stores.
+pub fn health_monitor(rows: Vec<MonitorRow>, journal: Tags, google: GoogleRanges) -> MonitorOut {
+    let latest: Option<MonitorRow> = if rows.len() > 0 { .Some(rows[rows.len() - 1].clone()) } else { .None }
+    let prior: Vec<MonitorRow> = []
+    let mut_p = prior
+    for i in 0..if rows.len() > 0 { rows.len() - 1 } else { 0 } {
+        mut_p.push(rows[i].clone())
+    }
+    let prior = mut_p
+    let vitals: Vec<VitalOut> = []
+    let in_range: u64 = 0
+    let flagged: u64 = 0
+    for idx in 0..5 {
+        let vals = pick(rows.clone(), idx)
+        let value: Option<f64> = if vals.len() > 0 { vals[vals.len() - 1] } else { .None }
+        let given: Option<f64> = if idx == 0 { google.rhr_low } else if idx == 1 { google.hrv_low } else if idx == 4 { if google.temp_baseline.is_some() && google.temp_sd.is_some() && google.temp_sd.unwrap_or(0.0) > 0.0 { .Some(-1.0 * RANGE_SIGMAS * google.temp_sd.unwrap_or(0.0)) } else { .None } } else { .None }
+        let given_high: Option<f64> = if idx == 0 { google.rhr_high } else if idx == 1 { google.hrv_high } else if idx == 4 { if google.temp_baseline.is_some() && google.temp_sd.is_some() && google.temp_sd.unwrap_or(0.0) > 0.0 { .Some(RANGE_SIGMAS * google.temp_sd.unwrap_or(0.0)) } else { .None } } else { .None }
+        let no_high = idx == 1
+        let v: VitalOut = if given.is_some() && given_high.is_some() {
+            let lo = given.unwrap_or(0.0)
+            let hi = given_high.unwrap_or(0.0)
+            VitalOut { key: key_of(idx), value: value, range_low: .Some(lo), range_high: .Some(hi), range_source: "google", status: vital_status(value, lo, hi, no_high) }
+        } else {
+            let prior_vals = pick(prior.clone(), idx)
+            let state = fold_history(prior_vals, cfg_of(idx), true)
+            if !is_usable(state) {
+                VitalOut { key: key_of(idx), value: value, range_low: .None, range_high: .None, range_source: "", status: "no_data" }
+            } else {
+                let sg = sigma_of(state)
+                let lo0 = state.baseline - RANGE_SIGMAS * sg
+                let hi0 = state.baseline + RANGE_SIGMAS * sg
+                let lo = if idx == 3 { if lo0 > SPO2_FLOOR_PCT { lo0 } else { SPO2_FLOOR_PCT } } else { lo0 }
+                let hi = if idx == 3 { 100.0 } else { hi0 }
+                VitalOut { key: key_of(idx), value: value, range_low: .Some(lo), range_high: .Some(hi), range_source: "pulse", status: vital_status(value, lo, hi, no_high) }
+            }
+        }
+        if v.status == "in_range" { in_range += 1 }
+        if v.status == "high" || v.status == "low" { flagged += 1 }
+        vitals.push(v)
+    }
+    let illness = illness_from_days(rows.clone(), journal)
+    return MonitorOut { reason: "", stale: [], in_range: in_range, flagged: flagged, vitals: vitals, illness: illness }
+}
+
+// ── Illness ───────────────────────────────────────────────────────────────
+
+fn has_any_vital(d: MonitorRow) -> bool {
+    return d.rhr.is_some() || d.hrv.is_some() || d.skin_temp_dev.is_some() || d.resp.is_some()
+}
+
+fn z_against(value: Option<f64>, window: Vec<Option<f64>>, floor: f64) -> Option<f64> {
+    if value.is_none() { return .None }
+    let xs: Vec<f64> = []
+    for i in 0..window.len() {
+        if window[i].is_some() { xs.push(window[i].unwrap_or(0.0)) }
+    }
+    if xs.len() < ILLNESS_MIN_NIGHTS { return .None }
+    let mut_sum: f64 = 0.0
+    for i in 0..xs.len() { mut_sum += xs[i] }
+    let mean = mut_sum / (xs.len().to_f64())
+    let mut_ss: f64 = 0.0
+    for i in 0..xs.len() {
+        let dv = xs[i] - mean
+        mut_ss += dv * dv
+    }
+    let denom = if xs.len() > 1 { (xs.len() - 1).to_f64() } else { 1.0 }
+    let var = mut_ss / denom
+    let sd = var.sqrt()
+    let spread = if sd > floor { sd } else { floor }
+    return .Some((value.unwrap_or(0.0) - mean) / spread)
+}
+
+fn join_reasons(reasons: Vec<str>) -> str {
+    if reasons.len() == 0 { return "something" }
+    if reasons.len() == 1 { return reasons[0].clone() }
+    let head: str = ""
+    let mut_h = head
+    for i in 0..reasons.len() - 1 {
+        if i > 0 { mut_h = "${mut_h}, " }
+        mut_h = "${mut_h}${reasons[i]}"
+    }
+    return "${mut_h} and ${reasons[reasons.len() - 1]}"
+}
+
+fn evaluate(z_rhr: Option<f64>, z_temp: Option<f64>, z_hrv_down: Option<f64>, z_resp: Option<f64>, journal: Tags, trusted: bool) -> IllnessOut {
+    // Fixed key order: restingHR, skinTemp, hrv, respiration.
+    let zs: Vec<Option<f64>> = [z_rhr, z_temp, z_hrv_down, z_resp]
+    let labels: Vec<str> = ["RHR up", "skin temp up", "HRV down", "respiration up"]
+    let fired: Vec<str> = []
+    let raw: f64 = 0.0
+    let mut_raw = raw
+    let mut_count: u64 = 0
+    for i in 0..4 {
+        if zs[i].is_none() { continue }
+        let over = zs[i].unwrap_or(0.0) - SIGNAL_Z_THRESHOLD
+        if over <= 0.0 { continue }
+        mut_count += 1
+        let add = K_Z_TO_SCORE * over
+        mut_raw += if add < PER_SIGNAL_CAP { add } else { PER_SIGNAL_CAP }
+    }
+    let score = if mut_raw < 100.0 { mut_raw } else { 100.0 }
+    // Labels only for signals whose z cleared the threshold.
+    for i in 0..4 {
+        if zs[i].is_none() { continue }
+        if zs[i].unwrap_or(0.0) - SIGNAL_Z_THRESHOLD > 0.0 { fired.push(labels[i].clone()) }
+    }
+    if !trusted {
+        return IllnessOut { score: score, level: "quiet", fired_signals: fired, suppressed_by: [], signal_count: mut_count, copy: "Still learning your baseline - keeping an eye out.", baseline_trusted: false }
+    }
+    if journal.illness {
+        let agreeing = score >= MILD_THRESHOLD && mut_count >= 1
+        let copy = if agreeing { "Rest up - you logged feeling unwell, and your numbers agree. On-device estimate - not a diagnosis." } else { "Rest up - you logged feeling unwell. Take it easy today. On-device estimate - not a diagnosis." }
+        return IllnessOut { score: score, level: "alreadyUnwell", fired_signals: fired, suppressed_by: [], signal_count: mut_count, copy: copy, baseline_trusted: true }
+    }
+    if mut_count < MIN_CORROBORATING || score < MILD_THRESHOLD {
+        return IllnessOut { score: score, level: "quiet", fired_signals: fired, suppressed_by: [], signal_count: mut_count, copy: "Nothing notable - your signals look like your normal range.", baseline_trusted: true }
+    }
+    let suppressed: Vec<str> = []
+    if journal.alcohol { suppressed.push("alcohol") }
+    if journal.sauna { suppressed.push("sauna") }
+    if journal.travel { suppressed.push("travel") }
+    let phrase: str = if fired.len() == 0 { "Some signals are up" } else {
+        let mut_j: str = ""
+        for i in 0..fired.len() {
+            if i > 0 { mut_j = "${mut_j}, " }
+            mut_j = "${mut_j}${fired[i]}"
+        }
+        mut_j
+    }
+    if suppressed.len() > 0 {
+        let copy = "Some signals are up (${phrase}), but you logged ${join_reasons(suppressed.clone())} - likely that, not illness. On-device estimate - not a diagnosis."
+        return IllnessOut { score: score * CONFOUNDER_DAMPEN, level: "suppressed", fired_signals: fired, suppressed_by: suppressed, signal_count: mut_count, copy: copy, baseline_trusted: true }
+    }
+    if score < RAISE_THRESHOLD {
+        return IllnessOut { score: score, level: "mild", fired_signals: fired, suppressed_by: [], signal_count: mut_count, copy: "A few signals are mildly up (${phrase}). Nothing alarming - worth a calmer day. On-device estimate - not a diagnosis.", baseline_trusted: true }
+    }
+    return IllnessOut { score: score, level: "raised", fired_signals: fired, suppressed_by: [], signal_count: mut_count, copy: "Heads-up - your body looks strained. ${phrase}. With no alcohol or travel logged, consider taking it easy. On-device estimate - not a diagnosis.", baseline_trusted: true }
+}
+
+/// The illness read for the newest of `rows`, each signal z-scored against the 30 rows before it.
+pub fn illness_from_days(rows: Vec<MonitorRow>, journal: Tags) -> IllnessOut {
+    let start = if rows.len() > 1 { rows.len() - 1 } else { 0 }
+    let mut_prior: Vec<MonitorRow> = []
+    let from = if rows.len() > 1 {
+        let n = rows.len() - 1
+        if n > ILLNESS_BASELINE_WINDOW { n - ILLNESS_BASELINE_WINDOW } else { 0 }
+    } else { 0 }
+    for i in from..start {
+        mut_prior.push(rows[i].clone())
+    }
+    let with_vitals: Vec<MonitorRow> = []
+    for i in 0..mut_prior.len() {
+        if has_any_vital(mut_prior[i].clone()) { with_vitals.push(mut_prior[i].clone()) }
+    }
+    let mut_n_rhr: u64 = 0
+    let mut_n_hrv: u64 = 0
+    for i in 0..with_vitals.len() {
+        if with_vitals[i].rhr.is_some() { mut_n_rhr += 1 }
+        if with_vitals[i].hrv.is_some() { mut_n_hrv += 1 }
+    }
+    let trusted = mut_n_rhr >= ILLNESS_MIN_NIGHTS || mut_n_hrv >= ILLNESS_MIN_NIGHTS
+    let latest: Option<MonitorRow> = if rows.len() > 0 { .Some(rows[rows.len() - 1].clone()) } else { .None }
+    if latest.is_none() {
+        return evaluate(.None, .None, .None, .None, journal, trusted)
+    }
+    let l = latest.unwrap_or(MonitorRow { day: "", rhr: .None, hrv: .None, resp: .None, spo2: .None, skin_temp_dev: .None })
+    let rhr_z = z_against(l.rhr, pick(mut_prior.clone(), 0), SD_FLOOR_RHR)
+    let temp_z = z_against(l.skin_temp_dev, pick(mut_prior.clone(), 4), SD_FLOOR_TEMP)
+    let hrv_z = z_against(l.hrv, pick(mut_prior.clone(), 1), SD_FLOOR_HRV)
+    let resp_z = z_against(l.resp, pick(mut_prior.clone(), 2), SD_FLOOR_RESP)
+    let hrv_down: Option<f64> = if hrv_z.is_some() { .Some(-1.0 * hrv_z.unwrap_or(0.0)) } else { .None }
+    return evaluate(rhr_z, temp_z, hrv_down, resp_z, journal, trusted)
+}
+
+
+// ── The engine's band (engine.ts engineMonitor) ───────────────────────────
+
+/// Nights the band is drawn from, the night shown included.
+pub const MONITOR_WINDOW: u64 = 30
+
+fn mon_field(r: MonitorRow, key: str) -> Option<f64> {
+    if key == "restingHr" { return r.rhr }
+    if key == "hrv" { return r.hrv }
+    if key == "resp" { return r.resp }
+    if key == "spo2" { return r.spo2 }
+    return r.skin_temp_dev
+}
+
+/// Re-draws the non-oxygen vitals as mean ± 1 population SD over the last 30 nights (today included), rounded to
+/// 2 dp; SpO2 keeps the one-sided range halo computed. HRV stays one-sided: above the band is in range.
+pub fn engine_monitor(rows: Vec<MonitorRow>, move row: MonitorOut) -> MonitorOut {
+    if row.reason != "" { return row }
+    let start = if rows.len() > MONITOR_WINDOW { rows.len() - MONITOR_WINDOW } else { 0 }
+    let nights: Vec<MonitorRow> = []
+    for i in start..rows.len() {
+        nights.push(rows[i].clone())
+    }
+    let vitals: Vec<VitalOut> = []
+    let in_range: u64 = 0
+    let flagged: u64 = 0
+    for k in 0..row.vitals.len() {
+        let v = row.vitals[k].clone()
+        if v.key == "spo2" && v.value.is_none() { continue }
+        let nv: VitalOut = if v.key == "spo2" {
+            v
+        } else {
+            let xs: Vec<f64> = []
+            for i in 0..nights.len() {
+                let x = mon_field(nights[i].clone(), v.key.clone())
+                if x.is_some() { xs.push(x.unwrap_or(0.0)) }
+            }
+            let st = pop_stats(xs)
+            if st.is_none() {
+                VitalOut { key: v.key, value: v.value, range_low: .None, range_high: .None, range_source: "pulse", status: "no_data" }
+            } else {
+                let s = st.unwrap_or(Stats { mean: 0.0, sd: 0.0, n: 0.0 })
+                let lo = round_half_away(s.mean - s.sd, 2)
+                let hi = round_half_away(s.mean + s.sd, 2)
+                let status = if v.value.is_none() {
+                    "no_data"
+                } else if s.sd == 0.0 {
+                    "in_range"
+                } else if v.value.unwrap_or(0.0) < s.mean - s.sd {
+                    "low"
+                } else if v.value.unwrap_or(0.0) > s.mean + s.sd && v.key != "hrv" {
+                    "high"
+                } else {
+                    "in_range"
+                }
+                VitalOut { key: v.key, value: v.value, range_low: .Some(lo), range_high: .Some(hi), range_source: "pulse", status: status }
+            }
+        }
+        if nv.status == "in_range" { in_range += 1 }
+        if nv.status == "high" || nv.status == "low" { flagged += 1 }
+        vitals.push(nv)
+    }
+    return MonitorOut { reason: row.reason, stale: row.stale, in_range: in_range, flagged: flagged, vitals: vitals, illness: row.illness }
+}
+
+// ── The day's row (scoreHealthMonitor) ────────────────────────────────────
+
+pub fn score_monitor_day(mut state: MonitorState, d: MonitorDayIn) -> MonitorOut {
+    state.rows.push(MonitorRow { day: d.day.clone(), rhr: d.rhr, hrv: d.hrv, resp: d.resp, spo2: d.spo2, skin_temp_dev: d.skin_temp_dev })
+    let has_vitals = d.rhr.is_some() || d.hrv.is_some() || d.resp.is_some() || d.spo2.is_some() || d.skin_temp_dev.is_some()
+    if !has_vitals {
+        let reason = if d.main { "no_data" } else { "band_not_worn" }
+        return MonitorOut { reason: reason, stale: [], in_range: 0, flagged: 0, vitals: [], illness: IllnessOut { score: 0.0, level: "", fired_signals: [], suppressed_by: [], signal_count: 0, copy: "", baseline_trusted: false } }
+    }
+    let halo = health_monitor(state.rows.clone(), d.tags.clone(), d.google.clone())
+    let out = engine_monitor(state.rows.clone(), MonitorOut { reason: "", stale: d.stale.clone(), in_range: halo.in_range, flagged: halo.flagged, vitals: halo.vitals, illness: halo.illness })
+    return out
+}
