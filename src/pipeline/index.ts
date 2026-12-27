@@ -195,7 +195,7 @@ export async function runPipeline(
   if (!data) {
     Object.assign(lastRun, { stage1Days: [], stage2From: "", ms: Date.now() - t0, stage1Ms: 0, stage2Ms: 0 });
     Object.assign(lastEngine, { servedBy: "ts", reason: "no_data", days: 0, mismatches: 0, patched: 0 });
-    return { days: 0, stage1Reran: 0, changed: false, engine: { ...lastEngine } };
+    return { days: 0, stage1Reran: 0, changed: false, engine: { servedBy: lastEngine.servedBy, reason: lastEngine.reason, mismatches: lastEngine.mismatches, patched: lastEngine.patched } };
   }
   const dirty = await store.takeIntradayDirty();
   const t1 = Date.now();

@@ -76,7 +76,7 @@ beforeAll(async () => {
 
 describe("runPipeline on the 180-day seed", () => {
   it("scores every day once, under the current scoring version, with stage 1 run for all of them", () => {
-    expect(result).toEqual({ days: 180, stage1Reran: 180, changed: true });
+    expect(result).toEqual({ days: 180, stage1Reran: 180, changed: true, engine: { servedBy: "ts", reason: expect.any(String), mismatches: 0, patched: 0 } });
     expect(allDays).toHaveLength(180);
     expect(allDays[0]).toBe(ANCHOR);
     expect(allDays.at(-1)).toBe(TODAY);
@@ -641,7 +641,7 @@ describe("incremental runs", () => {
   it("is deterministic: a second run reruns no day, writes nothing and leaves every row identical", async () => {
     const before = await dump(store);
     store.writes = 0;
-    expect(await run(store)).toEqual({ days: 180, stage1Reran: 0, changed: false });
+    expect(await run(store)).toEqual({ days: 180, stage1Reran: 0, changed: false, engine: { servedBy: "ts", reason: expect.any(String), mismatches: 0, patched: 0 } });
     expect(store.writes).toBe(0);
     expect(await dump(store)).toBe(before);
   });
@@ -667,7 +667,7 @@ describe("incremental runs", () => {
     const cut = Date.parse(`${dayAt(150)}T00:00:00Z`) / 1000;
     expect(await other.compactHr(cut)).toBeGreaterThan(0);
     expect((await other.readHr(0, Infinity)).length).toBeLessThan(raw);
-    expect(await run(other)).toEqual({ days: 180, stage1Reran: 0, changed: false });
+    expect(await run(other)).toEqual({ days: 180, stage1Reran: 0, changed: false, engine: { servedBy: "ts", reason: expect.any(String), mismatches: 0, patched: 0 } });
     expect(await dump(other)).toBe(reference);
   });
 
@@ -767,6 +767,6 @@ describe("incremental runs", () => {
   });
 
   it("an empty store runs to nothing", async () => {
-    expect(await runPipeline(new MemoryStore(), PROFILE, { today: TODAY })).toEqual({ days: 0, stage1Reran: 0, changed: false });
+    expect(await runPipeline(new MemoryStore(), PROFILE, { today: TODAY })).toEqual({ days: 0, stage1Reran: 0, changed: false, engine: { servedBy: "ts", reason: expect.any(String), mismatches: 0, patched: 0 } });
   });
 });
