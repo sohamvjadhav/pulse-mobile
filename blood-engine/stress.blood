@@ -1,0 +1,645 @@
+// Stress on 6-minute slots, and the Energy Bank's step. Ported from src/core/engine/stress.ts, energyBank.ts
+// and the slots-of-day glue in src/pipeline/engine.ts.
+namespace pulse_score
+
+pub const slot_s: f64 = 360.0
+pub const hrv_lookback_s: f64 = 2160.0
+pub const stress_calibration_days: f64 = 30.0
+pub const warmup_days: f64 = 7.0
+pub const default_awake_s: f64 = 57600.0
+
+@derive(Copy, std.Json)
+pub struct HistBin { pub k: f64, pub c: f64 }
+
+@derive(std.Json)
+pub struct InactiveAgg { pub avg: f64, pub sd: f64, pub count: f64, pub hist: Vec<HistBin> }
+
+// Slot contexts: 0 awake, 1 other sleep, 2 rem and deep, 3 workout, 4 exercise.
+pub fn is_active(ctx: u8) -> bool {
+    return ctx == 3 || ctx == 4
+}
+
+pub fn is_sleep_slot(ctx: u8) -> bool {
+    return ctx == 1 || ctx == 2
+}
+
+/// Slot starts from local midnight up to the day's end (exclusive).
+pub fn slots_of(day_start: f64, day_end: f64) -> Vec<f64> {
+    let out: Vec<f64> = []
+    let t = day_start
+    while t < day_end {
+        out.push(t)
+        t += slot_s
+    }
+    return out
+}
+
+/// Any span overlapping [s, e], closed intervals as the source takes them.
+fn overlaps(xs: Vec<Span>, s: f64, e: f64) -> bool {
+    for i in 0..xs.len() {
+        if xs[i].e >= s && xs[i].s <= e { return true }
+    }
+    return false
+}
+
+/// A slot's context by overlap: workout, then sleep (rem and deep over other), then awake.
+pub fn slot_context(tl: Timeline, s: f64, e: f64) -> u8 {
+    if overlaps(tl.workouts, s, e) { return 3 }
+    let mut_rem_deep = false
+    let mut_other = false
+    for i in 0..tl.stages.len() {
+        let g = tl.stages[i]
+        if g.e >= s && g.s <= e && g.code != 0 {
+            if g.code == 2 || g.code == 3 { mut_rem_deep = true }
+            mut_other = true
+        }
+    }
+    if mut_rem_deep { return 2 }
+    if mut_other || overlaps(tl.unspecified, s, e) { return 1 }
+    return 0
+}
+
+/// A slot's heart rate: the median under 8 readings, else the 15 % trimmed mean.
+pub fn slot_hr(xs: Vec<f64>) -> Option<f64> {
+    let n = xs.len()
+    if n == 0 { return .None }
+    let a: Vec<f64> = []
+    for i in 0..xs.len() { a.push(xs[i]) }
+    a.sort()
+    if n < 8 {
+        if n % 2 == 1 { return .Some(a[n / 2]) }
+        return .Some((a[n / 2 - 1] + a[n / 2]) / 2.0)
+    }
+    let k = if (n.to_f64() * 0.15).floor() < ((n - 1) / 2).to_f64() { (n.to_f64() * 0.15).floor() } else { ((n - 1) / 2).to_f64() }
+    let ku = k.to_u64()
+    let slice: Vec<f64> = []
+    for i in ku..(n - ku) { slice.push(a[i]) }
+    return mean_of(slice)
+}
+
+/// Fills a missing slot heart rate with the mean of its nearest neighbours on both sides.
+pub fn gap_fill(hr: Vec<Option<f64>>) -> Vec<Option<f64>> {
+    let out: Vec<Option<f64>> = []
+    for i in 0..hr.len() {
+        let v = hr[i]
+        if v.is_some() {
+            out.push(v)
+            continue
+        }
+        let mut_l: Option<f64> = .None
+        if i >= 1 && hr[i - 1].is_some() { mut_l = hr[i - 1] } else if i >= 2 && hr[i - 2].is_some() { mut_l = hr[i - 2] }
+        let mut_r: Option<f64> = .None
+        if i + 1 < hr.len() && hr[i + 1].is_some() { mut_r = hr[i + 1] } else if i + 2 < hr.len() && hr[i + 2].is_some() { mut_r = hr[i + 2] }
+        if mut_l.is_some() && mut_r.is_some() {
+            out.push(.Some((mut_l.unwrap_or(0.0) + mut_r.unwrap_or(0.0)) / 2.0))
+        } else {
+            out.push(.None)
+        }
+    }
+    return out
+}
+
+/// The cumulative distribution of whole-bpm bins: [bpm, P(<= bpm)], ascending.
+pub fn cdf_of(hist: Vec<HistBin>) -> Vec<HistBin> {
+    let total: f64 = 0.0
+    for i in 0..hist.len() { total += hist[i].c }
+    let acc: f64 = 0.0
+    let out: Vec<HistBin> = []
+    for i in 0..hist.len() {
+        acc += hist[i].c
+        out.push(HistBin { k: hist[i].k, c: acc / total })
+    }
+    return out
+}
+
+fn curve(p: f64) -> f64 {
+    let xs: Vec<f64> = [0.0, 0.1, 0.4, 0.5, 0.75, 0.9, 0.97, 1.0]
+    let ys: Vec<f64> = [0.0, 3.0, 18.0, 30.0, 45.0, 60.0, 85.0, 100.0]
+    for i in 1..8 {
+        if p <= xs[i] {
+            if xs[i] == xs[i - 1] { return (ys[i - 1] + ys[i]) / 2.0 }
+            return ys[i - 1] + ((p - xs[i - 1]) / (xs[i] - xs[i - 1])) * (ys[i] - ys[i - 1])
+        }
+    }
+    return 100.0
+}
+
+/// The heart-rate score: hr's percentile on the CDF, interpolated between bins, through the curve.
+pub fn hr_score(hr: f64, cdf: Vec<HistBin>) -> f64 {
+    if cdf.len() == 0 || hr < cdf[0].k { return 0.0 }
+    let mut_p: f64 = 1.0
+    if hr == cdf[0].k {
+        mut_p = cdf[0].c
+    } else if cdf.len() > 1 {
+        let i: u64 = 1
+        while i < cdf.len() && cdf[i].k < hr { i += 1 }
+        if i < cdf.len() {
+            let k0 = cdf[i - 1].k
+            let v0 = cdf[i - 1].c
+            let k1 = cdf[i].k
+            let v1 = cdf[i].c
+            mut_p = if k0 == k1 { (v0 + v1) / 2.0 } else { v0 + (v1 - v0) * ((hr - k0) / (k1 - k0)) }
+        }
+    }
+    if mut_p <= 0.0 { return 0.0 }
+    if mut_p > 1.0 { return 100.0 }
+    return curve(mut_p)
+}
+
+/// The HRV score: 100 at z -4 or lower, 0 at z +3 or higher, linear between.
+pub fn hrv_score(hrv: f64, base: Agg) -> f64 {
+    let mut_x = 4.0
+    if base.sd != 0.0 {
+        let z = (hrv - base.avg) / base.sd
+        mut_x = if z < -4.0 { 0.0 } else if z < 3.0 { z + 4.0 } else { 7.0 }
+    }
+    let y = (mut_x / 7.0) * 100.0
+    if y < 0.0 { return 100.0 }
+    return 100.0 - (if y < 100.0 { y } else { 100.0 })
+}
+
+/// A slot's raw stress: the heart-rate score, blended 0.6 / 0.4 with the HRV score when a reading counts.
+pub fn slot_stress(hr: Option<f64>, cdf: Vec<HistBin>, hrv: Option<f64>, hrv_base: Option<Agg>) -> Option<f64> {
+    if hr.is_none() || cdf.len() == 0 { return .None }
+    let h = hr_score(hr.unwrap_or(0.0), cdf)
+    let s = if hrv.is_none() || hrv_base.is_none() {
+        h
+    } else {
+        0.4 * hrv_score(hrv.unwrap_or(0.0), hrv_base.unwrap_or(Agg { avg: 0.0, sd: 0.0, count: 0.0 })) + 0.6 * h
+    }
+    return .Some(if s < 0.0 { 0.0 } else { s })
+}
+
+/// The shown value: none in a workout or exercise slot, else at most 100.
+pub fn display_stress(raw: Option<f64>, ctx: u8) -> Option<f64> {
+    if raw.is_none() || is_active(ctx) { return .None }
+    let v = raw.unwrap_or(0.0)
+    return .Some(if v < 100.0 { v } else { 100.0 })
+}
+
+/// Stress levels: high from 60, medium from 30.
+pub fn stress_level(v: f64) -> u8 {
+    if v >= 60.0 { return 2 }
+    if v >= 30.0 { return 1 }
+    return 0
+}
+
+// ── energy bank ─────────────────────────────────────────────────────────────
+
+/// One slot's step from level `e`.
+pub fn energy_step(e: f64, ctx: u8, raw: Option<f64>, sleep_goal_s: f64, awake_s: f64) -> f64 {
+    let sleep = is_sleep_slot(ctx)
+    let charging = sleep || (raw.is_some() && raw.unwrap_or(0.0) < 20.0)
+    let base = if sleep {
+        80.0 / sleep_goal_s
+    } else if charging {
+        15.0 / awake_s
+    } else {
+        60.0 / awake_s
+    }
+    let delta: f64 = 0.0
+    if raw.is_none() {
+        delta = base * 0.7 * 360.0
+    } else if charging {
+        let s = raw.unwrap_or(0.0)
+        let k = std.f64.pow(0.93, s - 5.0) + 0.1
+        delta = if k <= 1.0 { base * k * 360.0 } else { base * 360.0 }
+    } else {
+        let s = raw.unwrap_or(0.0)
+        let k = if s > 100.0 { std.f64.pow(1.0115059614181519, s) + 0.40839999914 } else { std.f64.pow(1.0150359869003296, s) - 0.89999997615 }
+        delta = base * k * 360.0
+    }
+    let cap = if std.f64.pow(1.05, if charging { -(e - 60.0) } else { e - 40.0 }) < 1.0 {
+        std.f64.pow(1.05, if charging { -(e - 60.0) } else { e - 40.0 })
+    } else {
+        1.0
+    }
+    let next = e + (if charging { 1.0 } else { -1.0 }) * delta * cap
+    return clampf(next, 1.0, 100.0)
+}
+
+/// Each day's awake seconds: 86400 minus its sleep, averaged over the 7 days up to it.
+pub fn awake_seconds(sleep_s: Vec<Option<f64>>) -> f64 {
+    let n = sleep_s.len()
+    let start = if n > 7 { n - 7 } else { 0 }
+    let xs: Vec<f64> = []
+    for i in start..n {
+        if sleep_s[i].is_some() { xs.push(86400.0 - sleep_s[i].unwrap_or(0.0)) }
+    }
+    if xs.len() > 1 {
+        let s: f64 = 0.0
+        for i in 0..xs.len() { s += xs[i] }
+        return s / xs.len().to_f64()
+    }
+    return default_awake_s
+}
+
+// ── the fixture and the day ─────────────────────────────────────────────────
+
+@derive(std.Json)
+pub struct StressHrv { pub t: f64, pub v: f64 }
+
+@derive(std.Json)
+pub struct StressDay {
+    pub day: str,
+    pub day_start: f64,
+    pub day_end: f64,
+    pub sessions: Vec<RawSession>,
+    pub workouts: Vec<RawWorkout>,
+    pub hr_series: Vec<SeriesVal>,
+    pub hrv: Vec<StressHrv>,
+    pub average_hrv: Option<Agg>,
+    pub inactive_hr: Option<InactiveAgg>,
+    pub last_day: bool,
+    pub hr_count: f64,
+    pub last_hr_ts: Option<f64>,
+    pub main_end: Option<f64>,
+    pub sleep_within: f64,
+    pub sleep_goal_s: Option<f64>,
+    pub expected_eb: Option<EbRow>,
+    pub expected_eb_curve: Option<Vec<SeriesVal>>,
+    pub expected_row: Option<StressRow>,
+    pub expected_series: Option<Vec<SeriesVal>>,
+}
+
+@derive(Copy, std.Json)
+pub struct SeriesVal { pub v: Option<f64> }
+
+@derive(std.Json)
+pub struct EbRow {
+    pub value: Option<f64>,
+    pub reason: Option<str>,
+    pub start_level: Option<f64>,
+    pub wake: Option<f64>,
+    pub until: Option<f64>,
+    pub charged: Option<f64>,
+    pub drained: Option<f64>,
+    pub band: Option<str>,
+    pub from_level: Option<f64>,
+}
+
+@derive(std.Json)
+pub struct StressFixture { pub days: Vec<StressDay> }
+
+@derive(std.Json)
+pub struct StressLatest { pub ts: f64, pub value: f64 }
+
+@derive(std.Json)
+pub struct StressLongest { pub start: f64, pub minutes: f64 }
+
+@derive(std.Json)
+pub struct StressRow {
+    pub provisional: bool,
+    pub average: Option<f64>,
+    pub low_min: f64,
+    pub medium_min: f64,
+    pub high_min: f64,
+    pub latest: Option<StressLatest>,
+    pub longest_high: Option<StressLongest>,
+    pub reference_hr: Option<f64>,
+}
+
+pub struct StressOut {
+    pub average: Option<f64>,
+    pub low_min: f64,
+    pub medium_min: f64,
+    pub high_min: f64,
+    pub latest_ts: f64,
+    pub latest_value: f64,
+    pub has_latest: bool,
+    pub longest_start: f64,
+    pub longest_minutes: f64,
+    pub has_longest: bool,
+    pub reference_hr: Option<f64>,
+    pub series: Vec<Option<f64>>,
+    pub slots: Vec<Slot>,
+}
+
+pub struct Slot {
+    pub ts: f64,
+    pub context: u8,
+    pub display: Option<f64>,
+    pub raw: Option<f64>,
+}
+
+/// Day D's slots: heart rate per slot, the latest HRV within 36 minutes, against the last 30 days' HRV and awake HR.
+pub fn score_stress_day(avg_hrvs: Vec<Option<Agg>>, inactives: Vec<Option<InactiveAgg>>, hrv_prev: Vec<Vec<f64>>, d: StressDay) -> StressOut {
+    let tl = build_timeline_stress(d)
+    let hrv_base_entries: Vec<Agg> = []
+    let inactive: Vec<Agg> = []
+    let mut_hist: Vec<HistBin> = []
+    for i in 0..inactives.len() {
+        if inactives[i].is_some() {
+            let a = inactives[i].clone().unwrap_or(InactiveAgg { avg: 0.0, sd: 0.0, count: 0.0, hist: [] })
+            inactive.push(Agg { avg: a.avg, sd: a.sd, count: a.count })
+            for j in 0..a.hist.len() { mut_hist.push(a.hist[j]) }
+        }
+        if avg_hrvs[i].is_some() {
+            hrv_base_entries.push(avg_hrvs[i].unwrap_or(Agg { avg: 0.0, sd: 0.0, count: 0.0 }))
+        }
+    }
+    let merged = merge_hist(mut_hist)
+    let cdf = if merged.len() > 0 { cdf_of(merged) } else { [] }
+    let reference = chan_merge(inactive)
+    let hrv_base = chan_merge(hrv_base_entries)
+    let reference_hr: Option<f64> = if reference.is_some() { .Some(reference.unwrap_or(Agg { avg: 0.0, sd: 0.0, count: 0.0 }).avg) } else { .None }
+
+    // HRV readings: the previous day's carried in, then this day's, as absolute times.
+    let hrv: Vec<Sample> = []
+    for i in 0..hrv_prev.len() {
+        hrv.push(Sample { t: hrv_prev[i][0], v: hrv_prev[i][1] })
+    }
+    for i in 0..d.hrv.len() {
+        hrv.push(Sample { t: d.day_start + d.hrv[i].t, v: d.hrv[i].v })
+    }
+
+    let starts = slots_of(d.day_start, d.day_end)
+    let n_slots = starts.len()
+    let per_slot: Vec<Vec<f64>> = []
+    for i in 0..n_slots {
+        let lo = ((starts[i] - d.day_start) / 60.0).round()
+        let vals: Vec<f64> = []
+        let base = lo.to_u64()
+        for j in 0..6 {
+            let idx = base + j
+            if idx < d.hr_series.len() {
+                if d.hr_series[idx].v.is_some() { vals.push(d.hr_series[idx].v.unwrap_or(0.0)) }
+            }
+        }
+        per_slot.push(vals)
+    }
+    let medians_raw: Vec<Option<f64>> = []
+    let means_raw: Vec<Option<f64>> = []
+    for i in 0..n_slots {
+        medians_raw.push(slot_hr(per_slot[i]))
+        means_raw.push(mean_of(per_slot[i]))
+    }
+    let median_hr = gap_fill(medians_raw)
+    let mean_hr = gap_fill(means_raw)
+
+    let slots: Vec<Slot> = []
+    for i in 0..n_slots {
+        let s = starts[i]
+        let e = s + slot_s
+        let ctx = slot_context(tl, s, e)
+        let mut_latest: Option<f64> = .None
+        let mut_in_slot: Vec<f64> = []
+        let mut_eb: Vec<f64> = []
+        for j in 0..hrv.len() {
+            let t = hrv[j].t
+            if t >= s && t < e { mut_in_slot.push(hrv[j].v) }
+            if t > s - hrv_lookback_s && t < e {
+                mut_latest = .Some(hrv[j].v)
+                mut_eb.push(hrv[j].v)
+            }
+        }
+        let reading: Option<f64> = if ctx == 3 { mean_of(mut_in_slot) } else { mut_latest }
+        let eb_reading: Option<f64> = if ctx == 3 { mean_of(mut_eb) } else { mut_latest }
+        let raw = slot_stress(median_hr[i], cdf, reading, hrv_base)
+        let raw_eb = slot_stress(mean_hr[i], cdf, eb_reading, hrv_base)
+        slots.push(Slot { ts: s, context: ctx, display: display_stress(raw, ctx), raw: raw_eb })
+    }
+
+    // The row.
+    let shown: Vec<f64> = []
+    for i in 0..slots.len() {
+        if slots[i].display.is_some() { shown.push(slots[i].display.unwrap_or(0.0)) }
+    }
+    let average: Option<f64> = mean_of(shown)
+    let mut_low: f64 = 0.0
+    let mut_med: f64 = 0.0
+    let mut_high: f64 = 0.0
+    for i in 0..shown.len() {
+        let lvl = stress_level(shown[i])
+        if lvl == 0 { mut_low += 6.0 } else if lvl == 1 { mut_med += 6.0 } else { mut_high += 6.0 }
+    }
+    let has_latest = shown.len() > 0
+    let latest_ts = if has_latest { slots[slots.len() - 1].ts } else { 0.0 }
+    let mut_latest_value: f64 = 0.0
+    let mut_have_latest = false
+    for i in 0..slots.len() {
+        if slots[i].display.is_some() {
+            mut_latest_value = round_half_away(slots[i].display.unwrap_or(0.0), 1)
+            mut_have_latest = true
+        }
+    }
+    let mut_latest_ts: f64 = 0.0
+    for i in 0..slots.len() {
+        if slots[i].display.is_some() { mut_latest_ts = slots[i].ts }
+    }
+
+    let mut_run: Option<u64> = .None
+    let has_longest = false
+    let longest_start: f64 = 0.0
+    let longest_minutes: f64 = 0.0
+    for i in 0..slots.len() {
+        let high = slots[i].display.is_some() && slots[i].display.unwrap_or(0.0) >= 60.0
+        if high && mut_run.is_none() { mut_run = .Some(i) }
+        let last = i == slots.len() - 1
+        if (!high || last) && mut_run.is_some() {
+            let start_i = mut_run.unwrap_or(0)
+            let end_i = if high { i + 1 } else { i }
+            let minutes = (end_i.to_f64() - start_i.to_f64()) * 6.0
+            if !has_longest || minutes > longest_minutes {
+                longest_start = slots[start_i].ts
+                longest_minutes = minutes
+                has_longest = true
+            }
+            mut_run = .None
+        }
+    }
+
+    // The per-minute series.
+    let n_min = ((d.day_end - d.day_start) / 60.0).round().to_u64()
+    let series = Vec.filled<Option<f64>>(n_min, .None)
+    for i in 0..slots.len() {
+        let m0 = ((slots[i].ts - d.day_start) / 60.0).round().to_u64()
+        for m in m0..(m0 + 6) {
+            if m < n_min {
+                if slots[i].display.is_some() {
+                    series[m] = .Some(round_half_away(slots[i].display.unwrap_or(0.0), 1))
+                }
+            }
+        }
+    }
+
+    return StressOut {
+        average: average,
+        low_min: mut_low,
+        medium_min: mut_med,
+        high_min: mut_high,
+        latest_ts: mut_latest_ts,
+        latest_value: mut_latest_value,
+        has_latest: mut_have_latest,
+        longest_start: longest_start,
+        longest_minutes: longest_minutes,
+        has_longest: has_longest,
+        reference_hr: reference_hr,
+        series: series,
+        slots: slots,
+    }
+}
+
+fn build_timeline_stress(d: StressDay) -> Timeline {
+    let stages: Vec<StageSpan> = []
+    let unspec: Vec<Span> = []
+    let workouts: Vec<Span> = []
+    for i in 0..d.sessions.len() {
+        let s = d.sessions[i]
+        if s.segs.len() > 0 {
+            for j in 0..s.segs.len() {
+                stages.push(StageSpan { s: s.segs[j].s, e: s.segs[j].e, code: stage_code(s.segs[j].stage) })
+            }
+        } else {
+            unspec.push(Span { s: s.start_ts, e: s.end_ts })
+        }
+    }
+    for i in 0..d.workouts.len() {
+        workouts.push(Span { s: d.workouts[i].start_ts, e: d.workouts[i].end_ts })
+    }
+    sort_stages(mut stages)
+    sort_spans(mut unspec)
+    sort_spans(mut workouts)
+    return Timeline { stages: stages, unspecified: unspec, workouts: workouts }
+}
+
+fn merge_hist(bins: Vec<HistBin>) -> Vec<HistBin> {
+    let keys: Vec<f64> = []
+    let counts: Vec<f64> = []
+    for i in 0..bins.len() {
+        let k = bins[i].k
+        let mut_found = false
+        for j in 0..keys.len() {
+            if keys[j] == k {
+                counts[j] += bins[i].c
+                mut_found = true
+                break
+            }
+        }
+        if !mut_found {
+            keys.push(k)
+            counts.push(bins[i].c)
+        }
+    }
+    // ascending by bpm
+    for i in 1..keys.len() {
+        let j = i
+        while j > 0 && keys[j] < keys[j - 1] {
+            let tk = keys[j]
+            let tc = counts[j]
+            keys[j] = keys[j - 1]
+            counts[j] = counts[j - 1]
+            keys[j - 1] = tk
+            counts[j - 1] = tc
+            j -= 1
+        }
+    }
+    let out: Vec<HistBin> = []
+    for i in 0..keys.len() {
+        out.push(HistBin { k: keys[i], c: counts[i] })
+    }
+    return out
+}
+
+pub struct EbOut {
+    pub value: Option<f64>,
+    pub reason: str,
+    pub charged: f64,
+    pub drained: f64,
+    pub start_level: f64,
+    pub wake: f64,
+    pub until: f64,
+    pub from_level: f64,
+    pub band: str,
+    pub curve: Vec<Option<f64>>,
+    pub level: f64,
+    pub days: u64,
+}
+
+/// The level's band, for its colour.
+pub fn energy_band(level: f64) -> str {
+    if level > 75.0 { return "high" }
+    if level > 50.0 { return "medium" }
+    if level > 25.0 { return "low" }
+    return "very_low"
+}
+
+/// The Energy Bank for one day: the state machine over the day's slots from where yesterday ended.
+pub fn score_energy_bank(mut eb_level: Option<f64>, eb_days: u64, sleep_s: Vec<Option<f64>>, slots: Vec<Slot>, d: StressDay, sleep_goal_s: f64) -> EbOut {
+    let full = !d.last_day
+    let mut_until: f64 = d.day_start
+    if full {
+        mut_until = d.day_end
+    } else if d.last_hr_ts.is_some() {
+        let t = d.last_hr_ts.unwrap_or(0.0) + 60.0
+        mut_until = if t < d.day_end { t } else { d.day_end }
+    }
+    let awake_s = awake_seconds(sleep_s)
+    let from_level = if eb_level.is_some() { eb_level.unwrap_or(0.0) } else { 0.0 }
+    let mut_level = from_level
+    let before: Vec<Option<f64>> = []
+    let mut_charged: f64 = 0.0
+    let mut_drained: f64 = 0.0
+    for i in 0..slots.len() {
+        if slots[i].ts >= mut_until {
+            before.push(.None)
+            continue
+        }
+        before.push(.Some(mut_level))
+        let next = energy_step(mut_level, slots[i].context, slots[i].raw, sleep_goal_s, awake_s)
+        let delta = next - mut_level
+        if delta > 0.0 {
+            mut_charged += delta
+        } else if delta < 0.0 {
+            mut_drained -= delta
+        }
+        mut_level = next
+    }
+    let mut_days = eb_days + 1
+    if full { eb_level = .Some(mut_level) }
+    let mut_sleep_s: Vec<Option<f64>> = []
+    for i in 0..sleep_s.len() { mut_sleep_s.push(sleep_s[i]) }
+    mut_sleep_s.push(.Some(d.sleep_within))
+    // the curve, per minute
+    let n_min = ((d.day_end - d.day_start) / 60.0).round().to_u64()
+    let curve = Vec.filled<Option<f64>>(n_min, .None)
+    for i in 0..slots.len() {
+        let m0 = ((slots[i].ts - d.day_start) / 60.0).round().to_u64()
+        for m in m0..(m0 + 6) {
+            if m < n_min {
+                if before[i].is_some() { curve[m] = .Some(round_half_away(before[i].unwrap_or(0.0), 1)) }
+            }
+        }
+    }
+    if d.hr_count == 0.0 && d.main_end.is_none() {
+        return EbOut { value: .None, reason: "band_not_worn", charged: 0.0, drained: 0.0, start_level: 0.0, wake: d.day_start, until: mut_until, from_level: round_half_away(if from_level < 1.0 { 1.0 } else { from_level }, 1), band: "very_low", curve: [], level: mut_level, days: mut_days }
+    }
+    if mut_days <= 7 {
+        return EbOut { value: .None, reason: "calibrating", charged: 0.0, drained: 0.0, start_level: 0.0, wake: d.day_start, until: mut_until, from_level: round_half_away(if from_level < 1.0 { 1.0 } else { from_level }, 1), band: "very_low", curve: [], level: mut_level, days: mut_days }
+    }
+    let wake = if d.main_end.is_some() {
+        let e = d.main_end.unwrap_or(0.0)
+        if e > d.day_start { e } else { d.day_start }
+    } else {
+        d.day_start
+    }
+    let wi_raw = ((wake - d.day_start) / slot_s).floor()
+    let mut_wi = if wi_raw < 0.0 { 0.0 } else { wi_raw }
+    if mut_wi > (slots.len() - 1).to_f64() { mut_wi = (slots.len() - 1).to_f64() }
+    let wake_i = mut_wi.to_u64()
+    let start_level = if wake_i < before.len() && before[wake_i].is_some() { before[wake_i].unwrap_or(0.0) } else { from_level }
+    return EbOut {
+        value: .Some(round_half_away(mut_level, 1)),
+        reason: "",
+        charged: round_half_away(mut_charged, 1),
+        drained: round_half_away(mut_drained, 1),
+        start_level: round_half_away(start_level, 1),
+        wake: wake,
+        until: mut_until,
+        from_level: round_half_away(if from_level < 1.0 { 1.0 } else { from_level }, 1),
+        band: energy_band(mut_level),
+        curve: curve,
+        level: mut_level,
+        days: mut_days,
+    }
+}

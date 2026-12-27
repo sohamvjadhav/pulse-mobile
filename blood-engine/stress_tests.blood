@@ -1,0 +1,79 @@
+// Parity for Stress: the row, the longest high stretch, and the per-minute series.
+namespace pulse_score
+
+fn near2(a: f64, b: f64, tol: f64) -> bool {
+    let d = a - b
+    let ad = if d < 0.0 { -d } else { d }
+    return ad <= tol
+}
+
+test "stress matches the app's slots, row and per-minute series" provide { std.sys.Host } {
+    let text: str = std.sys.Fs.read_text("/workspace/blood-pulse/fixtures/stress.json")?
+    let fx: StressFixture = std.json.decode<StressFixture>(text)?
+    let bad: u64 = 0
+    let checked: u64 = 0
+    for i in 0..fx.days.len() {
+        let d = fx.days[i]
+        // the fold: the 29 days before, then today
+        let from = if i > 29 { i - 29 } else { 0 }
+        let avg_hrvs: Vec<Option<Agg>> = []
+        let inactives: Vec<Option<InactiveAgg>> = []
+        for j in from..i {
+            avg_hrvs.push(fx.days[j].average_hrv)
+            inactives.push(fx.days[j].inactive_hr.clone())
+        }
+        avg_hrvs.push(d.average_hrv)
+        inactives.push(d.inactive_hr.clone())
+        let hrv_prev: Vec<Vec<f64>> = []
+        if i > 0 {
+            for j in 0..fx.days[i - 1].hrv.len() {
+                let t = fx.days[i - 1].day_start + fx.days[i - 1].hrv[j].t
+                hrv_prev.push([t, fx.days[i - 1].hrv[j].v])
+            }
+        }
+        let out = score_stress_day(avg_hrvs, inactives, hrv_prev, d)
+        let e = d.expected_row.unwrap_or(StressRow { provisional: false, average: .None, low_min: 0.0, medium_min: 0.0, high_min: 0.0, latest: .None, longest_high: .None, reference_hr: .None })
+        checked += 1
+        if e.average.is_some() != out.average.is_some() {
+            bad += 1
+        } else if e.average.is_some() && !near2(e.average.unwrap_or(0.0), round_half_away(out.average.unwrap_or(0.0), 1), 1.0e-9) {
+            bad += 1
+        }
+        if e.low_min != out.low_min { bad += 1 }
+        if e.medium_min != out.medium_min { bad += 1 }
+        if e.high_min != out.high_min { bad += 1 }
+        if e.reference_hr.is_some() != out.reference_hr.is_some() {
+            bad += 1
+        } else if e.reference_hr.is_some() && !near2(e.reference_hr.unwrap_or(0.0), out.reference_hr.unwrap_or(0.0), 0.05) {
+            bad += 1
+        }
+        if e.latest.is_some() != out.has_latest {
+            bad += 1
+        } else if e.latest.is_some() {
+            let l = e.latest.unwrap_or(StressLatest { ts: 0.0, value: 0.0 })
+            if l.ts != out.latest_ts || !near2(l.value, out.latest_value, 1.0e-9) { bad += 1 }
+        }
+        if e.longest_high.is_some() != out.has_longest {
+            bad += 1
+        } else if e.longest_high.is_some() {
+            let g = e.longest_high.unwrap_or(StressLongest { start: 0.0, minutes: 0.0 })
+            if g.start != out.longest_start || g.minutes != out.longest_minutes { bad += 1 }
+        }
+        if d.expected_series.is_some() {
+            let s = d.expected_series.clone().unwrap_or([])
+            if s.len() != out.series.len() {
+                bad += 1
+            } else {
+                for k in 0..s.len() {
+                    if s[k].v.is_some() != out.series[k].is_some() {
+                        bad += 1
+                    } else if s[k].v.is_some() && !near2(s[k].v.unwrap_or(0.0), out.series[k].unwrap_or(0.0), 1.0e-9) {
+                        bad += 1
+                    }
+                }
+            }
+        }
+    }
+    assert checked == fx.days.len()
+    assert bad == 0
+}

@@ -1,0 +1,105 @@
+// Parity for the Energy Bank: the level, its row, and the per-minute curve, folded across the whole history.
+namespace pulse_score
+
+fn near3(a: f64, b: f64) -> bool {
+    let d = a - b
+    let ad = if d < 0.0 { -d } else { d }
+    return ad <= 1.0e-9
+}
+
+test "energy bank matches the app's level, row and per-minute curve" provide { std.sys.Host } {
+    let text: str = std.sys.Fs.read_text("/workspace/blood-pulse/fixtures/stress.json")?
+    let fx: StressFixture = std.json.decode<StressFixture>(text)?
+    let bad: u64 = 0
+    let checked: u64 = 0
+    let curve_checked: u64 = 0
+    let mut_eb_level: Option<f64> = .None
+    let mut_eb_days: u64 = 0
+    let sleep_s: Vec<Option<f64>> = []
+    for i in 0..fx.days.len() {
+        let d = fx.days[i].clone()
+        let from = if i > 29 { i - 29 } else { 0 }
+        let avg_hrvs: Vec<Option<Agg>> = []
+        let inactives: Vec<Option<InactiveAgg>> = []
+        for j in from..i {
+            avg_hrvs.push(fx.days[j].average_hrv)
+            inactives.push(fx.days[j].inactive_hr.clone())
+        }
+        avg_hrvs.push(d.average_hrv)
+        inactives.push(d.inactive_hr.clone())
+        let hrv_prev: Vec<Vec<f64>> = []
+        if i > 0 {
+            for j in 0..fx.days[i - 1].hrv.len() {
+                let t = fx.days[i - 1].day_start + fx.days[i - 1].hrv[j].t
+                hrv_prev.push([t, fx.days[i - 1].hrv[j].v])
+            }
+        }
+        let out = score_stress_day(avg_hrvs, inactives, hrv_prev, d)
+        let eb = score_energy_bank(mut mut_eb_level, mut_eb_days, sleep_s.clone(), out.slots.clone(), d, d.sleep_goal_s.unwrap_or(28800.0))
+        mut_eb_days += 1
+        if !d.last_day { mut_eb_level = .Some(eb.level) }
+        sleep_s.push(.Some(d.sleep_within))
+        let e = d.expected_eb.unwrap_or(EbRow { value: .None, reason: .None, start_level: .None, wake: .None, until: .None, charged: .None, drained: .None, band: .None, from_level: .None })
+        checked += 1
+        if e.value.is_some() != eb.value.is_some() {
+            bad += 1
+            if bad < 6 { std.sys.Stdio.eprintln("day ${d.day} value some-ness differs\n") }
+        } else if e.value.is_some() {
+            if !near3(e.value.unwrap_or(0.0), eb.value.unwrap_or(0.0)) {
+                bad += 1
+                if bad < 6 { std.sys.Stdio.eprintln("day ${d.day} value ${e.value.unwrap_or(0.0)} vs ${eb.value.unwrap_or(0.0)}\n") }
+            }
+            if eb.reason != "" { bad += 1 }
+            if !near3(e.start_level.unwrap_or(0.0), eb.start_level) { bad += 1 }
+            if !near3(e.wake.unwrap_or(0.0), eb.wake) {
+                bad += 1
+                if bad < 6 { std.sys.Stdio.eprintln("day ${d.day} wake ${e.wake.unwrap_or(0.0)} vs ${eb.wake}\n") }
+            }
+            if !near3(e.until.unwrap_or(0.0), eb.until) {
+                bad += 1
+                if bad < 6 { std.sys.Stdio.eprintln("day ${d.day} until ${e.until.unwrap_or(0.0)} vs ${eb.until}\n") }
+            }
+            if !near3(e.charged.unwrap_or(0.0), eb.charged) {
+                bad += 1
+                if bad < 6 { std.sys.Stdio.eprintln("day ${d.day} charged ${e.charged.unwrap_or(0.0)} vs ${eb.charged}\n") }
+            }
+            if !near3(e.drained.unwrap_or(0.0), eb.drained) {
+                bad += 1
+                if bad < 6 { std.sys.Stdio.eprintln("day ${d.day} drained ${e.drained.unwrap_or(0.0)} vs ${eb.drained}\n") }
+            }
+            if !near3(e.from_level.unwrap_or(0.0), eb.from_level) { bad += 1 }
+            let eband = e.band.clone().unwrap_or("")
+            if eband != eb.band {
+                bad += 1
+                if bad < 6 { std.sys.Stdio.eprintln("day ${d.day} band ${eband} vs ${eb.band}\n") }
+            }
+        } else {
+            let ereason = e.reason.clone().unwrap_or("")
+            if ereason != eb.reason {
+                bad += 1
+                if bad < 6 { std.sys.Stdio.eprintln("day ${d.day} reason ${ereason} vs ${eb.reason}\n") }
+            }
+        }
+        if d.expected_eb_curve.is_some() {
+            let c = d.expected_eb_curve.clone().unwrap_or([])
+            if c.len() != eb.curve.len() {
+                bad += 1
+                if bad < 6 { std.sys.Stdio.eprintln("day ${d.day} curve len ${c.len()} vs ${eb.curve.len()}\n") }
+            } else {
+                for k in 0..c.len() {
+                    curve_checked += 1
+                    if c[k].v.is_some() != eb.curve[k].is_some() {
+                        bad += 1
+                        if bad < 6 { std.sys.Stdio.eprintln("day ${d.day} curve[${k}] some-ness differs\n") }
+                    } else if c[k].v.is_some() && !near3(c[k].v.unwrap_or(0.0), eb.curve[k].unwrap_or(0.0)) {
+                        bad += 1
+                        if bad < 6 { std.sys.Stdio.eprintln("day ${d.day} curve[${k}] ${c[k].v.unwrap_or(0.0)} vs ${eb.curve[k].unwrap_or(0.0)}\n") }
+                    }
+                }
+            }
+        }
+    }
+    assert checked == fx.days.len()
+    assert curve_checked > 200000
+    assert bad == 0
+}
