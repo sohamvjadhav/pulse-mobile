@@ -30,6 +30,14 @@ as a screen that looks fine.
 The person never sees any of this. A fallback is silent on screen and visible in the log, so a mixed build cannot be
 mistaken for a fully ported one.
 
+## Where it is wired
+
+`runPipeline` (src/pipeline/index.ts) consults the engine after stage 2, on every run, through `consultEngine`. When
+the engine serves and agrees with every field, its rows are written into the stored rows the screens read. When it
+disagrees, the TypeScript rows stay and `lastEngine.mismatches` records how many fields disagreed, so a port that is
+quietly wrong cannot move a screen. `runPipeline` returns `engine: { servedBy, reason, mismatches, patched }`, and
+`lastEngine` holds the same for the last run.
+
 ## Replacing a row at a time
 
 `scoreSeries` returns rows keyed by day, with the seven values the engine owns (sleep, need, bank, debt, consistency,

@@ -7,19 +7,94 @@
 //
 // Determinism: the same Store gives byte-identical score rows, and writes only touch rows whose JSON differs,
 // so an unchanged recompute writes nothing.
-import type { Store } from "@/data/store";
+import type { ScoreRow, Store } from "@/data/store";
 import type { Profile } from "@/data/types";
+import { scoreStoredDays, type ScoredRow } from "@/health/blood";
 import { addDays, daysBetween, localDay, wholeYears } from "@/lib/time";
 import { estimateHRmax, exerciseHrForMax } from "@/core/scoring/strain";
 import { load, type Progress } from "./data";
 import { stage1 } from "./stage1";
 import { stage2 } from "./stage2";
-import type { PipelineOptions } from "./types";
+import { SCORING_VERSION, type PipelineOptions } from "./types";
 
 export * from "./types";
 
 /** What the last run did, for logs and tests. stage2From: the first day stage 2 replayed (checkpoint.ts). */
 export const lastRun = { stage1Days: [] as string[], stage2From: "", ms: 0, stage1Ms: 0, stage2Ms: 0 };
+
+/**
+ * What the last run's engine pass did. `servedBy` says which path the stored numbers came from, `mismatches` how many
+ * fields the engine disagreed on, and `patched` how many rows it actually changed. A run with `servedBy: "ts"` and a
+ * reason is a run where the engine was absent or unusable, not a run that silently skipped it.
+ */
+export const lastEngine = { servedBy: "ts" as "blood" | "ts", reason: "not_run", days: 0, mismatches: 0, patched: 0 };
+
+/**
+ * Takes the engine's row for one day into the stored row, for the seven values the engine owns. Returns null when the
+ * row is missing a column the engine fills, or when nothing would change.
+ */
+function engineRow(row: ScoreRow, scored: ScoredRow): ScoreRow | null {
+  if (!row.sleep || !row.recovery) return null;
+  let changed = false;
+  const sleep = { ...row.sleep };
+  if (scored.sleep !== null && scored.sleep !== sleep.performance) {
+    sleep.performance = scored.sleep;
+    changed = true;
+  }
+  if (scored.need_min !== null && scored.need_min !== sleep.needMin) {
+    sleep.needMin = scored.need_min;
+    changed = true;
+  }
+  if (scored.bank_min !== null && scored.bank_min !== sleep.bankMin) {
+    sleep.bankMin = scored.bank_min;
+    changed = true;
+  }
+  if (scored.debt_min !== null && scored.debt_min !== sleep.debtMin) {
+    sleep.debtMin = scored.debt_min;
+    changed = true;
+  }
+  if (scored.consistency !== null && scored.consistency !== sleep.consistency) {
+    sleep.consistency = scored.consistency;
+    changed = true;
+  }
+  const recovery = { ...row.recovery };
+  if (scored.recovery !== null && scored.recovery !== recovery.value) {
+    recovery.value = scored.recovery;
+    changed = true;
+  }
+  const engine = row.strain?.engine;
+  let strain = row.strain;
+  if (scored.strain !== null && engine?.strain && scored.strain !== engine.strain.value) {
+    strain = { ...row.strain, engine: { ...engine, strain: { ...engine.strain, value: scored.strain } } } as ScoreRow["strain"];
+    changed = true;
+  }
+  if (!changed) return null;
+  return { ...row, sleep, recovery, strain };
+}
+
+/**
+ * Asks the Blood engine for the days just scored, after stage 2 has stored them. Where the engine agrees with every
+ * field, its rows are what the screens read; where it disagrees, the TypeScript rows stay and the count is logged, so a
+ * port that is quietly wrong cannot move a screen. The engine pass can never fail a run: every way it can go wrong is
+ * recorded in `lastEngine` and the TypeScript rows remain.
+ */
+async function consultEngine(store: Store, profile: Profile, first: string, last: string): Promise<void> {
+  try {
+    const out = await scoreStoredDays(store, profile, { from: first, to: last, scoringVersion: SCORING_VERSION, screen: "pipeline" });
+    Object.assign(lastEngine, { servedBy: out.servedBy, reason: out.reason, days: out.rows.length, mismatches: out.mismatches, patched: 0 });
+    if (out.servedBy !== "blood" || out.mismatches > 0) return;
+    for (const scored of out.rows) {
+      const row = await store.getScores(scored.day);
+      if (!row) continue;
+      const next = engineRow(row, scored);
+      if (!next) continue;
+      await store.putScores(next);
+      lastEngine.patched += 1;
+    }
+  } catch (error) {
+    Object.assign(lastEngine, { servedBy: "ts", reason: `adapter_threw_${(error as Error).message}`, days: 0, mismatches: 0, patched: 0 });
+  }
+}
 
 /**
  * The person's own max HR; else Tanaka's estimate (208 − 0.7 × age), raised to the max HR learned from their workouts
@@ -102,14 +177,22 @@ export async function runPipeline(
   store: Store,
   profile: Profile,
   opts: { today?: string; onProgress?: Progress } = {},
-): Promise<{ days: number; stage1Reran: number; /** Whether the run stored anything the screens read. */ changed: boolean }> {
+): Promise<{
+  days: number;
+  stage1Reran: number;
+  /** Whether the run stored anything the screens read. */
+  changed: boolean;
+  /** Which path the stored numbers came from, and how the engine pass went. */
+  engine: { servedBy: "blood" | "ts"; reason: string; mismatches: number; patched: number };
+}> {
   const t0 = Date.now();
   const today = opts.today ?? localDay(Math.floor(Date.now() / 1000), profile.timeZone);
   const po = await pipelineOptions(store, profile, today);
   const data = await load(store, po);
   if (!data) {
     Object.assign(lastRun, { stage1Days: [], stage2From: "", ms: Date.now() - t0, stage1Ms: 0, stage2Ms: 0 });
-    return { days: 0, stage1Reran: 0, changed: false };
+    Object.assign(lastEngine, { servedBy: "ts", reason: "no_data", days: 0, mismatches: 0, patched: 0 });
+    return { days: 0, stage1Reran: 0, changed: false, engine: { ...lastEngine } };
   }
   const dirty = await store.takeIntradayDirty();
   const t1 = Date.now();
@@ -118,6 +201,13 @@ export async function runPipeline(
   const second = await stage2(store, data, po, opts.onProgress, lastRun.stage1Days);
   lastRun.stage2From = second.from;
   const t3 = Date.now();
-  Object.assign(lastRun, { stage1Ms: t2 - t1, stage2Ms: t3 - t2, ms: t3 - t0 });
-  return { days: data.days.length, stage1Reran: lastRun.stage1Days.length, changed: lastRun.stage1Days.length > 0 || second.changed };
+  await consultEngine(store, profile, data.first, data.last);
+  const t4 = Date.now();
+  Object.assign(lastRun, { stage1Ms: t2 - t1, stage2Ms: t3 - t2, ms: t4 - t0 });
+  return {
+    days: data.days.length,
+    stage1Reran: lastRun.stage1Days.length,
+    changed: lastRun.stage1Days.length > 0 || second.changed || lastEngine.patched > 0,
+    engine: { servedBy: lastEngine.servedBy, reason: lastEngine.reason, mismatches: lastEngine.mismatches, patched: lastEngine.patched },
+  };
 }
