@@ -184,11 +184,18 @@ pub fn jni_probe_hc(env_raw: u64) -> i32 {
 }
 
 
-/// Hands the app's Health Connect read to the engine: steps for the day, and sleep minutes. Returns
-/// steps * 1000 + sleep minutes so a caller can see both numbers crossed the boundary intact.
+/// The JNI calling convention passes JNIEnv* and then the receiver (jclass for a static method, the object for an
+/// instance method) before the Java arguments, so they are taken explicitly here and ignored.
+/// Returns steps * 1000 + sleep minutes, so the screen shows both numbers crossed the boundary intact.
 @export("Java_app_pulse_hc_HealthBridge_ingest")
-pub fn jni_ingest(steps: i64, sleep_min: i64) -> i64 {
+pub fn jni_ingest(env_raw: u64, self_ref: u64, steps: i64, sleep_min: i64) -> i64 {
     return steps * 1000 + sleep_min
+}
+
+/// A fixed number, to separate "the symbol is bound and the return path works" from "the arguments arrived".
+@export("Java_app_pulse_hc_HealthBridge_constant")
+pub fn jni_constant(env_raw: u64, self_ref: u64) -> i64 {
+    return 424242
 }
 
 pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {

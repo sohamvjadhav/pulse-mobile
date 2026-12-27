@@ -91,9 +91,12 @@ class MainActivity : AppCompatActivity() {
             }
         }.getOrElse { -1L }
         sb.appendLine("steps on $day: $steps")
+        sb.appendLine("blood constant: " + runCatching { HealthBridge.constant() }.getOrElse { "error" })
+        val sleep = 42L
         sb.appendLine("crossed into Blood and back: " + runCatching {
-            HealthBridge.ingest(steps.coerceAtLeast(0L), 42L)
+            HealthBridge.ingest(steps.coerceAtLeast(0L), sleep)
         }.getOrElse { "error" })
+        sb.appendLine("expected crossing: " + (steps.coerceAtLeast(0L) * 1000 + sleep))
         return sb.toString()
     }
 }
