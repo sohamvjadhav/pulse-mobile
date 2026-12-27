@@ -1,0 +1,698 @@
+// The Training row: Training Effect and Recovery Time per session, Training Readiness and Training Status.
+namespace pulse_score
+
+// ── Training Effect (trainingEffect.ts) ────────────────────────────────────
+
+pub const EPOC_SCALE: f64 = 13.2
+pub const EPOC_RISE: f64 = 4.2
+pub const EPOC_MAX_STEP_S: f64 = 10.0
+
+/// k(I) per minute at the knots.
+pub const EPOC_K: [[f64; 2]; 8] = [
+    [0.3, 0.14], [0.4, 0.1], [0.5, 0.065], [0.6, 0.035], [0.7, 0.018], [0.8, 0.007], [0.9, 0.002], [1.0, 0.0],
+]
+
+pub fn epoc_decay(i: f64) -> f64 {
+    if i <= EPOC_K[0][0] { return EPOC_K[0][1] }
+    let mut_j: u64 = 1
+    while mut_j < 8 {
+        if i <= EPOC_K[mut_j][0] {
+            let x1 = EPOC_K[mut_j][0]
+            let y1 = EPOC_K[mut_j][1]
+            let x0 = EPOC_K[mut_j - 1][0]
+            let y0 = EPOC_K[mut_j - 1][1]
+            return y0 + ((i - x0) / (x1 - x0)) * (y1 - y0)
+        }
+        mut_j += 1
+    }
+    return EPOC_K[7][1]
+}
+
+pub fn intensity_of(hrr_share: f64, vo2max: f64) -> f64 {
+    let v = if vo2max < 3.6 { 3.6 } else { vo2max }
+    let r = 3.5 / v
+    let share = if hrr_share < 0.0 { 0.0 } else { hrr_share }
+    let raw = share * (1.0 - r) + r
+    return if raw > 1.2 { 1.2 } else { raw }
+}
+
+fn epoc_step(e: f64, i: f64, minutes: f64) -> f64 {
+    let a = EPOC_SCALE * std.f64.exp(EPOC_RISE * (i - 1.0))
+    let k = epoc_decay(i)
+    if k <= 0.0 { return e + a * minutes }
+    let eq = a / k
+    return eq + (e - eq) * std.f64.exp(-k * minutes)
+}
+
+/// Activity class 0–10 from VO2max and the last four weeks' training hours.
+pub fn activity_class(vo2max: f64, age: f64, bmi: f64, male: bool, weekly_hours: f64) -> f64 {
+    let raw = (vo2max - 56.363 + 0.381 * age + 0.754 * bmi - 10.987 * (if male { 1.0 } else { 0.0 })) / 1.921
+    let from_vo2 = if raw < 0.0 { 0.0 } else if raw > 7.0 { 7.0 } else { raw }
+    let h = weekly_hours
+    let from_hours = if h > 15.0 { 10.0 } else if h > 13.0 { 9.5 } else if h > 11.0 { 9.0 } else if h > 9.0 { 8.5 } else if h > 7.0 { 8.0 } else if h >= 5.0 { 7.5 } else if h > 3.0 { 7.0 } else if h >= 1.0 { 6.0 } else if h >= 0.5 { 5.0 } else if h > 0.0 { 4.0 } else { 0.0 }
+    return if from_vo2 > from_hours { from_vo2 } else { from_hours }
+}
+
+/// The EPOC at Training Effect 1–5 for an activity class.
+pub fn te_lines(ac: f64) -> [f64; 5] {
+    let l2 = 3.0 + 2.4 * ac
+    return [0.3 * l2, l2, 6.0 + 7.8 * ac, 10.0 + 18.2 * ac, 15.0 + 28.7 * ac]
+}
+
+/// Aerobic Training Effect 0–5 (1 dp) from peak EPOC and activity class.
+pub fn aerobic_te(epoc: f64, ac: f64) -> f64 {
+    let lines = te_lines(ac)
+    if epoc <= 0.0 { return 0.0 }
+    let mut_k: u64 = 0
+    let te: f64 = if epoc < lines[0] {
+        epoc / lines[0]
+    } else if epoc >= lines[4] {
+        5.0
+    } else {
+        while mut_k < 3 && epoc >= lines[mut_k + 1] { mut_k += 1 }
+        mut_k.to_f64() + 1.0 + (epoc - lines[mut_k]) / (lines[mut_k + 1] - lines[mut_k])
+    }
+    let capped = if te > 5.0 { 5.0 } else { te }
+    return round_half_away(capped, 1)
+}
+
+pub fn te_label(te: f64) -> str {
+    if te >= 5.0 { return "overreaching" }
+    if te >= 4.0 { return "highly_improving" }
+    if te >= 3.0 { return "improving" }
+    if te >= 2.0 { return "maintaining" }
+    if te >= 1.0 { return "minor" }
+    return "no_benefit"
+}
+
+pub fn primary_benefit(te: f64, below80: f64, from80: f64, above90: f64) -> str {
+    let total = below80 + from80
+    if te < 2.0 || total <= 0.0 { return "recovery" }
+    if te >= 4.0 && above90 > 600.0 { return "vo2max" }
+    let hard = from80 / total
+    if hard >= 0.5 { return "threshold" }
+    if hard >= 0.25 { return "tempo" }
+    return "base"
+}
+
+pub fn session_recovery_hours(te: f64) -> f64 {
+    if te <= 1.0 { return 0.0 }
+    let capped = if te > 5.0 { 5.0 } else { te }
+    return 72.0 * std.f64.pow((capped - 1.0) / 4.0, 2.32)
+}
+
+pub fn add_recovery(left: f64, hours: f64, load_ratio: Option<f64>) -> f64 {
+    if hours <= 0.0 { return if left > 96.0 { 96.0 } else { left } }
+    let hi = if left > hours { left } else { hours }
+    let lo = if left < hours { left } else { hours }
+    let combined = hi + 0.25 * lo
+    let factor = if load_ratio.is_some() && load_ratio.unwrap_or(0.0) >= 1.5 { 1.15 } else { 1.0 }
+    let v = combined * factor
+    return if v > 96.0 { 96.0 } else { v }
+}
+
+pub fn countdown_rate(asleep: bool, night_performance: Option<f64>, stress: Option<f64>) -> f64 {
+    if asleep {
+        if night_performance.is_some() && night_performance.unwrap_or(0.0) >= 85.0 { return 1.4 }
+        if night_performance.is_some() && night_performance.unwrap_or(0.0) < 70.0 { return 0.7 }
+        return 1.0
+    }
+    let poor_night = night_performance.is_some() && night_performance.unwrap_or(0.0) < 70.0
+    if (stress.is_some() && stress.unwrap_or(0.0) >= 2.0) || poor_night { return 0.7 }
+    return 1.0
+}
+
+// ── Training Readiness (trainingReadiness.ts) ──────────────────────────────
+
+pub fn readiness_band(score: f64) -> str {
+    if score >= 95.0 { return "prime" }
+    if score >= 75.0 { return "high" }
+    if score >= 50.0 { return "moderate" }
+    if score >= 25.0 { return "low" }
+    return "poor"
+}
+
+fn recovery_time_factor(hours: f64) -> f64 {
+    let h = if hours < 0.0 { 0.0 } else if hours > 72.0 { 72.0 } else { hours }
+    return 100.0 * std.f64.pow(1.0 - h / 72.0, 1.3)
+}
+
+fn load_factor(ratio: f64) -> f64 {
+    if ratio < 0.8 { return 90.0 }
+    if ratio <= 1.5 { return 100.0 }
+    if ratio >= 2.0 { return 30.0 }
+    return 100.0 - ((ratio - 1.5) / (2.0 - 1.5)) * (100.0 - 30.0)
+}
+
+fn mean_of_opts(xs: Vec<Option<f64>>) -> Option<f64> {
+    let v: Vec<f64> = []
+    for i in 0..xs.len() {
+        if xs[i].is_some() { v.push(xs[i].unwrap_or(0.0)) }
+    }
+    if v.len() == 0 { return .None }
+    let s: f64 = 0.0
+    for i in 0..v.len() { s += v[i] }
+    return .Some(s / v.len().to_f64())
+}
+
+pub struct ReadinessOut {
+    pub score: f64,
+    pub band: str,
+    pub limiting: str,
+    pub long_day: bool,
+}
+
+pub struct ReadinessIn {
+    pub sleep: Option<f64>,
+    pub recovery_hours: Option<f64>,
+    pub hrv_status: str,
+    pub hrv_direction: str,
+    pub load_ratio: Option<f64>,
+    pub sleep_history: Vec<Option<f64>>,
+    pub stress_history: Vec<Option<f64>>,
+    pub hours_awake: Option<f64>,
+}
+
+pub fn training_readiness(a: ReadinessIn) -> Option<ReadinessOut> {
+    let w: [f64; 6] = [0.25, 0.25, 0.15, 0.15, 0.1, 0.1]
+    let sleep: Option<f64> = if a.sleep.is_some() {
+        let v = a.sleep.unwrap_or(0.0)
+        .Some(if v < 0.0 { 0.0 } else if v > 100.0 { 100.0 } else { v })
+    } else { .None }
+    let recovery: Option<f64> = if a.recovery_hours.is_some() { .Some(recovery_time_factor(a.recovery_hours.unwrap_or(0.0))) } else { .None }
+    let hrv: Option<f64> = if a.hrv_status == "" {
+        .None
+    } else if a.hrv_status == "balanced" {
+        .Some(100.0)
+    } else if a.hrv_status == "low" {
+        .Some(25.0)
+    } else if a.hrv_direction == "high" {
+        .Some(75.0)
+    } else {
+        .Some(55.0)
+    }
+    let load: Option<f64> = if a.load_ratio.is_some() { .Some(load_factor(a.load_ratio.unwrap_or(0.0))) } else { .None }
+    let sleep_history = mean_of_opts(a.sleep_history.clone())
+    let stress_mean = mean_of_opts(a.stress_history.clone())
+    let stress_hist: Option<f64> = if stress_mean.is_some() {
+        let beyond = if stress_mean.unwrap_or(0.0) - 0.75 > 0.0 { stress_mean.unwrap_or(0.0) - 0.75 } else { 0.0 }
+        let v = 100.0 - 50.0 * beyond
+        .Some(if v < 0.0 { 0.0 } else if v > 100.0 { 100.0 } else { v })
+    } else { .None }
+    let f: [Option<f64>; 6] = [sleep, recovery, hrv, load, sleep_history, stress_hist]
+    let mut_present: u64 = 0
+    let mut_total: f64 = 0.0
+    let mut_sum: f64 = 0.0
+    let mut_weakest: u64 = 0
+    let mut_weakest_val: f64 = 1000.0
+    let mut_first = true
+    for k in 0..6 {
+        if f[k].is_some() {
+            mut_present += 1
+            mut_total += w[k]
+            mut_sum += w[k] * f[k].unwrap_or(0.0)
+            if mut_first || f[k].unwrap_or(0.0) < mut_weakest_val {
+                mut_weakest = k
+                mut_weakest_val = f[k].unwrap_or(0.0)
+                mut_first = false
+            }
+        }
+    }
+    if mut_present < 3 || (sleep.is_none() && recovery.is_none()) { return .None }
+    let mut_score = mut_sum / mut_total
+    let cap = mut_weakest_val + 30.0
+    if mut_score > cap { mut_score = cap }
+    let long_day = a.hours_awake.is_some() && a.hours_awake.unwrap_or(0.0) > 18.0
+    if long_day { mut_score -= 10.0 }
+    if mut_score > 100.0 { mut_score = 100.0 }
+    if mut_score < 1.0 { mut_score = 1.0 }
+    mut_score = mut_score.round()
+    let names: [str; 6] = ["sleep", "recoveryTime", "hrv", "load", "sleepHistory", "stressHistory"]
+    let limiting: str = if mut_weakest_val < 75.0 { names[mut_weakest].clone() } else { "" }
+    return .Some(ReadinessOut { score: mut_score, band: readiness_band(mut_score), limiting: limiting, long_day: long_day })
+}
+
+// ── Training Status (trainingStatus.ts) ────────────────────────────────────
+
+pub struct Vo2Point {
+    pub day: str,
+    pub value: f64,
+}
+
+pub struct HrvPoint {
+    pub status: str,
+    pub direction: str,
+}
+
+pub struct StatusOut {
+    pub status: str,
+    pub vo2_per_month: Option<f64>,
+    pub load_falling: bool,
+}
+
+/// Recency-weighted least-squares slope of VO2max, per 30 days.
+pub fn vo2_trend(points: Vec<Vo2Point>, today: str) -> Option<f64> {
+    let xs: Vec<Vo2Point> = []
+    for i in 0..points.len() {
+        let p = points[i].clone()
+        let ago = day_num(today.clone()) - day_num(p.day.clone())
+        if ago >= 0 && ago < 28 { xs.push(p) }
+    }
+    if xs.len() < 3 { return .None }
+    let mut_min_ago: i64 = 1000000
+    let mut_max_ago: i64 = -1
+    for i in 0..xs.len() {
+        let ago = day_num(today.clone()) - day_num(xs[i].day.clone())
+        if ago < mut_min_ago { mut_min_ago = ago }
+        if ago > mut_max_ago { mut_max_ago = ago }
+    }
+    if mut_max_ago - mut_min_ago < 14 { return .None }
+    let w: Vec<f64> = []
+    let mut_sw: f64 = 0.0
+    for i in 0..xs.len() {
+        let ago = (day_num(today.clone()) - day_num(xs[i].day.clone())).to_f64()
+        let wi = 1.0 - (0.5 * ago) / 28.0
+        w.push(wi)
+        mut_sw += wi
+    }
+    let mut_mx: f64 = 0.0
+    let mut_my: f64 = 0.0
+    for i in 0..xs.len() {
+        let ago = (day_num(today.clone()) - day_num(xs[i].day.clone())).to_f64()
+        mut_mx += w[i] * -ago
+        mut_my += w[i] * xs[i].value
+    }
+    mut_mx = mut_mx / mut_sw
+    mut_my = mut_my / mut_sw
+    let mut_num: f64 = 0.0
+    let mut_den: f64 = 0.0
+    for i in 0..xs.len() {
+        let ago = (day_num(today.clone()) - day_num(xs[i].day.clone())).to_f64()
+        let dx = -ago - mut_mx
+        mut_num += w[i] * dx * (xs[i].value - mut_my)
+        mut_den += w[i] * dx * dx
+    }
+    if mut_den > 0.0 { return .Some((mut_num / mut_den) * 30.0) }
+    return .Some(0.0)
+}
+
+pub fn training_status(vo2: Vec<Vo2Point>, today: str, load_ratio: Option<f64>, acute: Option<f64>, acute_week_ago: Option<f64>, acute_history: Vec<Option<f64>>, hrv: Vec<HrvPoint>, has_recent_vo2: bool) -> Option<StatusOut> {
+    let today_hrv = if hrv.len() > 0 { hrv[hrv.len() - 1].clone() } else { HrvPoint { status: "", direction: "" } }
+    if load_ratio.is_none() || acute.is_none() || (!has_recent_vo2 && today_hrv.status == "") { return .None }
+    let slope = vo2_trend(vo2.clone(), today.clone())
+    let rising = slope.is_some() && slope.unwrap_or(0.0) >= 1.5
+    let falling = slope.is_some() && slope.unwrap_or(0.0) <= -1.5
+    let r = load_ratio.unwrap_or(0.0)
+    let load_falling = acute_week_ago.is_some() && acute.unwrap_or(0.0) < 0.9 * acute_week_ago.unwrap_or(0.0)
+    let known: Vec<f64> = []
+    for i in 0..acute_history.len() {
+        if acute_history[i].is_some() { known.push(acute_history[i].unwrap_or(0.0)) }
+    }
+    let mut_i = 1
+    while mut_i < known.len() {
+        let mut_j = mut_i
+        while mut_j > 0 {
+            if known[mut_j - 1] > known[mut_j] {
+                let t = known[mut_j - 1]
+                known[mut_j - 1] = known[mut_j]
+                known[mut_j] = t
+                mut_j -= 1
+            } else { break }
+        }
+        mut_i += 1
+    }
+    let median: Option<f64> = if known.len() > 0 { .Some(known[known.len() / 2]) } else { .None }
+    let recent: Vec<Option<f64>> = if acute_history.len() > 7 { acute_history[(acute_history.len() - 7)..].to_vec() } else { acute_history.clone() }
+    let mut_detrain = median.is_some() && median.unwrap_or(0.0) > 0.0 && recent.len() >= 7
+    if mut_detrain {
+        for i in 0..recent.len() {
+            if recent[i].is_none() || recent[i].unwrap_or(0.0) >= 0.2 * median.unwrap_or(0.0) { mut_detrain = false }
+        }
+    }
+    let hrv_low = today_hrv.status == "low"
+    let streak: Vec<HrvPoint> = if hrv.len() > 3 { hrv[(hrv.len() - 3)..].to_vec() } else { hrv.clone() }
+    let mut_unbalanced = streak.len() >= 3
+    for i in 0..streak.len() {
+        if !(streak[i].status == "unbalanced" && streak[i].direction == "low") { mut_unbalanced = false }
+    }
+    let productive_load = r >= 0.8 && r < 1.5
+    let status: str = if mut_detrain {
+        "detraining"
+    } else if (hrv_low || mut_unbalanced) && r >= 0.8 {
+        "strained"
+    } else if r >= 1.5 && (falling || hrv_low) {
+        "overreaching"
+    } else if r < 0.8 && load_falling {
+        "recovery"
+    } else if rising && load_falling {
+        "peaking"
+    } else if productive_load && (rising || (today_hrv.status == "balanced" && r >= 1.0)) {
+        "productive"
+    } else if productive_load && falling {
+        "unproductive"
+    } else {
+        "maintaining"
+    }
+    return .Some(StatusOut { status: status, vo2_per_month: slope, load_falling: load_falling })
+}
+
+// ── The day's row ──────────────────────────────────────────────────────────
+
+@derive(std.Json)
+pub struct ActFx {
+    pub id: str,
+    pub epoc_peak: Option<f64>,
+    pub below80: f64,
+    pub from80: f64,
+    pub above90: f64,
+    pub vo2max: Option<f64>,
+}
+
+@derive(std.Json)
+pub struct ExFx {
+    pub id: str,
+    pub end_ts: f64,
+}
+
+@derive(std.Json)
+pub struct SessionFx {
+    pub id: str,
+    pub te: f64,
+    pub label: str,
+    pub benefit: str,
+    pub epoc: f64,
+    pub recovery_hours: f64,
+    pub end: f64,
+}
+
+@derive(std.Json)
+pub struct RowFx {
+    pub activity_class: Option<f64>,
+    pub sessions: Vec<SessionFx>,
+    pub rt_at_wake: Option<f64>,
+    pub rt_now: Option<f64>,
+    pub rt_until: Option<f64>,
+    pub readiness_reason: Option<str>,
+    pub readiness_score: Option<f64>,
+    pub readiness_band: Option<str>,
+    pub readiness_limiting: Option<str>,
+    pub readiness_long_day: Option<bool>,
+    pub at_wake_score: Option<f64>,
+    pub at_wake_band: Option<str>,
+    pub status_reason: Option<str>,
+    pub status: Option<str>,
+    pub vo2_per_month: Option<f64>,
+    pub load_falling: Option<bool>,
+}
+
+@derive(std.Json)
+pub struct RowDayIn {
+    pub day: str,
+    pub start: f64,
+    pub end: f64,
+    pub hr_count: f64,
+    pub last_hr_ts: Option<f64>,
+    pub main_start: Option<f64>,
+    pub main_end: Option<f64>,
+    pub tonight_start: Option<f64>,
+    pub tonight_end: Option<f64>,
+    pub effort: Option<f64>,
+    pub trimp: Option<f64>,
+    pub weight_kg: Option<f64>,
+    pub height_cm: f64,
+    pub age_years: f64,
+    pub vo2max_run: Option<f64>,
+    pub vo2max_daily: Option<f64>,
+    pub activities: Vec<ActFx>,
+    pub exercises_today: Vec<ExFx>,
+    pub training_sec_28d: f64,
+    pub sleep_performance: Option<f64>,
+    pub stress_minutes: Vec<Option<f64>>,
+    pub stress_average: Option<f64>,
+    pub acwr: Option<f64>,
+    pub acwr_prior: Option<f64>,
+    pub acute: Option<f64>,
+    pub hrv_status: str,
+    pub hrv_direction: str,
+    pub naps: Vec<Vec<f64>>,
+    pub expected: Option<RowFx>,
+}
+
+@derive(std.Json)
+pub struct RowFixture {
+    pub days: Vec<RowDayIn>,
+}
+
+pub struct SessionOut {
+    pub id: str,
+    pub te: f64,
+    pub label: str,
+    pub benefit: str,
+    pub epoc: f64,
+    pub recovery_hours: f64,
+    pub end: f64,
+}
+
+pub struct RowOut {
+    pub activity_class: f64,
+    pub sessions: Vec<SessionOut>,
+    pub rt_at_wake: f64,
+    pub rt_now: f64,
+    pub rt_until: f64,
+    pub readiness_reason: str,
+    pub readiness_score: f64,
+    pub readiness_band: str,
+    pub readiness_limiting: str,
+    pub readiness_long_day: bool,
+    pub at_wake_score: f64,
+    pub at_wake_band: str,
+    pub has_at_wake: bool,
+    pub status_reason: str,
+    pub status: str,
+    pub vo2_per_month: Option<f64>,
+    pub load_falling: bool,
+}
+
+pub struct RtCarry {
+    pub day: str,
+    pub hours: f64,
+}
+
+pub struct RowState {
+    pub last_weight: Option<f64>,
+    pub vo2_hist: Vec<Vo2Point>,
+    pub acute_hist: Vec<Option<f64>>,
+    pub hrv_hist: Vec<HrvPoint>,
+    pub sleep_perf_hist: Vec<Option<f64>>,
+    pub stress_hist: Vec<Option<f64>>,
+    pub last_wake: Option<f64>,
+    pub recovery_time: Option<RtCarry>,
+}
+
+fn session_hours(te: f64) -> f64 {
+    return round_half_away(session_recovery_hours(te), 1)
+}
+
+/// Day D's Training row.
+pub fn score_training_row(mut state: RowState, d: RowDayIn, male: bool, last_day: bool) -> RowOut {
+    if d.weight_kg.is_some() { state.last_weight = d.weight_kg }
+    let h = d.height_cm
+    let bmi = if state.last_weight.is_some() && h > 0.0 {
+        let w = state.last_weight.unwrap_or(0.0)
+        w / std.f64.pow(h / 100.0, 2.0)
+    } else {
+        25.0
+    }
+    let mut_vo2_for_class: Option<f64> = .None
+    for i in 0..d.activities.len() {
+        if d.activities[i].vo2max.is_some() { mut_vo2_for_class = d.activities[i].vo2max }
+    }
+    if mut_vo2_for_class.is_none() { mut_vo2_for_class = d.vo2max_run }
+    if mut_vo2_for_class.is_none() { mut_vo2_for_class = d.vo2max_daily }
+    if mut_vo2_for_class.is_none() && state.vo2_hist.len() > 0 {
+        mut_vo2_for_class = .Some(state.vo2_hist[state.vo2_hist.len() - 1].value)
+    }
+    let ac = round_half_away(activity_class(mut_vo2_for_class.unwrap_or(35.0), d.age_years, bmi, male, d.training_sec_28d / 3600.0 / 4.0), 2)
+
+    let sessions: Vec<SessionOut> = []
+    for i in 0..d.activities.len() {
+        let a = d.activities[i].clone()
+        if a.epoc_peak.is_none() { continue }
+        let mut_end: Option<f64> = .None
+        for j in 0..d.exercises_today.len() {
+            if d.exercises_today[j].id == a.id { mut_end = .Some(d.exercises_today[j].end_ts) }
+        }
+        if mut_end.is_none() { continue }
+        let te = aerobic_te(a.epoc_peak.unwrap_or(0.0), ac)
+        sessions.push(SessionOut {
+            id: a.id.clone(),
+            te: te,
+            label: te_label(te),
+            benefit: primary_benefit(te, a.below80, a.from80, a.above90),
+            epoc: a.epoc_peak.unwrap_or(0.0),
+            recovery_hours: session_hours(te),
+            end: mut_end.unwrap_or(0.0),
+        })
+    }
+    // sort by end, then id
+    let mut_i = 1
+    while mut_i < sessions.len() {
+        let mut_j = mut_i
+        while mut_j > 0 {
+            let a = sessions[mut_j - 1].clone()
+            let b = sessions[mut_j].clone()
+            let swap = b.end < a.end || (b.end == a.end && b.id < a.id)
+            if !swap { break }
+            sessions[mut_j - 1] = b
+            sessions[mut_j] = a
+            mut_j -= 1
+        }
+        mut_i += 1
+    }
+
+    // Recovery Time, minute by minute from midnight
+    let carried = if state.recovery_time.is_some() && state.recovery_time.clone().unwrap_or(RtCarry { day: "", hours: 0.0 }).day == add_days(d.day.clone(), -1) {
+        state.recovery_time.clone().unwrap_or(RtCarry { day: "", hours: 0.0 }).hours
+    } else {
+        0.0
+    }
+    state.recovery_time = .None
+    let full = !last_day
+    let until = if full {
+        d.end
+    } else if d.last_hr_ts.is_some() {
+        let t = d.last_hr_ts.unwrap_or(0.0) + 60.0
+        if t < d.end { t } else { d.end }
+    } else {
+        d.end
+    }
+    let n = ((until - d.start) / 60.0).round()
+    let mut_left = carried
+    let mut_at_wake: Option<f64> = .None
+    if d.main_end.is_some() && d.main_end.unwrap_or(0.0) <= d.start { mut_at_wake = .Some(carried) }
+    let mut_si = 0
+    let mut_m: f64 = 0.0
+    let stress_by_hour: Vec<Option<f64>> = []
+    while mut_m < n {
+        let ts = d.start + mut_m * 60.0
+        if mut_at_wake.is_none() && d.main_end.is_some() && ts >= d.main_end.unwrap_or(0.0) { mut_at_wake = .Some(mut_left) }
+        while mut_si < sessions.len() && sessions[mut_si].end <= ts {
+            mut_left = add_recovery(mut_left, sessions[mut_si].recovery_hours, d.acwr)
+            mut_si += 1
+        }
+        // asleep?
+        let mut_where: u8 = 0
+        if d.main_start.is_some() && d.main_end.is_some() && ts >= d.main_start.unwrap_or(0.0) && ts < d.main_end.unwrap_or(0.0) {
+            mut_where = 1
+        } else if d.tonight_start.is_some() && d.tonight_end.is_some() && ts >= d.tonight_start.unwrap_or(0.0) && ts < d.tonight_end.unwrap_or(0.0) {
+            mut_where = 2
+        } else {
+            for k in 0..d.naps.len() {
+                if d.naps[k].len() >= 2 && ts >= d.naps[k][0] && ts < d.naps[k][1] { mut_where = 3 }
+            }
+        }
+        let hour = (mut_m / 60.0).floor().to_u64()
+        while stress_by_hour.len() <= hour {
+            let m = stress_by_hour.len().to_f64() * 60.0
+            let mut_sum: f64 = 0.0
+            let mut_cnt: u64 = 0
+            let from = (m / 60.0).floor() * 60.0
+            let mut_k = from
+            while mut_k < from + 60.0 {
+                let idx = mut_k
+                if idx < d.stress_minutes.len().to_f64() {
+                    let v = d.stress_minutes[idx.to_u64()]
+                    if v.is_some() { mut_sum += v.unwrap_or(0.0); mut_cnt += 1 }
+                }
+                mut_k += 1.0
+            }
+            if mut_cnt > 0 { stress_by_hour.push(.Some(mut_sum / mut_cnt.to_f64())) } else { stress_by_hour.push(.None) }
+        }
+        let night_perf: Option<f64> = if mut_where == 2 || mut_where == 3 { .None } else { d.sleep_performance }
+        let stress_now: Option<f64> = if mut_where == 0 { stress_by_hour[hour] } else { .None }
+        let rate = countdown_rate(mut_where != 0, night_perf, stress_now)
+        mut_left = mut_left - rate / 60.0
+        if mut_left < 0.0 { mut_left = 0.0 }
+        mut_m += 1.0
+    }
+    while mut_si < sessions.len() {
+        mut_left = add_recovery(mut_left, sessions[mut_si].recovery_hours, d.acwr)
+        mut_si += 1
+    }
+    if full { state.recovery_time = .Some(RtCarry { day: d.day.clone(), hours: mut_left }) }
+    let rt_at_wake = round_half_away(mut_at_wake.unwrap_or(mut_left), 1)
+    let rt_now = round_half_away(mut_left, 1)
+
+    // Training Readiness
+    state.sleep_perf_hist.push(d.sleep_performance)
+    if state.sleep_perf_hist.len() > 3 { let _x = try { state.sleep_perf_hist.remove(0)? } catch { _ => .None } }
+    let hours_awake: Option<f64> = if d.main_start.is_some() && state.last_wake.is_some() {
+        .Some((d.main_start.unwrap_or(0.0) - state.last_wake.unwrap_or(0.0)) / 3600.0)
+    } else { .None }
+    if d.main_end.is_some() { state.last_wake = d.main_end }
+    let mut_sh: Vec<Option<f64>> = []
+    for i in 0..state.stress_hist.len() { mut_sh.push(state.stress_hist[i]) }
+    let mut_sleeph: Vec<Option<f64>> = []
+    for i in 0..state.sleep_perf_hist.len() { mut_sleeph.push(state.sleep_perf_hist[i]) }
+    let base = ReadinessIn {
+        sleep: d.sleep_performance,
+        recovery_hours: .Some(rt_now),
+        hrv_status: d.hrv_status.clone(),
+        hrv_direction: d.hrv_direction.clone(),
+        load_ratio: d.acwr,
+        sleep_history: mut_sleeph.clone(),
+        stress_history: mut_sh.clone(),
+        hours_awake: hours_awake,
+    }
+    let now = training_readiness(base)
+    let wake_in = ReadinessIn {
+        sleep: d.sleep_performance,
+        recovery_hours: .Some(rt_at_wake),
+        hrv_status: d.hrv_status.clone(),
+        hrv_direction: d.hrv_direction.clone(),
+        load_ratio: d.acwr_prior,
+        sleep_history: mut_sleeph.clone(),
+        stress_history: mut_sh.clone(),
+        hours_awake: hours_awake,
+    }
+    let wake: Option<ReadinessOut> = if d.main_end.is_some() { training_readiness(wake_in) } else { .None }
+    state.stress_hist.push(d.stress_average)
+    if state.stress_hist.len() > 3 { let _x = try { state.stress_hist.remove(0)? } catch { _ => .None } }
+
+    // Training Status
+    let vo2_today = if d.vo2max_run.is_some() { d.vo2max_run } else { d.vo2max_daily }
+    if vo2_today.is_some() { state.vo2_hist.push(Vo2Point { day: d.day.clone(), value: vo2_today.unwrap_or(0.0) }) }
+    state.acute_hist.push(d.acute)
+    let mut_week_ago: Option<f64> = .None
+    if state.acute_hist.len() > 7 { mut_week_ago = state.acute_hist[state.acute_hist.len() - 8] }
+    let mut_hist: Vec<Option<f64>> = if state.acute_hist.len() > 84 { state.acute_hist[(state.acute_hist.len() - 84)..].to_vec() } else { state.acute_hist.clone() }
+    state.hrv_hist.push(HrvPoint { status: d.hrv_status.clone(), direction: d.hrv_direction.clone() })
+    let mut_hrv: Vec<HrvPoint> = if state.hrv_hist.len() > 3 { state.hrv_hist[(state.hrv_hist.len() - 3)..].to_vec() } else { state.hrv_hist.clone() }
+    let mut_recent_vo2 = false
+    let cutoff = day_num(d.day.clone()) - 30
+    for i in 0..state.vo2_hist.len() {
+        if day_num(state.vo2_hist[i].day.clone()) > cutoff { mut_recent_vo2 = true }
+    }
+    let status = training_status(state.vo2_hist.clone(), d.day.clone(), d.acwr, d.acute, mut_week_ago, mut_hist, mut_hrv, mut_recent_vo2)
+
+    let out = RowOut {
+        activity_class: ac,
+        sessions: sessions.clone(),
+        rt_at_wake: rt_at_wake,
+        rt_now: rt_now,
+        rt_until: until,
+        readiness_reason: if now.is_some() { "" } else if d.hr_count == 0.0 && d.main_end.is_none() { "band_not_worn" } else { "calibrating" },
+        readiness_score: if now.is_some() { now.clone().unwrap_or(ReadinessOut { score: 0.0, band: "", limiting: "", long_day: false }).score } else { 0.0 },
+        readiness_band: if now.is_some() { now.clone().unwrap_or(ReadinessOut { score: 0.0, band: "", limiting: "", long_day: false }).band } else { "" },
+        readiness_limiting: if now.is_some() { now.clone().unwrap_or(ReadinessOut { score: 0.0, band: "", limiting: "", long_day: false }).limiting } else { "" },
+        readiness_long_day: if now.is_some() { now.clone().unwrap_or(ReadinessOut { score: 0.0, band: "", limiting: "", long_day: false }).long_day } else { false },
+        at_wake_score: if wake.is_some() { wake.clone().unwrap_or(ReadinessOut { score: 0.0, band: "", limiting: "", long_day: false }).score } else { 0.0 },
+        at_wake_band: if wake.is_some() { wake.clone().unwrap_or(ReadinessOut { score: 0.0, band: "", limiting: "", long_day: false }).band } else { "" },
+        has_at_wake: wake.is_some(),
+        status_reason: if status.is_some() { "" } else if d.acwr.is_none() { "calibrating" } else { "no_data" },
+        status: if status.is_some() { status.clone().unwrap_or(StatusOut { status: "", vo2_per_month: .None, load_falling: false }).status } else { "" },
+        vo2_per_month: if status.is_some() { status.clone().unwrap_or(StatusOut { status: "", vo2_per_month: .None, load_falling: false }).vo2_per_month } else { .None },
+        load_falling: if status.is_some() { status.unwrap_or(StatusOut { status: "", vo2_per_month: .None, load_falling: false }).load_falling } else { false },
+    };
+    return out
+}

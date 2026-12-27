@@ -84,6 +84,30 @@ pub fn main() needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Clock } fa
         std.sys.Stdio.write_out(std.bytes.of_str("days=${tfx.days.len()} mismatches=${mut_bad} load=${t1 - t0} score=${t2 - t1}\n"))?
         return
     }
+    if args.len() > 1 && args[1] == "trainingrow" {
+        let rfx: RowFixture = std.json.decode<RowFixture>(text)?
+        let t1 = std.sys.Clock.now()
+        let mut_row_state = RowState {
+            last_weight: .None, vo2_hist: [], acute_hist: [], hrv_hist: [], sleep_perf_hist: [],
+            stress_hist: [], last_wake: .None, recovery_time: .None,
+        }
+        let mut_bad: u64 = 0
+        let mut_n: u64 = 0
+        for i in 0..rfx.days.len() {
+            let d = rfx.days[i].clone()
+            let last_day = i + 1 == rfx.days.len()
+            let out = score_training_row(mut mut_row_state, d.clone(), true, last_day)
+            if d.expected.is_some() {
+                let e = d.expected.clone().unwrap_or(RowFx { activity_class: .None, sessions: [], rt_at_wake: .None, rt_now: .None, rt_until: .None, readiness_reason: .None, readiness_score: .None, readiness_band: .None, readiness_limiting: .None, readiness_long_day: .None, at_wake_score: .None, at_wake_band: .None, status_reason: .None, status: .None, vo2_per_month: .None, load_falling: .None })
+                mut_n += 1
+                if e.status.clone().unwrap_or("") != out.status { mut_bad += 1 }
+                if e.readiness_band.clone().unwrap_or("") != out.readiness_band { mut_bad += 1 }
+            }
+        }
+        let t2 = std.sys.Clock.now()
+        std.sys.Stdio.write_out(std.bytes.of_str("days=${rfx.days.len()} checked=${mut_n} mismatches=${mut_bad} load=${t1 - t0} score=${t2 - t1}\n"))?
+        return
+    }
     if args.len() > 1 && args[1] == "age" {
         let afx: AgeFixture = std.json.decode<AgeFixture>(text)?
         let male = afx.sex == "male"

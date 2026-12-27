@@ -1,0 +1,86 @@
+// Parity for the Training row: activity class, sessions, recovery time, readiness and status.
+namespace pulse_score
+
+fn near_r(a: f64, b: f64) -> bool {
+    let d = a - b
+    let ad = if d < 0.0 { -d } else { d }
+    return ad <= 1.0e-9
+}
+
+fn same_r(a: Option<f64>, b: Option<f64>) -> bool {
+    if a.is_some() != b.is_some() { return false }
+    if a.is_none() { return true }
+    return near_r(a.unwrap_or(0.0), b.unwrap_or(0.0))
+}
+
+test "training row matches the app's sessions, recovery time, readiness and status" provide { std.sys.Host } {
+    let text: str = std.sys.Fs.read_text("/workspace/blood-pulse/fixtures/training_row.json")?
+    let fx: RowFixture = std.json.decode<RowFixture>(text)?
+    let bad: u64 = 0
+    let checked: u64 = 0
+    let mut_sessions: u64 = 0
+    let mut_state = RowState {
+        last_weight: .None, vo2_hist: [], acute_hist: [], hrv_hist: [], sleep_perf_hist: [],
+        stress_hist: [], last_wake: .None, recovery_time: .None,
+    }
+    for i in 0..fx.days.len() {
+        let d = fx.days[i].clone()
+        let last_day = d.day == fx.days[fx.days.len() - 1].day
+        let out = score_training_row(mut mut_state, d.clone(), true, last_day)
+        checked += 1
+        if d.expected.is_some() {
+            let e = d.expected.clone().unwrap_or(RowFx { activity_class: .None, sessions: [], rt_at_wake: .None, rt_now: .None, rt_until: .None, readiness_reason: .None, readiness_score: .None, readiness_band: .None, readiness_limiting: .None, readiness_long_day: .None, at_wake_score: .None, at_wake_band: .None, status_reason: .None, status: .None, vo2_per_month: .None, load_falling: .None })
+            if !near_r(e.activity_class.unwrap_or(0.0), out.activity_class) {
+                bad += 1
+                if bad < 6 { std.sys.Stdio.eprintln("${d.day} ac ${e.activity_class.unwrap_or(0.0)} vs ${out.activity_class}\n") }
+            }
+            if e.sessions.len() != out.sessions.len() {
+                bad += 1
+                if bad < 6 { std.sys.Stdio.eprintln("${d.day} sessions ${e.sessions.len()} vs ${out.sessions.len()}\n") }
+            } else {
+                for k in 0..e.sessions.len() {
+                    mut_sessions += 1
+                    let s = e.sessions[k].clone()
+                    let o = out.sessions[k].clone()
+                    if s.id != o.id || !near_r(s.te, o.te) || s.label != o.label || s.benefit != o.benefit || !near_r(s.epoc, o.epoc) || !near_r(s.recovery_hours, o.recovery_hours) || !near_r(s.end, o.end) {
+                        bad += 1
+                        if bad < 6 { std.sys.Stdio.eprintln("${d.day} session ${s.id} te ${s.te}/${o.te} label ${s.label}/${o.label} benefit ${s.benefit}/${o.benefit} rec ${s.recovery_hours}/${o.recovery_hours}\n") }
+                    }
+                }
+            }
+            if !near_r(e.rt_at_wake.unwrap_or(0.0), out.rt_at_wake) {
+                bad += 1
+                if bad < 6 { std.sys.Stdio.eprintln("${d.day} atWake ${e.rt_at_wake.unwrap_or(0.0)} vs ${out.rt_at_wake}\n") }
+            }
+            if !near_r(e.rt_now.unwrap_or(0.0), out.rt_now) {
+                bad += 1
+                if bad < 6 { std.sys.Stdio.eprintln("${d.day} now ${e.rt_now.unwrap_or(0.0)} vs ${out.rt_now}\n") }
+            }
+            if !near_r(e.rt_until.unwrap_or(0.0), out.rt_until) { bad += 1; std.sys.Stdio.eprintln("${d.day} until\n") }
+            if e.readiness_reason.clone().unwrap_or("") != out.readiness_reason { bad += 1; std.sys.Stdio.eprintln("${d.day} rreason\n") }
+            if e.readiness_reason.is_none() {
+                if !near_r(e.readiness_score.unwrap_or(0.0), out.readiness_score) {
+                    bad += 1
+                    if bad < 6 { std.sys.Stdio.eprintln("${d.day} readiness ${e.readiness_score.unwrap_or(0.0)} vs ${out.readiness_score}\n") }
+                }
+                if e.readiness_band.clone().unwrap_or("") != out.readiness_band { bad += 1 }
+                if e.readiness_limiting.clone().unwrap_or("") != out.readiness_limiting { bad += 1; std.sys.Stdio.eprintln("${d.day} limiting\n") }
+                if e.readiness_long_day.unwrap_or(false) != out.readiness_long_day { bad += 1; std.sys.Stdio.eprintln("${d.day} longday\n") }
+                if e.at_wake_score.is_none() { if out.has_at_wake { bad += 1; std.sys.Stdio.eprintln("${d.day} atwake should be none\n") } } else if !near_r(e.at_wake_score.unwrap_or(0.0), out.at_wake_score) { bad += 1; std.sys.Stdio.eprintln("${d.day} atwake ${e.at_wake_score.unwrap_or(0.0)} vs ${out.at_wake_score}\n") }
+                if e.at_wake_band.clone().unwrap_or("") != out.at_wake_band { bad += 1; std.sys.Stdio.eprintln("${d.day} atwakeband\n") }
+            }
+            if e.status_reason.clone().unwrap_or("") != out.status_reason { bad += 1; std.sys.Stdio.eprintln("${d.day} sreason\n") }
+            if e.status_reason.is_none() {
+                if e.status.clone().unwrap_or("") != out.status {
+                    bad += 1
+                    if bad < 6 { std.sys.Stdio.eprintln("${d.day} status ${e.status.clone().unwrap_or("")} vs ${out.status}\n") }
+                }
+                if !same_r(e.vo2_per_month, out.vo2_per_month) { bad += 1; std.sys.Stdio.eprintln("${d.day} vo2pm\n") }
+                if e.load_falling.unwrap_or(false) != out.load_falling { bad += 1; std.sys.Stdio.eprintln("${d.day} loadfalling\n") }
+            }
+        }
+    }
+    assert checked == fx.days.len()
+    assert mut_sessions > 100
+    assert bad == 0
+}
