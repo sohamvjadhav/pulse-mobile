@@ -9,7 +9,7 @@
 // so an unchanged recompute writes nothing.
 import type { ScoreRow, Store } from "@/data/store";
 import type { Profile } from "@/data/types";
-import { scoreStoredDays, type ScoredRow } from "@/health/blood";
+import type { ScoredRow } from "@/health/blood";
 import { addDays, daysBetween, localDay, wholeYears } from "@/lib/time";
 import { estimateHRmax, exerciseHrForMax } from "@/core/scoring/strain";
 import { load, type Progress } from "./data";
@@ -80,6 +80,9 @@ function engineRow(row: ScoreRow, scored: ScoredRow): ScoreRow | null {
  */
 async function consultEngine(store: Store, profile: Profile, first: string, last: string): Promise<void> {
   try {
+    // Loaded here, not at the top of the file: the adapter reaches expo-modules-core, which reaches React Native, and
+    // a static import would drag React Native's Flow source into every test that touches the pipeline.
+    const { scoreStoredDays } = await import("@/health/blood");
     const out = await scoreStoredDays(store, profile, { from: first, to: last, scoringVersion: SCORING_VERSION, screen: "pipeline" });
     Object.assign(lastEngine, { servedBy: out.servedBy, reason: out.reason, days: out.rows.length, mismatches: out.mismatches, patched: 0 });
     if (out.servedBy !== "blood" || out.mismatches > 0) return;
