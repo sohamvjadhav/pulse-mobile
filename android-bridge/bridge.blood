@@ -18,6 +18,7 @@ const SLOT_RELEASE_STRING_UTF_CHARS: u64 = 170
 pub shareable extern service JniCall {
     @indirect priv fn u64_1(fp: u64, env: u64) -> u64;
     @indirect priv fn u64_1_cstr(fp: u64, env: u64, @ptr s: [u8]) -> u64;
+    @indirect priv fn u64_2(fp: u64, env: u64, a: u64) -> u64;
     @indirect priv fn u64_2_cstr2(fp: u64, env: u64, cls: u64, @ptr name: [u8], @ptr sig: [u8]) -> u64;
     @indirect priv fn u64_3_cstr(fp: u64, env: u64, obj: u64, @ptr s: [u8]) -> u64;
     @indirect priv fn u64_call_a(fp: u64, env: u64, target: u64, mid: u64, @ptr args: Option<[u64]>) -> u64;
@@ -115,16 +116,16 @@ fn read_cstr(p: u64) -> str needs { std.Unsafe } {
 pub fn call_object_1(env: u64, obj: u64, mid: u64, arg: u64) -> u64 needs { std.Unsafe, JniCall } {
     let fp = slot(env, SLOT_CALL_OBJECT_METHOD_A)
     if fp == 0 { return 0 }
-    let args: Vec<u64> = [arg]
-    return JniCall.u64_call_a(fp, env, obj, mid, args)
+    let args: [u64] = [arg]
+    return JniCall.u64_call_a(fp, env, obj, mid, .Some(args))
 }
 
 /// JNIEnv CallStaticObjectMethodA with one object argument.
 pub fn call_static_object_1(env: u64, cls: u64, mid: u64, arg: u64) -> u64 needs { std.Unsafe, JniCall } {
     let fp = slot(env, SLOT_CALL_STATIC_OBJECT_METHOD_A)
     if fp == 0 { return 0 }
-    let args: Vec<u64> = [arg]
-    return JniCall.u64_call_a(fp, env, cls, mid, args)
+    let args: [u64] = [arg]
+    return JniCall.u64_call_a(fp, env, cls, mid, .Some(args))
 }
 
 /// JNIEnv ExceptionClear: drops a pending exception so a failed lookup returns a code instead of throwing.
@@ -222,6 +223,20 @@ pub fn jni_day_json(env_raw: u64, self_ref: u64, steps: i64, sleep_min: i64) -> 
         provide { JniCall } {
             if env_raw == 0 { return 0 }
             return new_string(env_raw, day_json(steps, sleep_min))
+        }
+    }
+}
+
+/// Scores a Fixture JSON from the app and returns the rows JSON. A bad input comes back as a JSON error object, so
+/// the caller sees the failure instead of an empty string it might read as "no rows".
+@export("Java_app_pulse_hc_HealthBridge_scoreJson")
+pub fn jni_score(env_raw: u64, self_ref: u64, input: u64) -> u64 {
+    provide { std.Unsafe } {
+        provide { JniCall } {
+            if env_raw == 0 { return 0 }
+            let text = string_of(env_raw, input)
+            let out = pulse_score.score_json(text) ?? "{\"error\":\"input could not be scored\"}"
+            return new_string(env_raw, out)
         }
     }
 }

@@ -334,6 +334,36 @@ pub fn main() needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Clock } fa
         }
         return
     }
+    if args.len() > 1 && args[1] == "jsonapi" {
+        // End to end through the app-facing entry: JSON in, JSON out, decoded back and compared to the app's values.
+        let fx: Fixture = std.json.decode<Fixture>(text)?
+        let t1 = std.sys.Clock.now()
+        let js = score_json(text)?
+        let t2 = std.sys.Clock.now()
+        let back: Vec<DayOut> = std.json.decode<Vec<DayOut>>(js)?
+        let t3 = std.sys.Clock.now()
+        let bad: u64 = 0
+        let checked: u64 = 0
+        for i in 0..fx.days.len() {
+            let e = fx.days[i].expected
+            let g = back[i]
+            let pairs = [
+                [e.sleep, g.sleep], [e.need_min, g.need_min], [e.bank_min, g.bank_min],
+                [e.debt_min, g.debt_min], [e.consistency, g.consistency], [e.recovery, g.recovery],
+                [e.strain, g.strain],
+            ]
+            for k in 0..pairs.len() {
+                checked += 1
+                let a = pairs[k][0]
+                let b = pairs[k][1]
+                let same = (a.is_none() && b.is_none()) || (a.is_some() && b.is_some() && a.unwrap_or(0.0) == b.unwrap_or(0.0))
+                if !same { bad += 1 }
+            }
+        }
+        let line = "days=${fx.days.len()} rows=${back.len()} values=${checked} mismatches=${bad} json_bytes=${js.len()} score=${t2 - t1} decode=${t3 - t2}\n"
+        std.sys.Stdio.write_out(std.bytes.of_str(line))?
+        return
+    }
     let fx: Fixture = std.json.decode<Fixture>(text)?
     let t1 = std.sys.Clock.now()
     let out = score_fixture(fx)

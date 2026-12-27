@@ -543,6 +543,7 @@ pub fn new_fold() -> EngineFold {
     }
 }
 
+@derive(std.Json)
 pub struct DayOut {
     pub sleep: Option<f64>,
     pub need_min: Option<f64>,

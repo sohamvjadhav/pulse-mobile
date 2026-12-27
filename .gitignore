@@ -62,3 +62,4 @@ modules/*/android/.gradle/
 
 # Superpowers SDD workspace
 .superpowers/
+hc_vtable

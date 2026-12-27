@@ -2,5 +2,6 @@ Package {
     name: "hc_vtable"
     version: "0.1.0"
     entry: "hc_vtable.main"
-    ffi: Ffi { symbols: ["@indirect", "Java_app_pulse_hc_HealthBridge_probe", "Java_app_pulse_hc_HealthBridge_probeHc", "Java_app_pulse_hc_HealthBridge_ingest", "Java_app_pulse_hc_HealthBridge_constant", "Java_app_pulse_hc_HealthBridge_dayJson"] }
+    deps: [Dep { name: "pulse_score", source: .Path { path: "../blood-engine" } }]
+    ffi: Ffi { symbols: ["@indirect", "Java_app_pulse_hc_HealthBridge_probe", "Java_app_pulse_hc_HealthBridge_probeHc", "Java_app_pulse_hc_HealthBridge_ingest", "Java_app_pulse_hc_HealthBridge_constant", "Java_app_pulse_hc_HealthBridge_dayJson", "Java_app_pulse_hc_HealthBridge_scoreJson"] }
 }

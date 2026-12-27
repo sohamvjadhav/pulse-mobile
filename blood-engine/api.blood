@@ -1,0 +1,9 @@
+namespace pulse_score
+
+/// The app-facing entry: a Fixture as JSON in, the scored rows as JSON out. Same code path as the parity runs,
+/// so what the app gets is what the tests checked.
+pub fn score_json(text: str) -> str fails { std.Malformed, std.json.Bad, std.Overflow } {
+    let fx: Fixture = std.json.decode<Fixture>(text)?
+    let rows = score_fixture(fx)
+    return std.json.encode<Vec<DayOut>>(rows)
+}

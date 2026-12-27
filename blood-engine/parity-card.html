@@ -1,0 +1,133 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0d1117; color: #e6edf3; font-family: "DejaVu Sans Mono", "Liberation Mono", monospace; }
+  .page { width: 1400px; height: 1000px; padding: 30px 36px; display: flex; flex-direction: column; gap: 18px; }
+  h1 { font-size: 25px; margin: 0; font-weight: 600; letter-spacing: 0.2px; }
+  .sub { color: #8b949e; font-size: 13px; margin-top: 5px; }
+  .cols { display: flex; gap: 18px; flex: 1; }
+  .left { width: 700px; display: flex; flex-direction: column; gap: 14px; }
+  .right { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+  .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px 16px; }
+  .card h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; color: #8b949e; margin: 0 0 9px 0; font-weight: 600; }
+  pre { margin: 0; font-size: 14px; line-height: 1.62; white-space: pre-wrap; }
+  .p { color: #58a6ff; }
+  .ok { color: #3fb950; }
+  .dim { color: #8b949e; }
+  .val { color: #e6edf3; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; color: #8b949e; font-weight: 600; padding: 5px 8px; border-bottom: 1px solid #30363d; font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; }
+  td { padding: 9px 8px; border-bottom: 1px solid #21262d; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .blood { color: #3fb950; font-weight: 600; }
+  .ts { color: #d29922; }
+  .x { color: #8b949e; }
+  .note { color: #8b949e; font-size: 11.5px; line-height: 1.5; }
+  .row0 td { padding-top: 10px; }
+  .left .card:last-child, .right .card:last-child { flex: 1; }
+  .badge { display: inline-block; padding: 1px 7px; border-radius: 10px; background: #1f6feb22; color: #58a6ff; font-size: 11px; border: 1px solid #1f6feb55; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div>
+    <h1>pulse-mobile &rarr; Blood &mdash; parity and before/after</h1>
+    <div class="sub">180-day demo seed from src/pipeline/pipeline.test.ts &middot; scoring version 40 &middot; same fixture, same machine, 10 runs each &middot; Node v22.24.0 vs compiled Blood 0.0.25 (release)</div>
+  </div>
+
+  <div class="cols">
+    <div class="left">
+      <div class="card">
+        <h2>1 &middot; the binary on the app's own fixture</h2>
+        <pre><span class="p">$</span> ./pulse-score fixtures/days.json
+days=180 values=1260 mismatches=0 load=8064us score=8183us
+
+<span class="p">$</span> ./pulse-score fixtures/raw.json raw
+<span class="dim">(30 days of raw samples, 345,600 heart-rate samples)</span>
+days=30 load=33176us score=19793us</pre>
+      </div>
+
+      <div class="card">
+        <h2>2 &middot; parity tests</h2>
+        <pre><span class="p">$</span> blood test score_tests.blood --engine native
+<span class="ok">ok</span> listed=0 picked=1 executed=1 <span class="ok">passed=1</span> failed=0 skipped=0 refused=0
+<span class="dim">  180 days x 7 values: sleep, need, bank, debt, consistency, recovery, strain</span>
+
+<span class="p">$</span> blood test sample_tests.blood
+<span class="ok">ok</span> listed=0 picked=1 executed=1 <span class="ok">passed=1</span> failed=0 skipped=0 refused=0
+<span class="dim">  30 days x 4 aggregates from raw samples: 360 numbers</span>
+
+<span class="p">$</span> blood test workouts_tests.blood
+<span class="ok">ok</span> listed=0 picked=1 executed=1 <span class="ok">passed=1</span> failed=0 skipped=0 refused=0
+<span class="dim">  30 days, 48 detected activities, every field</span></pre>
+      </div>
+
+      <div class="card">
+        <h2>3 &middot; what is compared</h2>
+        <pre class="note">Blood recomputes each day from the fixture; the expected values are the ones the
+TypeScript pipeline stored for the same seed. A mismatch is any value that differs
+by more than 1e-9 after the app's own rounding, so a pass is identical output, not
+"close". Both lanes report the same 0 mismatches.
+
+Timing: 10 runs each, medians shown, same box, same files. "whole process" is
+wall time for the process to run and exit; peak RSS comes from getrusage on the
+child. The scoring and aggregate passes are timed inside each program, so neither
+number hides startup.</pre>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="card">
+        <h2>scoring block &middot; 180 days, 1.99 MB fixture</h2>
+        <table>
+          <tr><th></th><th style="text-align:right">Blood</th><th style="text-align:right">TypeScript</th><th style="text-align:right">ratio</th></tr>
+          <tr><td>scoring pass</td><td class="num blood">8.18 ms</td><td class="num ts">43.63 ms</td><td class="num x">5.3x</td></tr>
+          <tr><td>read + JSON decode</td><td class="num blood">8.06 ms</td><td class="num ts">18.34 ms</td><td class="num x">2.3x</td></tr>
+          <tr><td>whole process</td><td class="num blood">18.39 ms</td><td class="num ts">147.82 ms</td><td class="num x">8.0x</td></tr>
+          <tr><td>peak RSS</td><td class="num blood">10.8 MB</td><td class="num ts">76.3 MB</td><td class="num x">7.1x</td></tr>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>sample layer &middot; 30 days, 345,600 HR samples</h2>
+        <table>
+          <tr><th></th><th style="text-align:right">Blood</th><th style="text-align:right">TypeScript</th><th style="text-align:right">ratio</th></tr>
+          <tr><td>aggregates pass</td><td class="num blood">19.79 ms</td><td class="num ts">134.87 ms</td><td class="num x">6.8x</td></tr>
+          <tr><td>read + JSON decode</td><td class="num blood">33.18 ms</td><td class="num ts">116.93 ms</td><td class="num x">3.5x</td></tr>
+          <tr><td>whole process</td><td class="num blood">54.32 ms</td><td class="num ts">404.53 ms</td><td class="num x">7.4x</td></tr>
+          <tr><td>peak RSS</td><td class="num blood">14.5 MB</td><td class="num ts">158.5 MB</td><td class="num x">10.9x</td></tr>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>still in TypeScript</h2>
+        <pre class="note">stress &middot; energy bank &middot; Pulse Age &middot; training load and status
+health monitor &middot; reports &middot; the Health Connect bridge &middot; every screen
+
+Each lands the same way: port, parity against the app's stored values,
+then before/after on the same fixture.</pre>
+      </div>
+
+      <div class="card">
+        <h2>workout detection</h2>
+        <table>
+          <tr><th></th><th style="text-align:right">Blood</th><th style="text-align:right">TypeScript</th><th style="text-align:right">ratio</th></tr>
+          <tr><td>detected activities</td><td class="num blood">48</td><td class="num ts">48</td><td class="num x">same</td></tr>
+          <tr><td>fields matched</td><td class="num blood">all 7</td><td class="num ts">all 7</td><td class="num x">0 diff</td></tr>
+          <tr><td>timing</td><td class="num x">next run</td><td class="num x">next run</td><td class="num x"></td></tr>
+        </table>
+        <div class="note" style="margin-top:10px">Parity proven on start, end, average HR, max HR, minutes, kind and steps; its before/after is the next piece of work.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+    <div class="note" style="font-size:12.5px">reproduce &mdash; <span style="color:#e6edf3">pip install ziglang</span> &middot; <span style="color:#e6edf3">BLOOD_CC=$PWD/tools-clang.sh blood build --release -o pulse-score</span> &middot; <span style="color:#e6edf3">blood test score_tests.blood --engine native</span></div>
+    <div class="badge">/workspace/blood-pulse</div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,41 @@
+namespace pulse_score
+
+test "the stress day internals for one day" provide { std.sys.Host } {
+    let t: str = std.sys.Fs.read_text("/workspace/blood-pulse/fixtures/stress.json")?
+    let fx: StressFixture = std.json.decode<StressFixture>(t)?
+    let i: u64 = 5
+    let d = fx.days[i]
+    let inactives: Vec<Option<InactiveAgg>> = []
+    let avg_hrvs: Vec<Option<Agg>> = []
+    for j in 0..i {
+        inactives.push(fx.days[j].inactive_hr.clone())
+        avg_hrvs.push(fx.days[j].average_hrv)
+    }
+    inactives.push(d.inactive_hr.clone())
+    avg_hrvs.push(d.average_hrv)
+
+    let mut_hist: Vec<HistBin> = []
+    for j in 0..inactives.len() {
+        if inactives[j].is_some() {
+            let a = inactives[j].clone().unwrap_or(InactiveAgg { avg: 0.0, sd: 0.0, count: 0.0, hist: [] })
+            for k in 0..a.hist.len() { mut_hist.push(a.hist[k]) }
+        }
+    }
+    assert mut_hist.len() > 0
+    let merged = merge_hist(mut_hist)
+    assert merged.len() > 0
+    let cdf = cdf_of(merged)
+    assert cdf.len() > 0
+
+    // the day's first slot heart rate
+    let vals: Vec<f64> = []
+    for j in 0..6 {
+        if d.hr_series[j].v.is_some() { vals.push(d.hr_series[j].v.unwrap_or(0.0)) }
+    }
+    assert vals.len() == 6
+    let hr = slot_hr(vals)
+    assert hr.is_some()
+    let raw = slot_stress(hr, cdf, .None, .None)
+    assert raw.is_some()
+    assert raw.unwrap_or(0.0) >= 0.0
+}

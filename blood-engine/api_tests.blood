@@ -1,0 +1,9 @@
+namespace pulse_score
+
+test "a scored row encodes with its fields and nulls" {
+    let rows: Vec<DayOut> = [
+        DayOut { sleep: .Some(81.0), need_min: .Some(480.0), bank_min: .None, debt_min: .Some(0.0), consistency: .Some(92.0), recovery: .Some(66.0), strain: .Some(11.2) },
+    ]
+    let out = std.json.encode<Vec<DayOut>>(rows)
+    assert out == "[{\"sleep\":81.0,\"need_min\":480.0,\"bank_min\":null,\"debt_min\":0.0,\"consistency\":92.0,\"recovery\":66.0,\"strain\":11.2}]"
+}

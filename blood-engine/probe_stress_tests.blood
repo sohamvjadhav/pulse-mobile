@@ -1,0 +1,37 @@
+namespace pulse_score
+
+@derive(std.Json)
+pub struct P1Day { pub day: str, pub day_start: f64 }
+
+@derive(std.Json)
+pub struct P1 { pub days: Vec<P1Day> }
+
+@derive(std.Json)
+pub struct P2Day { pub day: str, pub day_start: f64, pub hr_series: Vec<SeriesVal>, pub hrv: Vec<StressHrv> }
+
+@derive(std.Json)
+pub struct P2 { pub days: Vec<P2Day> }
+
+@derive(std.Json)
+pub struct P3Day { pub day: str, pub day_start: f64, pub expected_series: Option<Vec<SeriesVal>>, pub expected_row: Option<StressRow> }
+
+@derive(std.Json)
+pub struct P3 { pub days: Vec<P3Day> }
+
+test "p1" provide { std.sys.Host } {
+    let t: str = std.sys.Fs.read_text("/workspace/blood-pulse/fixtures/stress.json")?
+    let f: P1 = std.json.decode<P1>(t)?
+    assert f.days.len() == 31
+}
+
+test "p2" provide { std.sys.Host } {
+    let t: str = std.sys.Fs.read_text("/workspace/blood-pulse/fixtures/stress.json")?
+    let f: P2 = std.json.decode<P2>(t)?
+    assert f.days.len() == 31
+}
+
+test "p3" provide { std.sys.Host } {
+    let t: str = std.sys.Fs.read_text("/workspace/blood-pulse/fixtures/stress.json")?
+    let f: P3 = std.json.decode<P3>(t)?
+    assert f.days.len() == 31
+}
