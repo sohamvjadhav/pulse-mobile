@@ -35,7 +35,10 @@ compiles, but it has not run.
 ## Building
 
 ```sh
-# the Android library
-NDK=/path/to/ndk; printf '#!/bin/sh\nexec %s/toolchains/llvm/prebuilt/linux-x86_64/bin/clang --target=aarch64-linux-android24 --sysroot=%s/sysroot "$@"\n' "$NDK" "$NDK" > /tmp/andclang && chmod +x /tmp/andclang
-BLOOD_CC=/tmp/andclang blood build --release --emit cdylib --emit-header p.h --target aarch64-linux-android -o libhcv.so
+# the Android library: one command, from the repo root (see RUNBOOK.md)
+android-bridge/build-so.sh
 ```
+
+The script sets `ANDROID_NDK_HOME` and lets Blood drive the NDK's clang. Do not wrap the compiler with `BLOOD_CC`:
+Blood appends its own Android target after anything a wrapper puts first, and the link then fails on the sysroot
+libraries.

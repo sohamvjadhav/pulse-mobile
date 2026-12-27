@@ -31,12 +31,14 @@ carry it:
 
 What it runs, if you want to do it by hand:
 
-    NDK=/data/android-sdk/ndk/29.0.14206865
-    printf '#!/bin/sh\nexec %s/toolchains/llvm/prebuilt/linux-x86_64/bin/clang \
-      --target=aarch64-linux-android24 --sysroot=%s/sysroot "$@"\n' "$NDK" "$NDK" > /tmp/andclang
-    chmod +x /tmp/andclang
-    BLOOD_CC=/tmp/andclang blood build --release --emit cdylib --target aarch64-linux-android \
-      -o libhcv.so android-bridge          # from the repo root
+    ANDROID_NDK_HOME=/data/android-sdk/ndk/29.0.14206865 \
+    ANDROID_HOME=/data/android-sdk \
+    blood build --release --emit cdylib --target aarch64-linux-android -o libhcv.so android-bridge   # from the repo root
+
+Do not wrap the compiler with `BLOOD_CC`. An earlier build did, and it no longer works: Blood appends its own
+`--target=aarch64-unknown-linux-android28` after anything a wrapper puts first, so the link fails with "cannot open
+crtbegin_so.o" and "unable to find library -lm -ldl -lc". With `ANDROID_NDK_HOME` set, Blood finds the NDK's clang and
+sysroot itself and the build succeeds.
 
 - NDK: 29.0.14206865, clang 21, at `/data/android-sdk/ndk/29.0.14206865`.
 - ABI: `arm64-v8a` only, so `jniLibs/arm64-v8a`. There is no armeabi-v7a or x86_64 build; the app is arm64 only and an
@@ -48,9 +50,9 @@ What it runs, if you want to do it by hand:
 
 ## What a first run is likely to trip on
 
-1. `--exclude-libs` at link. Blood passes it; zig's linker refuses it (`unsupported linker arg`). The host has no
-   clang of its own and gcc rejects Blood's `--target=`, so the link cannot be rehearsed off the NDK. Use the NDK's
-   clang, which accepts both.
+1. The compiler. Do not set `BLOOD_CC` to a wrapper: see the note above, the link fails on the Android sysroot
+   libraries. Set `ANDROID_NDK_HOME` and let Blood drive the NDK's clang. Off the VM there is no usable clang at all
+   (zig refuses `--exclude-libs`, gcc rejects `--target`), so the link cannot be rehearsed anywhere but the NDK.
 2. The workspace. `blood build` from inside `android-bridge` alone fails with "dependency 'pulse_score' at
    '../blood-engine' does not resolve to a workspace member". Build from the repo root, where `workspace.blood`
    declares both members, as the command above does.
@@ -68,7 +70,8 @@ What it runs, if you want to do it by hand:
 project has no wrapper, so the distribution is not in the repo.
 
 - `connect-client` is pinned to `1.1.0-alpha11`: 1.1.0 needs compileSdk 36, which AGP 8.5.2 does not support.
-- The APK is at `app/build/outputs/apk/debug/app-debug.apk`. Send that file; he installs it straight from Signal.
+- The APK is at `build/outputs/apk/debug/hcbridge-debug.apk` (the harness is the root project, so there is no `app/`
+  directory). Send that file; he installs it straight from Signal.
 
 ## What has been checked without the VM
 

@@ -24,22 +24,21 @@ if [ -z "$NDK" ] || [ ! -d "$NDK" ]; then
 fi
 
 host=linux-x86_64
-clang="$NDK/toolchains/llvm/prebuilt/$host/bin/clang"
-[ -x "$clang" ] || { echo "no clang at $clang" >&2; exit 1; }
+[ -x "$NDK/toolchains/llvm/prebuilt/$host/bin/clang" ] || { echo "no clang in $NDK" >&2; exit 1; }
 readelf="$NDK/toolchains/llvm/prebuilt/$host/bin/llvm-readelf"
 [ -x "$readelf" ] || { echo "no llvm-readelf at $readelf" >&2; exit 1; }
 
-# API 24 matches the harness's minSdk 28 floor comfortably; nothing in the bridge needs a newer NDK API.
-wrapper=$(mktemp)
-trap 'rm -f "$wrapper"' EXIT
-printf '#!/bin/sh\nexec %s --target=aarch64-linux-android24 --sysroot=%s/sysroot "$@"\n' "$clang" "$NDK" > "$wrapper"
-chmod +x "$wrapper"
+# Blood drives its own compile and link, and finds the NDK itself when ANDROID_NDK_HOME is set. Do not wrap the
+# compiler: Blood appends its own --target=aarch64-unknown-linux-android28 after anything a wrapper puts first, and the
+# link then fails with "cannot open crtbegin_so.o" and "unable to find library -lm -ldl -lc".
+export ANDROID_NDK_HOME=${ANDROID_NDK_HOME:-$NDK}
+export ANDROID_HOME=${ANDROID_HOME:-$(cd "$NDK/../.." && pwd)}
 
 out=$(mktemp -d)
 echo "blood: $(command -v blood)   ndk: $NDK"
 
 # Blood drives its own link step through $BLOOD_CC; there is no CMake here, so this is the whole build.
-( cd "$root" && BLOOD_CC="$wrapper" blood build --release --emit cdylib --target aarch64-linux-android \
+( cd "$root" && blood build --release --emit cdylib --target aarch64-linux-android \
     -o "$out/libhcv.so" android-bridge )
 
 for symbol in \
