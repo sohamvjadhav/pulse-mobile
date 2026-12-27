@@ -12,6 +12,8 @@ on:
       - "modules/pulse-engine/**"
       - "src/health/blood/**"
       - "app.json"
+      - "package.json"
+      - "pnpm-lock.yaml"
       - ".github/workflows/android-release.yml"
 
 jobs:
