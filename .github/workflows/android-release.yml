@@ -16,6 +16,9 @@ on:
       - "pnpm-lock.yaml"
       - ".github/workflows/android-release.yml"
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -80,3 +83,17 @@ jobs:
           name: pulse-release-apk
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
+
+      # The artifact needs a signed-in download; a release asset on a public repo is a plain URL, which is how the
+      # APK reaches a phone without a second credential. One release per run, tagged by the run number.
+      - name: Publish the APK as a release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="apk-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" \
+            android/app/build/outputs/apk/release/app-release.apk \
+            --title "Pulse APK $TAG" \
+            --notes "Debug-signed release build of ${GITHUB_SHA}, arm64 only. Installs without Metro." \
+            --target "${GITHUB_SHA}"
+          echo "asset: https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/app-release.apk" >> "$GITHUB_STEP_SUMMARY"
