@@ -1,0 +1,263 @@
+namespace pulse_score
+
+fn show_agg(a: Option<Agg>) -> str {
+    if a.is_none() { return "null" }
+    let x = a.unwrap_or(Agg { avg: 0.0, sd: 0.0, count: 0.0 })
+    return "avg=${std.text.show(x.avg)} sd=${std.text.show(x.sd)} n=${std.text.show(x.count)}"
+}
+
+fn show_raw(a: Option<RawAgg>) -> str {
+    if a.is_none() { return "null" }
+    let x = a.unwrap_or(RawAgg { avg: 0.0, sd: 0.0, count: 0.0 })
+    return "avg=${std.text.show(x.avg)} sd=${std.text.show(x.sd)} n=${std.text.show(x.count)}"
+}
+
+/// Reads a fixture path, scores it, and prints parity plus timings.
+pub fn main() needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Clock } fails { std.sys.IoError, std.Malformed, std.json.Bad, std.Overflow } {
+    let args = std.os.args()
+    let path: str = if args.len() > 0 { args[0] } else { "/workspace/blood-pulse/fixtures/days.json" }
+    let raw: bool = args.len() > 1 && args[1] == "raw"
+    let t0 = std.sys.Clock.now()
+    let text: str = std.sys.Fs.read_text(path)?
+    if raw {
+        let fx: RawFixture = std.json.decode<RawFixture>(text)?
+        let t1 = std.sys.Clock.now()
+        let out: str = ""
+        // diagnostics for the first day
+        let d0 = fx.days[0]
+        let tl0 = build_timeline(d0)
+        let sp = primary_span(d0)
+        let m0 = minute_hr(d0.hr)
+        let tot: u64 = 0
+        let slp: u64 = 0
+        if sp.is_some() {
+            let q = sp.unwrap_or(Span { s: 0.0, e: 0.0 })
+            for i in 0..m0.len() {
+                let t = d0.day_start + m0[i].ts
+                if t >= q.s && t < q.e {
+                    tot += 1
+                    if is_sleep(context_at(tl0, t)) { slp += 1 }
+                }
+            }
+            out.push("night ${std.text.show(q.s)} .. ${std.text.show(q.e)} minutes=${m0.len()} inWindow=${tot} sleep=${slp} sessions=${d0.sessions.len()} segs=${tl0.stages.len()} unspec=${tl0.unspecified.len()}\n")
+        }
+        for i in 0..fx.days.len() {
+            let a = day_aggregates(fx.days[i])
+            let e = fx.days[i].expected
+            out.push("${fx.days[i].day} hrv[${show_agg(a.resting_hrv)} | ${show_raw(e.resting_hrv)}] avgHrv[${show_agg(a.average_hrv)} | ${show_raw(e.average_hrv)}] rhr[${show_agg(a.resting_hr)} | ${show_raw(e.resting_hr)}] inact[${show_agg(a.inactive_hr)} | ${show_raw(e.inactive_hr)}]\n")
+        }
+        let t2 = std.sys.Clock.now()
+        std.sys.Stdio.write_out(std.bytes.of_str(out))?
+        std.sys.Stdio.write_out(std.bytes.of_str("days=${fx.days.len()} load=${t1 - t0} score=${t2 - t1}\n"))?
+        return
+    }
+    if args.len() > 1 && args[1] == "training" {
+        let tfx: TrainingFixture = std.json.decode<TrainingFixture>(text)?
+        let t1 = std.sys.Clock.now()
+        let mut_state = TrainingState {
+            rows: [],
+            prev_acwr: .None,
+            hrv_nights: [],
+            cardio: CardioState { loads28: [], active42: [], atl: 0.0, ctl: 0.0, ctls: [] },
+        }
+        let mut_bad: u64 = 0
+        for i in 0..tfx.days.len() {
+            let d = tfx.days[i].clone()
+            let out = score_training_block(mut mut_state, d.clone())
+            if d.expected_tl.is_some() {
+                let e = d.expected_tl.clone().unwrap_or(TlFx { acwr: .None, acute: .None, chronic: .None, acwr_prior: .None, monotony: .None, level: .None, state: .None, contiguous_days: .None, ctl: .None, atl: .None, tsb: .None })
+                if e.acwr.is_some() != out.tl.acwr.is_some() { mut_bad += 1 } else if e.acwr.is_some() && e.acwr.unwrap_or(0.0) != out.tl.acwr.unwrap_or(0.0) { mut_bad += 1 }
+                if e.level.clone().unwrap_or("") != out.tl.level { mut_bad += 1 }
+                if e.ctl.is_some() != out.tl.ctl.is_some() { mut_bad += 1 } else if e.ctl.is_some() && e.ctl.unwrap_or(0.0) != out.tl.ctl.unwrap_or(0.0) { mut_bad += 1 }
+            }
+            if d.expected_cardio.is_some() {
+                let c = d.expected_cardio.clone().unwrap_or(CardioFx { load: 0.0, atl: 0.0, ctl: 0.0, ratio: .None, confidence: 0.0, status: "" })
+                if c.status != out.cardio.status { mut_bad += 1 }
+                if c.load != out.cardio.load || c.atl != out.cardio.atl || c.ctl != out.cardio.ctl { mut_bad += 1 }
+            }
+            if d.expected_hrv.is_some() {
+                let h = d.expected_hrv.clone().unwrap_or(HrvFx { status: .None, reason: .None, direction: .None, last_night: .None, week_average: .None, band_low: .None, band_high: .None, low_line: .None, baseline_nights: .None })
+                if h.status.clone().unwrap_or("") != out.hrv.status { mut_bad += 1 }
+            }
+        }
+        let t2 = std.sys.Clock.now()
+        std.sys.Stdio.write_out(std.bytes.of_str("days=${tfx.days.len()} mismatches=${mut_bad} load=${t1 - t0} score=${t2 - t1}\n"))?
+        return
+    }
+    if args.len() > 1 && args[1] == "age" {
+        let afx: AgeFixture = std.json.decode<AgeFixture>(text)?
+        let male = afx.sex == "male"
+        let t1 = std.sys.Clock.now()
+        let mut_state = AgeState { age_days: [], age_week: .None, hs_rows: [] }
+        let mut_bad: u64 = 0
+        let mut_rows: u64 = 0
+        for i in 0..afx.days.len() {
+            let d = afx.days[i].clone()
+            let out = score_engine_pulse_age(mut mut_state, d.clone(), afx.birth_date.clone(), male)
+            let e = d.expected.clone().unwrap_or(AgeRowFx { reason: .None, age: .None, pulse_age: .None, delta_years: .None, pace_of_aging: .None, pace_daily: .None, pace_as_of: .None, pace_days: .None, data_days: .None, terms_used: .None, provisional: .None, pace_provisional: .None, vo2max_source: .None, vo2max_day: .None, contributions: [], plan: [] })
+            let er = e.reason.clone().unwrap_or("")
+            if er != out.reason {
+                mut_bad += 1
+            } else if er == "" {
+                mut_rows += 1
+                let want = e.pulse_age.unwrap_or(0.0)
+                let got = round_half_away(out.pulse_age, 2)
+                let diff = if got > want { got - want } else { want - got }
+                if diff > 1.0e-9 { mut_bad += 1 }
+                if out.terms_used != e.terms_used.unwrap_or(0.0).to_u64() { mut_bad += 1 }
+                if out.contributions.len() != e.contributions.len() { mut_bad += 1 }
+                if out.plan.len() != e.plan.len() { mut_bad += 1 }
+            }
+        }
+        let t2 = std.sys.Clock.now()
+        std.sys.Stdio.write_out(std.bytes.of_str("days=${afx.days.len()} rows=${mut_rows} mismatches=${mut_bad} load=${t1 - t0} score=${t2 - t1}\n"))?
+        return
+    }
+    if args.len() > 1 && args[1] == "eb" {
+        let sfx: StressFixture = std.json.decode<StressFixture>(text)?
+        let t1 = std.sys.Clock.now()
+        let mut_eb_level: Option<f64> = .None
+        let mut_eb_days: u64 = 0
+        let sleep_s: Vec<Option<f64>> = []
+        let mut_bad: u64 = 0
+        let mut_curve: u64 = 0
+        for i in 0..sfx.days.len() {
+            let d = sfx.days[i].clone()
+            let from = if i > 29 { i - 29 } else { 0 }
+            let avg_hrvs: Vec<Option<Agg>> = []
+            let inactives: Vec<Option<InactiveAgg>> = []
+            for j in from..i {
+                avg_hrvs.push(sfx.days[j].average_hrv)
+                inactives.push(sfx.days[j].inactive_hr.clone())
+            }
+            avg_hrvs.push(d.average_hrv)
+            inactives.push(d.inactive_hr.clone())
+            let hrv_prev: Vec<Vec<f64>> = []
+            if i > 0 {
+                for j in 0..sfx.days[i - 1].hrv.len() {
+                    let t = sfx.days[i - 1].day_start + sfx.days[i - 1].hrv[j].t
+                    hrv_prev.push([t, sfx.days[i - 1].hrv[j].v])
+                }
+            }
+            let st = score_stress_day(avg_hrvs, inactives, hrv_prev, d)
+            let eb = score_energy_bank(mut mut_eb_level, mut_eb_days, sleep_s.clone(), st.slots.clone(), d, d.sleep_goal_s.unwrap_or(28800.0))
+            mut_eb_days += 1
+            if !d.last_day { mut_eb_level = .Some(eb.level) }
+            sleep_s.push(.Some(d.sleep_within))
+            let e = d.expected_row.clone().unwrap_or(StressRow { provisional: false, average: .None, low_min: 0.0, medium_min: 0.0, high_min: 0.0, latest: .None, longest_high: .None, reference_hr: .None })
+            if e.average.is_some() != st.average.is_some() { mut_bad += 1 } else if e.average.is_some() && round_half_away(st.average.unwrap_or(0.0), 1) != e.average.unwrap_or(0.0) { mut_bad += 1 }
+            if e.low_min != st.low_min { mut_bad += 1 }
+            if e.medium_min != st.medium_min { mut_bad += 1 }
+            if e.high_min != st.high_min { mut_bad += 1 }
+            let ee = d.expected_eb.unwrap_or(EbRow { value: .None, reason: .None, start_level: .None, wake: .None, until: .None, charged: .None, drained: .None, band: .None, from_level: .None })
+            if ee.value.is_some() != eb.value.is_some() { mut_bad += 1 } else if ee.value.is_some() && ee.value.unwrap_or(0.0) != eb.value.unwrap_or(0.0) { mut_bad += 1 }
+            if ee.charged.is_some() && ee.charged.unwrap_or(0.0) != eb.charged { mut_bad += 1 }
+            if ee.drained.is_some() && ee.drained.unwrap_or(0.0) != eb.drained { mut_bad += 1 }
+            let c = d.expected_eb_curve.clone().unwrap_or([])
+            for k in 0..c.len() {
+                if k < eb.curve.len() { mut_curve += 1 }
+                if c[k].v.is_some() != (k < eb.curve.len() && eb.curve[k].is_some()) {
+                    mut_bad += 1
+                } else if c[k].v.is_some() && c[k].v.unwrap_or(0.0) != eb.curve[k].unwrap_or(0.0) {
+                    mut_bad += 1
+                }
+            }
+        }
+        let t2 = std.sys.Clock.now()
+        std.sys.Stdio.write_out(std.bytes.of_str("days=${sfx.days.len()} curve=${mut_curve} mismatches=${mut_bad} load=${t1 - t0} score=${t2 - t1}\n"))?
+        return
+    }
+    if args.len() > 2 && args[1] == "ebdump" {
+        let sfx: StressFixture = std.json.decode<StressFixture>(text)?
+        let want: u64 = std.text.parse_u64(args[2])?
+        for i in 0..sfx.days.len() {
+            let d = sfx.days[i]
+            let from = if i > 29 { i - 29 } else { 0 }
+            let avg_hrvs: Vec<Option<Agg>> = []
+            let inactives: Vec<Option<InactiveAgg>> = []
+            for j in from..i {
+                avg_hrvs.push(sfx.days[j].average_hrv)
+                inactives.push(sfx.days[j].inactive_hr.clone())
+            }
+            avg_hrvs.push(d.average_hrv)
+            inactives.push(d.inactive_hr.clone())
+            let hrv_prev: Vec<Vec<f64>> = []
+            if i > 0 {
+                for j in 0..sfx.days[i - 1].hrv.len() {
+                    let t = sfx.days[i - 1].day_start + sfx.days[i - 1].hrv[j].t
+                    hrv_prev.push([t, sfx.days[i - 1].hrv[j].v])
+                }
+            }
+            let out = score_stress_day(avg_hrvs, inactives, hrv_prev, d)
+            if i == want {
+                for k in 0..out.slots.len() {
+                    let sl = out.slots[k]
+                    let r = if sl.raw.is_some() { std.text.show(sl.raw.unwrap_or(0.0)) } else { "null" }
+                    let dv = if sl.display.is_some() { std.text.show(sl.display.unwrap_or(0.0)) } else { "null" }
+                    std.sys.Stdio.write_out(std.bytes.of_str("${std.text.show(sl.ts)}|${sl.context}|${r}|${dv}\n"))?
+                }
+                return
+            }
+        }
+        return
+    }
+    if args.len() > 1 && args[1] == "stress" {
+        let sfx: StressFixture = std.json.decode<StressFixture>(text)?
+        for i in 0..sfx.days.len() {
+            let d = sfx.days[i]
+            let from = if i > 29 { i - 29 } else { 0 }
+            let avg_hrvs: Vec<Option<Agg>> = []
+            let inactives: Vec<Option<InactiveAgg>> = []
+            for j in from..i {
+                avg_hrvs.push(sfx.days[j].average_hrv)
+                inactives.push(sfx.days[j].inactive_hr.clone())
+            }
+            avg_hrvs.push(d.average_hrv)
+            inactives.push(d.inactive_hr.clone())
+            let hrv_prev: Vec<Vec<f64>> = []
+            if i > 0 {
+                for j in 0..sfx.days[i - 1].hrv.len() {
+                    let t = sfx.days[i - 1].day_start + sfx.days[i - 1].hrv[j].t
+                    hrv_prev.push([t, sfx.days[i - 1].hrv[j].v])
+                }
+            }
+            let out = score_stress_day(avg_hrvs, inactives, hrv_prev, d)
+            let e = d.expected_row.clone().unwrap_or(StressRow { provisional: false, average: .None, low_min: 0.0, medium_min: 0.0, high_min: 0.0, latest: .None, longest_high: .None, reference_hr: .None })
+            let ea = if e.average.is_some() { std.text.show(e.average.unwrap_or(0.0)) } else { "null" }
+            let oa = if out.average.is_some() { std.text.show(out.average.unwrap_or(0.0)) } else { "null" }
+            let ser = d.expected_series.clone().unwrap_or([])
+            let s0 = if ser.len() > 100 && ser[100].v.is_some() { std.text.show(ser[100].v.unwrap_or(0.0)) } else { "null" }
+            let m0 = if out.series.len() > 100 && out.series[100].is_some() { std.text.show(out.series[100].unwrap_or(0.0)) } else { "null" }
+            let badn: u64 = 0
+            let firstbad: u64 = 99999
+            for k in 0..ser.len() {
+                let a = ser[k].v
+                let b = out.series[k]
+                let same = (a.is_none() && b.is_none()) || (a.is_some() && b.is_some() && a.unwrap_or(0.0) == b.unwrap_or(0.0))
+                if !same {
+                    badn += 1
+                    if firstbad == 99999 { firstbad = k }
+                }
+            }
+            let fb_a = if firstbad < 99999 && ser[firstbad].v.is_some() { std.text.show(ser[firstbad].v.unwrap_or(0.0)) } else { "null" }
+            let fb_b = if firstbad < 99999 && out.series[firstbad].is_some() { std.text.show(out.series[firstbad].unwrap_or(0.0)) } else { "null" }
+            let el = if e.longest_high.is_some() { let g = e.longest_high.unwrap_or(StressLongest { start: 0.0, minutes: 0.0 }); "start=${std.text.show(g.start)} min=${std.text.show(g.minutes)}" } else { "none" }
+            let ol = if out.has_longest { "start=${std.text.show(out.longest_start)} min=${std.text.show(out.longest_minutes)}" } else { "none" }
+            let ev = if e.latest.is_some() { let l = e.latest.unwrap_or(StressLatest { ts: 0.0, value: 0.0 }); "ts=${std.text.show(l.ts)} v=${std.text.show(l.value)}" } else { "none" }
+            let ov = if out.has_latest { "ts=${std.text.show(out.latest_ts)} v=${std.text.show(out.latest_value)}" } else { "none" }
+            std.sys.Stdio.write_out(std.bytes.of_str("${d.day} low=${std.text.show(e.low_min)}/${std.text.show(out.low_min)} med=${std.text.show(e.medium_min)}/${std.text.show(out.medium_min)} high=${std.text.show(e.high_min)}/${std.text.show(out.high_min)} | latest want ${ev} got ${ov} | longest want ${el} got ${ol} | ref=${std.text.show(out.reference_hr.unwrap_or(0.0))}/${std.text.show(e.reference_hr.unwrap_or(0.0))}\n"))?
+        }
+        return
+    }
+    let fx: Fixture = std.json.decode<Fixture>(text)?
+    let t1 = std.sys.Clock.now()
+    let out = score_fixture(fx)
+    let t2 = std.sys.Clock.now()
+    let bad = count_mismatches(fx, out)
+    let line = "days=${fx.days.len()} values=${fx.days.len() * 7} mismatches=${bad} load=${t1 - t0} score=${t2 - t1}\n"
+    std.sys.Stdio.write_out(std.bytes.of_str(line))?
+}
+
+test "greets" {
+    assert true
+}

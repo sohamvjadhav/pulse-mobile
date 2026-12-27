@@ -1,0 +1,631 @@
+// Training Load, Cardio Load, HRV Status and Training Status: the readiness fold (readiness.ts), the EWMA load
+// (trainingLoad.ts), the engine's cardio load (strain.ts) and the two status readers.
+namespace pulse_score
+
+// ── Personal baselines (baselines.ts) ──────────────────────────────────────
+
+pub const WINSOR_K: f64 = 3.0
+pub const HARD_OUTLIER_K: f64 = 5.0
+pub const MIN_NIGHTS_SEED: u64 = 4
+pub const MIN_NIGHTS_TRUST: u64 = 14
+pub const STALE_DAYS: u64 = 14
+pub const EARLY_ADAPT_NIGHTS: u64 = 8
+pub const EARLY_HALF_LIFE_B: f64 = 3.0
+pub const EARLY_SPREAD_INFLATE: f64 = 2.5
+
+pub struct MetricCfg {
+    pub min_val: f64,
+    pub max_val: f64,
+    pub floor_spread: f64,
+    pub half_life_b: f64,
+    pub half_life_s: f64,
+}
+
+pub const READINESS_HRV_LN: MetricCfg = MetricCfg { min_val: 2.079, max_val: 5.521, floor_spread: 0.08, half_life_b: 14.0, half_life_s: 21.0 }
+pub const RESTING_HR: MetricCfg = MetricCfg { min_val: 30.0, max_val: 120.0, floor_spread: 2.0, half_life_b: 14.0, half_life_s: 21.0 }
+
+pub struct BaseState {
+    pub baseline: f64,
+    pub spread: f64,
+    pub n_valid: u64,
+    pub nights_since: u64,
+    pub status: u8, // 0 calibrating, 1 provisional, 2 trusted, 3 stale
+}
+
+fn lam(half_life: f64) -> f64 {
+    return 1.0 - std.f64.pow(0.5, 1.0 / half_life)
+}
+
+fn compute_status(n_valid: u64, nights_since: u64) -> u8 {
+    if nights_since > STALE_DAYS && n_valid >= MIN_NIGHTS_SEED { return 3 }
+    if n_valid < MIN_NIGHTS_SEED { return 0 }
+    if n_valid < MIN_NIGHTS_TRUST { return 1 }
+    return 2
+}
+
+fn mk_state(baseline: f64, spread: f64, n_valid: u64, nights_since: u64) -> BaseState {
+    return BaseState { baseline: baseline, spread: spread, n_valid: n_valid, nights_since: nights_since, status: compute_status(n_valid, nights_since) }
+}
+
+fn in_range(v: Option<f64>, cfg: MetricCfg) -> bool {
+    if v.is_none() { return false }
+    let x = v.unwrap_or(0.0)
+    return cfg.min_val <= x && x <= cfg.max_val
+}
+
+/// Fold one nightly value (baselines.ts update).
+pub fn fold_one(move prev: Option<BaseState>, value: Option<f64>, cfg: MetricCfg, reject_hard: bool) -> BaseState {
+    let lb = lam(cfg.half_life_b)
+    let ls = lam(cfg.half_life_s)
+    if prev.is_none() {
+        if in_range(value, cfg) { return mk_state(value.unwrap_or(0.0), cfg.floor_spread, 1, 0) }
+        return mk_state((cfg.min_val + cfg.max_val) / 2.0, cfg.floor_spread, 0, 1)
+    }
+    let p = prev.unwrap_or(BaseState { baseline: 0.0, spread: 0.0, n_valid: 0, nights_since: 0, status: 0 })
+    if !in_range(value, cfg) { return mk_state(p.baseline, p.spread, p.n_valid, p.nights_since + 1) }
+    let x = value.unwrap_or(0.0)
+    let is_young = p.n_valid < EARLY_ADAPT_NIGHTS
+    if reject_hard && p.n_valid >= MIN_NIGHTS_SEED && !is_young {
+        let d = if x > p.baseline { x - p.baseline } else { p.baseline - x }
+        if d > HARD_OUTLIER_K * p.spread { return mk_state(p.baseline, p.spread, p.n_valid, 0) }
+    }
+    if p.n_valid == 0 { return mk_state(x, cfg.floor_spread, 1, 0) }
+    let eff_spread = if is_young { p.spread * EARLY_SPREAD_INFLATE } else { p.spread }
+    let eff_lb = if is_young { lam(EARLY_HALF_LIFE_B) } else { lb }
+    let lo = p.baseline - WINSOR_K * eff_spread
+    let hi = p.baseline + WINSOR_K * eff_spread
+    let clamped = if x < lo { lo } else if x > hi { hi } else { x }
+    let new_baseline = eff_lb * clamped + (1.0 - eff_lb) * p.baseline
+    let dev = x - new_baseline
+    let abs_dev = if dev < 0.0 { -dev } else { dev }
+    let raw_spread = ls * abs_dev + (1.0 - ls) * p.spread
+    let new_spread = if raw_spread < cfg.floor_spread { cfg.floor_spread } else { raw_spread }
+    return mk_state(new_baseline, new_spread, p.n_valid + 1, 0)
+}
+
+pub fn fold_history(values: Vec<Option<f64>>, cfg: MetricCfg, reject_hard: bool) -> BaseState {
+    let s: Option<BaseState> = .None
+    for i in 0..values.len() {
+        s = .Some(fold_one(s, values[i], cfg, reject_hard))
+    }
+    if s.is_some() { return s.unwrap_or(mk_state(0.0, 0.0, 0, 0)) }
+    return mk_state((cfg.min_val + cfg.max_val) / 2.0, cfg.floor_spread, 0, 0)
+}
+
+fn is_usable(s: BaseState) -> bool {
+    return s.status == 1 || s.status == 2
+}
+
+fn sigma_of(s: BaseState) -> f64 {
+    let v = 1.253 * s.spread
+    return if v < 1.0e-9 { 1.0e-9 } else { v }
+}
+
+// ── Readiness (readiness.ts) ───────────────────────────────────────────────
+
+pub const BASELINE_WINDOW: u64 = 30
+pub const MIN_BASELINE: u64 = 7
+pub const ACUTE_WINDOW: u64 = 7
+pub const ACUTE_DAYS: u64 = 10
+pub const MIN_ACUTE_DAYS: u64 = 7
+pub const CHRONIC_WINDOW: u64 = 28
+pub const MIN_CHRONIC: u64 = 14
+pub const MONOTONY_WATCH: f64 = 2.0
+
+pub struct ReadinessDay {
+    pub day: str,
+    pub hrv: Option<f64>,
+    pub rhr: Option<f64>,
+    pub resp: Option<f64>,
+    pub effort: Option<f64>,
+    pub load: Option<f64>,
+}
+
+pub fn mean_or_none(xs: Vec<f64>) -> Option<f64> {
+    if xs.len() == 0 { return .None }
+    let s: f64 = 0.0
+    for i in 0..xs.len() { s += xs[i] }
+    return .Some(s / xs.len().to_f64())
+}
+
+pub fn sample_sd(xs: Vec<f64>) -> Option<f64> {
+    if xs.len() < 2 { return .None }
+    let m = mean_or_none(xs.clone()).unwrap_or(0.0)
+    let ss: f64 = 0.0
+    for i in 0..xs.len() {
+        let d = xs[i] - m
+        ss += d * d
+    }
+    return .Some(std.f64.sqrt(ss / (xs.len() - 1).to_f64()))
+}
+
+fn resp_ok(v: f64) -> bool {
+    return v >= 8.0 && v <= 25.0
+}
+
+// signal flags: 0 good, 1 neutral, 2 watch, 3 bad
+// signal keys: 0 hrv, 1 rhr, 2 resp, 3 acwr, 4 monotony
+pub struct Signal {
+    pub key: u8,
+    pub flag: u8,
+}
+
+fn z_signal(value: Option<f64>, baseline: Vec<f64>, key: u8, higher_is_better: bool, cfg: MetricCfg, log_domain: bool) -> Option<Signal> {
+    if value.is_none() || baseline.len() < MIN_BASELINE { return .None }
+    let tv = if log_domain {
+        let v = value.unwrap_or(0.0)
+        std.f64.ln(if v < 1.0 { 1.0 } else { v })
+    } else {
+        value.unwrap_or(0.0)
+    }
+    let tb: Vec<Option<f64>> = []
+    for i in 0..baseline.len() {
+        if log_domain {
+            let b = baseline[i]
+            tb.push(.Some(std.f64.ln(if b < 1.0 { 1.0 } else { b })))
+        } else {
+            tb.push(.Some(baseline[i]))
+        }
+    }
+    let state = fold_history(tb, cfg, false)
+    if !is_usable(state) { return .None }
+    let sigma = sigma_of(state)
+    if sigma <= 0.0 { return .None }
+    let m = state.baseline
+    let z = if higher_is_better { (tv - m) / sigma } else { (m - tv) / sigma }
+    if z >= 0.5 { return .Some(Signal { key: key, flag: 0 }) }
+    if z >= -0.5 { return .Some(Signal { key: key, flag: 1 }) }
+    if z >= -1.0 { return .Some(Signal { key: key, flag: 2 }) }
+    return .Some(Signal { key: key, flag: 3 })
+}
+
+fn shift_day(day: str, n: i64) -> str {
+    return add_days(day, n)
+}
+
+fn load_on(rows: Vec<ReadinessDay>, day: str) -> Option<f64> {
+    for i in 0..rows.len() {
+        if rows[i].day == day { return rows[i].load }
+    }
+    return .None
+}
+
+fn acute_load(rows: Vec<ReadinessDay>, day: str) -> Option<f64> {
+    let sum: f64 = 0.0
+    let weights: f64 = 0.0
+    let mut_n: u64 = 0
+    for i in 0..ACUTE_DAYS {
+        let l = load_on(rows.clone(), shift_day(day.clone(), -i.to_i64()))
+        if l.is_none() { continue }
+        let w = 1.0 - 0.1 * i.to_f64()
+        sum += w * l.unwrap_or(0.0)
+        weights += w
+        mut_n += 1
+    }
+    if mut_n < MIN_ACUTE_DAYS { return .None }
+    return .Some(7.0 * sum / weights)
+}
+
+fn chronic_load(rows: Vec<ReadinessDay>, day: str) -> Option<f64> {
+    let xs: Vec<f64> = []
+    for i in 0..CHRONIC_WINDOW {
+        let a = acute_load(rows.clone(), shift_day(day.clone(), -i.to_i64()))
+        if a.is_some() { xs.push(a.unwrap_or(0.0)) }
+    }
+    if xs.len() < MIN_CHRONIC { return .None }
+    return mean_or_none(xs)
+}
+
+pub struct Readiness {
+    pub level: str,
+    pub acwr: Option<f64>,
+    pub acute: Option<f64>,
+    pub chronic: Option<f64>,
+    pub monotony: Option<f64>,
+}
+
+fn synthesize(signals: Vec<Signal>, has_history: bool) -> str {
+    if !has_history || signals.len() == 0 { return "insufficient" }
+    let mut_bad: u64 = 0
+    let mut_watch: u64 = 0
+    let mut_good: u64 = 0
+    let mut_recovery_down = false
+    let mut_load_high = false
+    for i in 0..signals.len() {
+        let s = signals[i]
+        if s.flag == 3 { mut_bad += 1 }
+        if s.flag == 2 { mut_watch += 1 }
+        if s.flag == 0 { mut_good += 1 }
+        if (s.key == 0 || s.key == 1 || s.key == 2) && s.flag == 3 { mut_recovery_down = true }
+        if s.key == 3 && s.flag == 3 { mut_load_high = true }
+    }
+    if mut_bad >= 2 || (mut_recovery_down && mut_load_high) { return "rundown" }
+    if mut_recovery_down || mut_load_high || mut_bad >= 1 { return "strained" }
+    if mut_good >= 2 && mut_watch == 0 { return "primed" }
+    return "balanced"
+}
+
+/// Readiness from daily rows, "today" being the row for `today`.
+pub fn evaluate_readiness(rows: Vec<ReadinessDay>, today: str) -> Readiness {
+    let mut_latest: Option<ReadinessDay> = .None
+    let history: Vec<ReadinessDay> = []
+    for i in 0..rows.len() {
+        let r = rows[i].clone()
+        if r.day == today { mut_latest = .Some(r.clone()) }
+        if day_num(r.day.clone()) < day_num(today.clone()) { history.push(r) }
+    }
+    if mut_latest.is_none() {
+        return Readiness { level: "insufficient", acwr: .None, acute: .None, chronic: .None, monotony: .None }
+    }
+    let latest = mut_latest.unwrap_or(ReadinessDay { day: today.clone(), hrv: .None, rhr: .None, resp: .None, effort: .None, load: .None })
+    let recent: Vec<ReadinessDay> = if history.len() > BASELINE_WINDOW { history[(history.len() - BASELINE_WINDOW)..].to_vec() } else { history.clone() }
+    let signals: Vec<Signal> = []
+    let hrv_base: Vec<f64> = []
+    let rhr_base: Vec<f64> = []
+    let resp_base: Vec<f64> = []
+    for i in 0..recent.len() {
+        if recent[i].hrv.is_some() { hrv_base.push(recent[i].hrv.unwrap_or(0.0)) }
+        if recent[i].rhr.is_some() { rhr_base.push(recent[i].rhr.unwrap_or(0.0)) }
+        if recent[i].resp.is_some() { resp_base.push(recent[i].resp.unwrap_or(0.0)) }
+    }
+    let hs = z_signal(latest.hrv, hrv_base, 0, true, READINESS_HRV_LN, true)
+    if hs.is_some() { signals.push(hs.unwrap_or(Signal { key: 0, flag: 1 })) }
+    let rs = z_signal(latest.rhr, rhr_base, 1, false, RESTING_HR, false)
+    if rs.is_some() { signals.push(rs.unwrap_or(Signal { key: 1, flag: 1 })) }
+    if latest.resp.is_some() && resp_ok(latest.resp.unwrap_or(0.0)) {
+        let m = mean_or_none(resp_base.clone())
+        let sd = sample_sd(resp_base.clone())
+        if resp_base.len() >= MIN_BASELINE && m.is_some() && resp_ok(m.unwrap_or(0.0)) && sd.is_some() && sd.unwrap_or(0.0) > 0.0 {
+            let z = (latest.resp.unwrap_or(0.0) - m.unwrap_or(0.0)) / sd.unwrap_or(1.0)
+            if z >= 2.0 { signals.push(Signal { key: 2, flag: 3 }) }
+            else if z >= 1.5 { signals.push(Signal { key: 2, flag: 2 }) }
+        }
+    }
+    // the load rows up to today
+    let upto: Vec<ReadinessDay> = []
+    for i in 0..rows.len() {
+        if day_num(rows[i].day.clone()) <= day_num(today.clone()) { upto.push(rows[i].clone()) }
+    }
+    let acute = acute_load(upto.clone(), latest.day.clone())
+    let chronic: Option<f64> = if acute.is_none() { .None } else { chronic_load(upto.clone(), latest.day.clone()) }
+    let mut_acwr: Option<f64> = .None
+    let mut_monotony: Option<f64> = .None
+    if acute.is_some() && chronic.is_some() && chronic.unwrap_or(0.0) > 0.0 {
+        let ratio = acute.unwrap_or(0.0) / chronic.unwrap_or(0.0)
+        mut_acwr = .Some(ratio)
+        // Garmin's bands: < 0.8 ramping down (watch), [0.8, 1.5) sweet spot (good), [1.5, 2.0) building fast (watch), else bad
+        let flag: u8 = if ratio < 0.8 { 2 } else if ratio < 1.5 { 0 } else if ratio < 2.0 { 2 } else { 3 }
+        signals.push(Signal { key: 3, flag: flag })
+    }
+    let week: Vec<f64> = []
+    for i in 0..ACUTE_WINDOW {
+        let l = load_on(upto.clone(), shift_day(latest.day.clone(), -i.to_i64()))
+        if l.is_some() { week.push(l.unwrap_or(0.0)) }
+    }
+    let wsd = sample_sd(week.clone())
+    let wm = mean_or_none(week.clone())
+    if week.len() >= 4 && wsd.is_some() && wsd.unwrap_or(0.0) > 0.0 && wm.is_some() {
+        mut_monotony = .Some(wm.unwrap_or(0.0) / wsd.unwrap_or(1.0))
+        if mut_monotony.unwrap_or(0.0) >= MONOTONY_WATCH { signals.push(Signal { key: 4, flag: 2 }) }
+    }
+    let level = synthesize(signals, history.len() > 0 || mut_acwr.is_some())
+    return Readiness { level: level, acwr: mut_acwr, acute: acute, chronic: chronic, monotony: mut_monotony }
+}
+
+// ── CTL / ATL / TSB (trainingLoad.ts) ──────────────────────────────────────
+
+pub struct TrainingLoadOut {
+    pub state: str,
+    pub contiguous_days: u64,
+    pub ctl: Option<f64>,
+    pub atl: Option<f64>,
+    pub tsb: Option<f64>,
+}
+
+const CHRONIC_TC: f64 = 42.0
+const ACUTE_TC: f64 = 7.0
+const PRIME_DAYS: u64 = 7
+const MIN_DAYS: u64 = 14
+const ESTABLISHED_DAYS: u64 = 42
+
+/// EWMAs of the daily load over the gap-free suffix ending today.
+pub fn evaluate_training_load(rows: Vec<ReadinessDay>, today: str) -> TrainingLoadOut {
+    // walk back from today while the calendar is gap-free and the load is observed
+    let ordered: Vec<f64> = []
+    let mut_expected = day_num(today.clone())
+    let mut_i = rows.len()
+    while mut_i > 0 {
+        mut_i -= 1
+        let r = rows[mut_i].clone()
+        if day_num(r.day.clone()) != mut_expected { break }
+        if r.load.is_none() { break }
+        ordered.push(r.load.unwrap_or(0.0))
+        mut_expected -= 1
+    }
+    // ordered is newest first; reverse it
+    let asc: Vec<f64> = []
+    let mut_k = ordered.len()
+    while mut_k > 0 {
+        mut_k -= 1
+        asc.push(ordered[mut_k])
+    }
+    let n = asc.len()
+    if n < MIN_DAYS {
+        return TrainingLoadOut { state: "unavailable", contiguous_days: n, ctl: .None, atl: .None, tsb: .None }
+    }
+    let mut_seed: f64 = 0.0
+    for i in 0..PRIME_DAYS { mut_seed += asc[i] }
+    mut_seed = mut_seed / PRIME_DAYS.to_f64()
+    let alpha_c = 1.0 - std.f64.exp(-1.0 / CHRONIC_TC)
+    let alpha_a = 1.0 - std.f64.exp(-1.0 / ACUTE_TC)
+    let mut_chronic = mut_seed
+    let mut_acute = mut_seed
+    let mut_j = PRIME_DAYS
+    while mut_j < n {
+        let l = asc[mut_j]
+        mut_chronic += alpha_c * (l - mut_chronic)
+        mut_acute += alpha_a * (l - mut_acute)
+        mut_j += 1
+    }
+    return TrainingLoadOut {
+        state: if n >= ESTABLISHED_DAYS { "established" } else { "building" },
+        contiguous_days: n,
+        ctl: .Some(mut_chronic),
+        atl: .Some(mut_acute),
+        tsb: .Some(mut_chronic - mut_acute),
+    }
+}
+
+// ── Cardio Load (engine strain.ts) ─────────────────────────────────────────
+
+pub struct CardioState {
+    pub loads28: Vec<f64>,
+    pub active42: Vec<bool>,
+    pub atl: f64,
+    pub ctl: f64,
+    pub ctls: Vec<f64>,
+}
+
+pub struct CardioOut {
+    pub load: f64,
+    pub atl: f64,
+    pub ctl: f64,
+    pub ratio: Option<f64>,
+    pub confidence: f64,
+    pub status: str,
+}
+
+fn load_confidence(loads28: Vec<f64>, active42: u64) -> f64 {
+    let density = (active42.to_f64() / 28.0).min(1.0)
+    let n = loads28.len()
+    let acc: f64 = 0.0
+    if n >= 2 {
+        for i in 0..(n - 1) {
+            let ago = n - 2 - i
+            if loads28[i] > 5.0 && ago <= 15 { acc += 1.0 - 0.0625 * ago.to_f64() }
+        }
+    }
+    let recency = if n < 2 { 0.0 } else { (acc * 0.25).min(1.0) }
+    return density.min(recency)
+}
+
+fn load_status(atl: f64, ctl: f64, confidence: f64, trend: Option<f64>, recovery: Option<f64>) -> str {
+    if confidence < 0.35 { return "calibrating" }
+    let mut_ratio = if ctl == 0.0 { 0.0 } else { atl / ctl }
+    let gate = if mut_ratio > 1.4 { "overtraining" } else if recovery.is_none() || recovery.unwrap_or(0.0) >= 20.0 { "productive" } else { "fatigued" }
+    if mut_ratio > 1.0 { return gate }
+    if trend.is_some() && trend.unwrap_or(0.0) > 5.0 { return "peaking" }
+    if trend.is_some() && trend.unwrap_or(0.0) < -5.0 { return "detraining" }
+    return "maintaining"
+}
+
+pub fn score_cardio_load(mut state: CardioState, load: f64, recovery: Option<f64>) -> CardioOut {
+    state.loads28.push(load)
+    if state.loads28.len() > 28 { let _d = try { state.loads28.remove(0)? } catch { _ => 0.0 } }
+    state.active42.push(load > 5.0)
+    if state.active42.len() > 42 { let _d = try { state.active42.remove(0)? } catch { _ => false } }
+    state.atl = state.atl * 0.75 + load * 0.25
+    state.ctl = state.ctl * (41.0 / 43.0) + load * (2.0 / 43.0)
+    state.ctls.push(state.ctl)
+    if state.ctls.len() > 10 { let _d = try { state.ctls.remove(0)? } catch { _ => 0.0 } }
+    let mut_active: u64 = 0
+    for i in 0..state.active42.len() { if state.active42[i] { mut_active += 1 } }
+    let confidence = load_confidence(state.loads28.clone(), mut_active)
+    let mut_trend: Option<f64> = .None
+    if state.ctls.len() >= 1 {
+        let last5: Vec<f64> = if state.ctls.len() > 5 { state.ctls[(state.ctls.len() - 5)..].to_vec() } else { state.ctls.clone() }
+        let prior: Vec<f64> = if state.ctls.len() > 5 { state.ctls[..(state.ctls.len() - 5)].to_vec() } else { [] }
+        let a = mean_or_none(last5)
+        let b: Option<f64> = if prior.len() > 0 { mean_or_none(prior) } else { .None }
+        if a.is_some() && b.is_some() && b.unwrap_or(0.0) != 0.0 {
+            mut_trend = .Some(((a.unwrap_or(0.0) - b.unwrap_or(0.0)) / b.unwrap_or(1.0)) * 100.0)
+        }
+    }
+    return CardioOut {
+        load: round_half_away(load, 4),
+        atl: round_half_away(state.atl, 4),
+        ctl: round_half_away(state.ctl, 4),
+        ratio: if state.ctl > 0.0 { .Some(round_half_away(state.atl / state.ctl, 4)) } else { .None },
+        confidence: round_half_away(confidence, 4),
+        status: load_status(state.atl, state.ctl, confidence, mut_trend, recovery),
+    }
+}
+
+// ── HRV Status (hrvStatus.ts) ──────────────────────────────────────────────
+
+pub struct HrvStatusOut {
+    pub status: str,
+    pub reason: str,
+    pub direction: str,
+    pub last_night: Option<f64>,
+    pub week_average: Option<f64>,
+    pub band_low: Option<f64>,
+    pub band_high: Option<f64>,
+    pub low_line: Option<f64>,
+    pub baseline_nights: u64,
+}
+
+pub fn hrv_status(nights: Vec<Option<f64>>) -> HrvStatusOut {
+    let week_nights: u64 = 7
+    let min_week: u64 = 4
+    let base_nights: u64 = 60
+    let min_base: u64 = 14
+    let last_night: Option<f64> = if nights.len() > 0 { nights[nights.len() - 1] } else { .None }
+    let week: Vec<f64> = []
+    let n = nights.len()
+    let wstart = if n > week_nights { n - week_nights } else { 0 }
+    for i in wstart..n {
+        if nights[i].is_some() && nights[i].unwrap_or(0.0) > 0.0 { week.push(std.f64.ln(nights[i].unwrap_or(1.0))) }
+    }
+    let bend = if n > week_nights { n - week_nights } else { 0 }
+    let bstart = if bend > base_nights { bend - base_nights } else { 0 }
+    let base: Vec<f64> = []
+    for i in bstart..bend {
+        if nights[i].is_some() && nights[i].unwrap_or(0.0) > 0.0 { base.push(std.f64.ln(nights[i].unwrap_or(1.0))) }
+    }
+    let mut_out = HrvStatusOut {
+        status: "", reason: "building", direction: "", last_night: last_night,
+        week_average: .None, band_low: .None, band_high: .None, low_line: .None, baseline_nights: base.len(),
+    }
+    if base.len() < min_base { return mut_out }
+    if week.len() < min_week {
+        mut_out.reason = "no_recent"
+        return mut_out
+    }
+    let mu = mean_or_none(base.clone()).unwrap_or(0.0)
+    let sd0 = sample_sd(base.clone()).unwrap_or(0.0)
+    let sd = if sd0 < 0.05 { 0.05 } else { sd0 }
+    let m7 = mean_or_none(week.clone()).unwrap_or(0.0)
+    let low_line_ln = mu - 1.5 * sd
+    let lo_ln = mu - 0.75 * sd
+    let hi_ln = mu + 0.75 * sd
+    let kind = if m7 < low_line_ln {
+        "low"
+    } else if m7 >= lo_ln && m7 <= hi_ln {
+        "balanced"
+    } else {
+        "unbalanced"
+    }
+    mut_out.status = kind.clone()
+    mut_out.reason = ""
+    mut_out.direction = if kind == "unbalanced" { if m7 > mu { "high" } else { "low" } } else { "" }
+    mut_out.week_average = .Some(std.f64.exp(m7))
+    mut_out.band_low = .Some(std.f64.exp(lo_ln))
+    mut_out.band_high = .Some(std.f64.exp(hi_ln))
+    mut_out.low_line = .Some(std.f64.exp(low_line_ln))
+    return mut_out
+}
+
+// ── The day's rows ─────────────────────────────────────────────────────────
+
+@derive(std.Json)
+pub struct TlFx {
+    pub acwr: Option<f64>,
+    pub acute: Option<f64>,
+    pub chronic: Option<f64>,
+    pub acwr_prior: Option<f64>,
+    pub monotony: Option<f64>,
+    pub level: Option<str>,
+    pub state: Option<str>,
+    pub contiguous_days: Option<f64>,
+    pub ctl: Option<f64>,
+    pub atl: Option<f64>,
+    pub tsb: Option<f64>,
+}
+
+@derive(std.Json)
+pub struct CardioFx {
+    pub load: f64,
+    pub atl: f64,
+    pub ctl: f64,
+    pub ratio: Option<f64>,
+    pub confidence: f64,
+    pub status: str,
+}
+
+@derive(std.Json)
+pub struct HrvFx {
+    pub status: Option<str>,
+    pub reason: Option<str>,
+    pub direction: Option<str>,
+    pub last_night: Option<f64>,
+    pub week_average: Option<f64>,
+    pub band_low: Option<f64>,
+    pub band_high: Option<f64>,
+    pub low_line: Option<f64>,
+    pub baseline_nights: Option<f64>,
+}
+
+@derive(std.Json)
+pub struct TrainingDayIn {
+    pub day: str,
+    pub hrv: Option<f64>,
+    pub rhr: Option<f64>,
+    pub resp: Option<f64>,
+    pub effort: Option<f64>,
+    pub trimp: Option<f64>,
+    pub recovery_value: Option<f64>,
+    pub activities_trimp: f64,
+    pub expected_tl: Option<TlFx>,
+    pub expected_cardio: Option<CardioFx>,
+    pub expected_hrv: Option<HrvFx>,
+}
+
+@derive(std.Json)
+pub struct TrainingFixture {
+    pub days: Vec<TrainingDayIn>,
+}
+
+pub struct TrainingState {
+    pub rows: Vec<ReadinessDay>,
+    pub prev_acwr: Option<f64>,
+    pub hrv_nights: Vec<Option<f64>>,
+    pub cardio: CardioState,
+}
+
+pub struct TlOut {
+    pub acwr: Option<f64>,
+    pub acute: Option<f64>,
+    pub chronic: Option<f64>,
+    pub acwr_prior: Option<f64>,
+    pub monotony: Option<f64>,
+    pub level: str,
+    pub state: str,
+    pub contiguous_days: u64,
+    pub ctl: Option<f64>,
+    pub atl: Option<f64>,
+    pub tsb: Option<f64>,
+}
+
+pub struct TrainingBlock {
+    pub tl: TlOut,
+    pub cardio: CardioOut,
+    pub hrv: HrvStatusOut,
+}
+
+/// Day D's Training Load, Cardio Load and HRV Status rows.
+pub fn score_training_block(mut state: TrainingState, d: TrainingDayIn) -> TrainingBlock {
+    let load: Option<f64> = if d.effort.is_some() { d.trimp } else { .None }
+    state.rows.push(ReadinessDay { day: d.day.clone(), hrv: d.hrv, rhr: d.rhr, resp: d.resp, effort: d.effort, load: load })
+    let readiness = evaluate_readiness(state.rows.clone(), d.day.clone())
+    let tl = evaluate_training_load(state.rows.clone(), d.day.clone())
+    let out = TlOut {
+        acwr: readiness.acwr,
+        acute: readiness.acute,
+        chronic: readiness.chronic,
+        acwr_prior: state.prev_acwr,
+        monotony: readiness.monotony,
+        level: readiness.level.clone(),
+        state: tl.state.clone(),
+        contiguous_days: tl.contiguous_days,
+        ctl: tl.ctl,
+        atl: tl.atl,
+        tsb: tl.tsb,
+    }
+    state.prev_acwr = readiness.acwr
+    let cardio = score_cardio_load(mut state.cardio, d.activities_trimp, d.recovery_value)
+    state.hrv_nights.push(d.hrv)
+    if state.hrv_nights.len() > 67 { let _d = try { state.hrv_nights.remove(0)? } catch { _ => .None } }
+    let hrv = hrv_status(state.hrv_nights.clone())
+    return TrainingBlock { tl: out, cardio: cardio, hrv: hrv }
+}

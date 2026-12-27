@@ -1,0 +1,84 @@
+// Parity for Training Load, Cardio Load and HRV Status over the app's own 180-day history.
+namespace pulse_score
+
+fn near_t(a: f64, b: f64) -> bool {
+    let d = a - b
+    let ad = if d < 0.0 { -d } else { d }
+    return ad <= 1.0e-9
+}
+
+fn same_opt(a: Option<f64>, b: Option<f64>) -> bool {
+    if a.is_some() != b.is_some() { return false }
+    if a.is_none() { return true }
+    return near_t(a.unwrap_or(0.0), b.unwrap_or(0.0))
+}
+
+test "training load, cardio load and hrv status match the app" provide { std.sys.Host } {
+    let text: str = std.sys.Fs.read_text("/workspace/blood-pulse/fixtures/training.json")?
+    let fx: TrainingFixture = std.json.decode<TrainingFixture>(text)?
+    let bad: u64 = 0
+    let checked: u64 = 0
+    let mut_state = TrainingState {
+        rows: [],
+        prev_acwr: .None,
+        hrv_nights: [],
+        cardio: CardioState { loads28: [], active42: [], atl: 0.0, ctl: 0.0, ctls: [] },
+    }
+    for i in 0..fx.days.len() {
+        let d = fx.days[i].clone()
+        let out = score_training_block(mut mut_state, d.clone())
+        checked += 1
+        if d.expected_tl.is_some() {
+            let e = d.expected_tl.clone().unwrap_or(TlFx { acwr: .None, acute: .None, chronic: .None, acwr_prior: .None, monotony: .None, level: .None, state: .None, contiguous_days: .None, ctl: .None, atl: .None, tsb: .None })
+            if !same_opt(e.acwr, out.tl.acwr) {
+                bad += 1
+                if bad < 6 { std.sys.Stdio.eprintln("${d.day} acwr ${e.acwr.unwrap_or(-1.0)} vs ${out.tl.acwr.unwrap_or(-1.0)}\n") }
+            }
+            if !same_opt(e.acute, out.tl.acute) {
+                bad += 1
+                if bad < 6 { std.sys.Stdio.eprintln("${d.day} acute ${e.acute.unwrap_or(-1.0)} vs ${out.tl.acute.unwrap_or(-1.0)}\n") }
+            }
+            if !same_opt(e.chronic, out.tl.chronic) { bad += 1 }
+            if !same_opt(e.acwr_prior, out.tl.acwr_prior) { bad += 1 }
+            if !same_opt(e.monotony, out.tl.monotony) { bad += 1 }
+            if e.level.clone().unwrap_or("") != out.tl.level {
+                bad += 1
+                if bad < 6 { std.sys.Stdio.eprintln("${d.day} level ${e.level.clone().unwrap_or("")} vs ${out.tl.level}\n") }
+            }
+            if e.state.clone().unwrap_or("") != out.tl.state { bad += 1 }
+            if e.contiguous_days.unwrap_or(0.0) != out.tl.contiguous_days.to_f64() { bad += 1 }
+            if !same_opt(e.ctl, out.tl.ctl) { bad += 1 }
+            if !same_opt(e.atl, out.tl.atl) { bad += 1 }
+            if !same_opt(e.tsb, out.tl.tsb) { bad += 1 }
+        }
+        if d.expected_cardio.is_some() {
+            let c = d.expected_cardio.clone().unwrap_or(CardioFx { load: 0.0, atl: 0.0, ctl: 0.0, ratio: .None, confidence: 0.0, status: "" })
+            if !near_t(c.load, out.cardio.load) { bad += 1 }
+            if !near_t(c.atl, out.cardio.atl) { bad += 1 }
+            if !near_t(c.ctl, out.cardio.ctl) { bad += 1 }
+            if !same_opt(c.ratio, out.cardio.ratio) { bad += 1 }
+            if !near_t(c.confidence, out.cardio.confidence) { bad += 1 }
+            if c.status != out.cardio.status {
+                bad += 1
+                if bad < 6 { std.sys.Stdio.eprintln("${d.day} cardio ${c.status} vs ${out.cardio.status}\n") }
+            }
+        }
+        if d.expected_hrv.is_some() {
+            let h = d.expected_hrv.clone().unwrap_or(HrvFx { status: .None, reason: .None, direction: .None, last_night: .None, week_average: .None, band_low: .None, band_high: .None, low_line: .None, baseline_nights: .None })
+            if h.status.clone().unwrap_or("") != out.hrv.status {
+                bad += 1
+                if bad < 6 { std.sys.Stdio.eprintln("${d.day} hrv ${h.status.clone().unwrap_or("")} vs ${out.hrv.status}\n") }
+            }
+            if h.reason.clone().unwrap_or("") != out.hrv.reason { bad += 1 }
+            if h.direction.clone().unwrap_or("") != out.hrv.direction { bad += 1 }
+            if !same_opt(h.last_night, out.hrv.last_night) { bad += 1 }
+            if !same_opt(h.week_average, out.hrv.week_average) { bad += 1 }
+            if !same_opt(h.band_low, out.hrv.band_low) { bad += 1 }
+            if !same_opt(h.band_high, out.hrv.band_high) { bad += 1 }
+            if !same_opt(h.low_line, out.hrv.low_line) { bad += 1 }
+            if h.baseline_nights.unwrap_or(0.0) != out.hrv.baseline_nights.to_f64() { bad += 1 }
+        }
+    }
+    assert checked == fx.days.len()
+    assert bad == 0
+}
