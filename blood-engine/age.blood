@@ -1,0 +1,767 @@
+// Pulse Age: chronological age plus the years eight physiological factors add or take away (pulseAge.ts), the 28-day
+// window that feeds it, and the week's carry the screens read.
+namespace pulse_score
+
+// ── Dates ──────────────────────────────────────────────────────────────────
+
+/// Days since 1970-01-01 for a civil date (Hinnant's algorithm; out-of-range days roll over as Date.UTC does).
+pub fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
+    let yy = if m <= 2 { y - 1 } else { y }
+    let era = if yy >= 0 { yy / 400 } else { (yy - 399) / 400 }
+    let yoe = yy - era * 400
+    let mp = if m > 2 { m - 3 } else { m + 9 }
+    let doy = (153 * mp + 2) / 5 + d - 1
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
+    return era * 146097 + doe - 719468
+}
+
+/// The civil date of a day number.
+pub fn civil_from_days(z: i64) -> [i64; 3] {
+    let zz = z + 719468
+    let era = if zz >= 0 { zz / 146097 } else { (zz - 146096) / 146097 }
+    let doe = zz - era * 146097
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
+    let y = yoe + era * 400
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
+    let mp = (5 * doy + 2) / 153
+    let d = doy - (153 * mp + 2) / 5 + 1
+    let m = if mp < 10 { mp + 3 } else { mp - 9 }
+    let y2 = if m <= 2 { y + 1 } else { y }
+    return [y2, m, d]
+}
+
+pub fn parse_day(s: str) -> [i64; 3] {
+    let parts: Vec<str> = s.split("-")
+    let y: i64 = try { std.text.parse_i64(parts[0].clone())? } catch { _ => 0 }
+    let m: i64 = try { std.text.parse_i64(parts[1].clone())? } catch { _ => 1 }
+    let d: i64 = try { std.text.parse_i64(parts[2].clone())? } catch { _ => 1 }
+    return [y, m, d]
+}
+
+fn pad2(v: i64) -> str {
+    if v < 10 { return "0${std.text.show(v)}" }
+    return std.text.show(v)
+}
+
+pub fn format_day(z: i64) -> str {
+    let c = civil_from_days(z)
+    return "${std.text.show(c[0])}-${pad2(c[1])}-${pad2(c[2])}"
+}
+
+pub fn day_num(s: str) -> i64 {
+    let c = parse_day(s)
+    return days_from_civil(c[0], c[1], c[2])
+}
+
+pub fn add_days(s: str, n: i64) -> str {
+    return format_day(day_num(s) + n)
+}
+
+/// Sunday, by the day number from a Thursday (1970-01-01).
+pub fn is_sunday(s: str) -> bool {
+    let z = day_num(s)
+    let w = (z + 4) % 7
+    return w == 0
+}
+
+/// Completed years on `day`; the birthday itself counts.
+pub fn whole_years(birth: str, day: str) -> i64 {
+    let b = parse_day(birth)
+    let c = parse_day(day)
+    let mut_sub: i64 = 0
+    if c[1] < b[1] || (c[1] == b[1] && c[2] < b[2]) { mut_sub = 1 }
+    return c[0] - b[0] - mut_sub
+}
+
+/// Completed years plus the elapsed share of the current birthday year.
+pub fn fractional_years(birth: str, day: str) -> f64 {
+    let whole = whole_years(birth, day)
+    let b = parse_day(birth)
+    let b0 = days_from_civil(b[0] + whole, b[1], b[2])
+    let b1 = days_from_civil(b[0] + whole + 1, b[1], b[2])
+    return whole.to_f64() + (day_num(day) - b0).to_f64() / (b1 - b0).to_f64()
+}
+
+// ── The factor tables ──────────────────────────────────────────────────────
+
+/// Factor keys, in the order the row lists them.
+pub const F_SLEEP_HOURS: u8 = 0
+pub const F_SRI: u8 = 1
+pub const F_STEPS: u8 = 2
+pub const F_CARDIO: u8 = 3
+pub const F_STRENGTH: u8 = 4
+pub const F_RESTING_HR: u8 = 5
+pub const F_VO2MAX: u8 = 6
+pub const F_LEAN_MASS: u8 = 7
+pub const MIN_FACTORS: u64 = 5
+pub const WINDOW_DAYS: u64 = 28
+
+pub fn factor_name(k: u8) -> str {
+    if k == 0 { return "sleepHours" }
+    if k == 1 { return "sri" }
+    if k == 2 { return "steps" }
+    if k == 3 { return "cardio" }
+    if k == 4 { return "strength" }
+    if k == 5 { return "restingHr" }
+    if k == 6 { return "vo2max" }
+    return "leanMass"
+}
+
+fn overlap_weight(k: u8) -> f64 {
+    if k == 0 { return 0.8790 }
+    if k == 1 { return 1.0 }
+    if k == 2 { return 0.4773 }
+    if k == 3 { return 0.6950 }
+    if k == 4 { return 1.0 }
+    if k == 5 { return 0.7066 }
+    if k == 6 { return 1.0 }
+    return 1.0
+}
+
+/// [lower, upper, male, female]
+pub const RHR_REF: [[f64; 4]; 5] = [
+    [0.0, 26.0, 61.0, 65.0],
+    [26.0, 36.0, 61.0, 64.0],
+    [36.0, 46.0, 62.0, 64.0],
+    [46.0, 56.0, 63.0, 65.0],
+    [56.0, 66.0, 61.0, 64.0],
+]
+
+pub const VO2_REF: [[f64; 4]; 7] = [
+    [0.0, 20.0, 48.0, 37.6],
+    [20.0, 30.0, 48.0, 37.6],
+    [30.0, 40.0, 42.4, 30.2],
+    [40.0, 50.0, 37.8, 26.7],
+    [50.0, 60.0, 32.6, 23.4],
+    [60.0, 70.0, 28.2, 20.0],
+    [70.0, 80.0, 24.4, 18.3],
+]
+
+/// [lower, upper, male mean, male sd, female mean, female sd]
+pub const BF_REF: [[f64; 6]; 4] = [
+    [0.0, 20.0, 17.0, 7.78, 30.0, 6.82],
+    [20.0, 40.0, 21.2, 6.82, 32.5, 7.71],
+    [40.0, 60.0, 25.2, 5.19, 36.4, 6.45],
+    [60.0, 80.0, 27.3, 5.26, 38.9, 5.41],
+]
+
+fn ref_of(rows: [[f64; 4]; 7], n: u64, age: f64, male: bool, fb_m: f64, fb_f: f64) -> f64 {
+    for i in 0..n {
+        if rows[i][0] <= age && age < rows[i][1] {
+            if male { return rows[i][2] }
+            return rows[i][3]
+        }
+    }
+    if male { return fb_m }
+    return fb_f
+}
+
+fn rhr_ref(age: f64, male: bool) -> f64 {
+    for i in 0..5 {
+        if RHR_REF[i][0] <= age && age < RHR_REF[i][1] {
+            if male { return RHR_REF[i][2] }
+            return RHR_REF[i][3]
+        }
+    }
+    if male { return 62.0 }
+    return 64.0
+}
+
+fn vo2_ref(age: f64, male: bool) -> f64 {
+    for i in 0..7 {
+        if VO2_REF[i][0] <= age && age < VO2_REF[i][1] {
+            if male { return VO2_REF[i][2] }
+            return VO2_REF[i][3]
+        }
+    }
+    if male { return 24.4 }
+    return 18.3
+}
+
+/// The body-fat row for an age: [male mean, male sd, female mean, female sd].
+fn bf_row(age: f64) -> [f64; 4] {
+    for i in 0..4 {
+        if BF_REF[i][0] <= age && age < BF_REF[i][1] {
+            return [BF_REF[i][2], BF_REF[i][3], BF_REF[i][4], BF_REF[i][5]]
+        }
+    }
+    return [27.3, 4.89, 36.9, 5.56]
+}
+
+pub struct Refs {
+    pub sleep_hours: f64,
+    pub sri: f64,
+    pub steps: f64,
+    pub cardio: f64,
+    pub strength: f64,
+    pub resting_hr: f64,
+    pub vo2max: f64,
+    pub lean_mass: f64,
+}
+
+/// Each factor's reference: the value whose hazard ratio is 1.
+pub fn references(age: f64, male: bool) -> Refs {
+    let bf = bf_row(age)
+    return Refs {
+        sleep_hours: 7.5,
+        sri: 70.0,
+        steps: if age < 60.0 { 8000.0 } else { 6000.0 },
+        cardio: 246.0 * std.f64.ln(0.46 / 0.25),
+        strength: 15.14 * std.f64.ln(0.3348 / 0.173),
+        resting_hr: rhr_ref(age, male),
+        vo2max: vo2_ref(age, male),
+        lean_mass: 100.0 - (if male { bf[0] } else { bf[2] }),
+    }
+}
+
+fn ref_of_key(k: u8, r: Refs) -> f64 {
+    if k == 0 { return r.sleep_hours }
+    if k == 1 { return r.sri }
+    if k == 2 { return r.steps }
+    if k == 3 { return r.cardio }
+    if k == 4 { return r.strength }
+    if k == 5 { return r.resting_hr }
+    if k == 6 { return r.vo2max }
+    return r.lean_mass
+}
+
+/// Each factor's marginal hazard ratio.
+pub fn hazard(k: u8, x: f64, age: f64, male: bool) -> f64 {
+    if k == 0 {
+        return clampf(std.f64.exp(0.05 * (x - 7.5) * (x - 9.0)), 0.9802, 1.24608)
+    }
+    if k == 1 {
+        let rate = if x > 70.0 { 0.007 } else { 0.015 }
+        return clampf(std.f64.exp((70.0 - x) * rate), 0.74082, 1.16183)
+    }
+    if k == 2 {
+        let target = if age < 60.0 { 8000.0 } else { 6000.0 }
+        let cap = if age < 60.0 { 10000.0 } else { 8000.0 }
+        let c = clampf(x, 1.0, cap)
+        return clampf(std.f64.pow(c / target, -0.26), 0.90484, 1.24608)
+    }
+    if k == 3 {
+        return clampf(0.75 + 0.46 * std.f64.exp(-x / 246.0), 0.74082, 1.10517)
+    }
+    if k == 4 {
+        return clampf(0.827 + 0.3348 * std.f64.exp(-x / 15.14), 0.84366, 1.10517)
+    }
+    if k == 5 {
+        let d = x - rhr_ref(age, male)
+        let m = if d < -10.0 { -10.0 } else { d }
+        let hr = std.f64.exp(0.012 * m)
+        return if hr < 1.2214 { hr } else { 1.2214 }
+    }
+    if k == 6 {
+        let hr = std.f64.exp(0.038 * (vo2_ref(age, male) - x))
+        return if hr < 1.28403 { hr } else { 1.28403 }
+    }
+    let bf = bf_row(age)
+    let m = if male { bf[0] } else { bf[2] }
+    let sd = if male { bf[1] } else { bf[3] }
+    if sd <= 0.0 { return 1.0 }
+    let z = (m - (100.0 - x)) / sd
+    if z < 0.0 { return clampf(1.0 + 0.12 * z * z, 0.95123, 1.49182) }
+    let slope = if age > 35.0 { 0.005 * (age - 35.0) } else { 0.0 }
+    return clampf(1.0 - slope * z, 0.95123, 1.49182)
+}
+
+fn factor_years(k: u8, hr: f64) -> f64 {
+    let h = if hr < 5.0e-324 { 5.0e-324 } else { hr }
+    return 10.0 * overlap_weight(k) * std.f64.ln(h)
+}
+
+pub struct AgeDay {
+    pub sleep_hours: Option<f64>,
+    pub sri: Option<f64>,
+    pub steps: Option<f64>,
+    pub zone13_min: Option<f64>,
+    pub zone45_min: Option<f64>,
+    pub strength_min: Option<f64>,
+    pub resting_hr: Option<f64>,
+}
+
+pub struct FactorResult {
+    pub key: u8,
+    pub value: Option<f64>,
+    pub hazard: Option<f64>,
+    pub years: Option<f64>,
+    pub confidence: f64,
+}
+
+pub struct PlanItem {
+    pub key: u8,
+    pub target: f64,
+    pub benefit_years: f64,
+    pub reached: f64,
+    pub observed: f64,
+}
+
+pub struct PulseAgeOut {
+    pub pulse_age: f64,
+    pub delta_years: f64,
+    pub confidence: f64,
+    pub present: u64,
+    pub factors: Vec<FactorResult>,
+    pub plan: Vec<PlanItem>,
+}
+
+/// Cardio minutes on the Active Zone Minutes rule: zones 2–3 once, zones 4–5 twice.
+fn cardio_min(d: AgeDay) -> Option<f64> {
+    if d.zone13_min.is_none() || d.zone45_min.is_none() { return .None }
+    return .Some(d.zone13_min.unwrap_or(0.0) + 2.0 * d.zone45_min.unwrap_or(0.0))
+}
+
+fn age_field(d: AgeDay, k: u8) -> Option<f64> {
+    if k == 0 { return d.sleep_hours }
+    if k == 1 { return d.sri }
+    if k == 2 { return d.steps }
+    if k == 4 { return d.strength_min }
+    if k == 5 { return d.resting_hr }
+    return .None
+}
+
+/// Sum complete seven-day blocks ending at the score date; an unobserved day leaves that week unknown.
+fn weekly_totals(days: Vec<AgeDay>, k: u8) -> Vec<f64> {
+    let totals: Vec<f64> = []
+    let n = days.len()
+    let mut_end = n
+    while mut_end >= 7 {
+        let mut_ok = true
+        let mut_sum: f64 = 0.0
+        for i in (mut_end - 7)..mut_end {
+            let v = if k == 3 { cardio_min(days[i]) } else { age_field(days[i], k) }
+            if v.is_none() { mut_ok = false } else { mut_sum += v.unwrap_or(0.0) }
+        }
+        if mut_ok { totals.push(mut_sum) }
+        mut_end -= 7
+    }
+    return totals
+}
+
+fn plan_priority(it: PlanItem) -> f64 {
+    return it.benefit_years * it.reached / it.observed
+}
+
+/// Model one habit at a time, holding all other contributions fixed.
+fn what_if_plan(age: f64, male: bool, days: Vec<AgeDay>, factors: Vec<FactorResult>, raw_age: f64) -> Vec<PlanItem> {
+    let refs = references(age, male)
+    let plan: Vec<PlanItem> = []
+    for i in 0..factors.len() {
+        let f = factors[i]
+        let k = f.key
+        if k != F_STEPS && k != F_SLEEP_HOURS && k != F_CARDIO && k != F_STRENGTH { continue }
+        let target = if k == F_CARDIO { 150.0 } else if k == F_STRENGTH { 40.0 } else { ref_of_key(k, refs) }
+        if f.value.is_none() || f.years.is_none() { continue }
+        if f.value.unwrap_or(0.0) >= target { continue }
+        let observations: Vec<f64> = if k == F_CARDIO || k == F_STRENGTH {
+            weekly_totals(days.clone(), k)
+        } else {
+            let xs: Vec<f64> = []
+            for j in 0..days.len() {
+                let v = age_field(days[j], k)
+                if v.is_some() { xs.push(v.unwrap_or(0.0)) }
+            }
+            xs
+        }
+        let mut_reached: f64 = 0.0
+        for j in 0..observations.len() {
+            if observations[j] >= target { mut_reached += 1.0 }
+        }
+        if mut_reached == observations.len().to_f64() { continue }
+        let at_target = factor_years(k, hazard(k, target, age, male))
+        let benefit = clampf(raw_age, 0.0, 150.0) - clampf(raw_age - f.years.unwrap_or(0.0) + at_target, 0.0, 150.0)
+        if benefit < 0.005 { continue }
+        plan.push(PlanItem { key: k, target: target, benefit_years: benefit, reached: mut_reached, observed: observations.len().to_f64() })
+    }
+    // Stable sort, highest priority first, then the larger benefit.
+    let mut_i = 1
+    while mut_i < plan.len() {
+        let mut_j = mut_i
+        while mut_j > 0 {
+            let a = plan[mut_j - 1]
+            let b = plan[mut_j]
+            let pa = plan_priority(a)
+            let pb = plan_priority(b)
+            let swap = pb > pa || (pb == pa && b.benefit_years > a.benefit_years)
+            if !swap { break }
+            plan[mut_j - 1] = b
+            plan[mut_j] = a
+            mut_j -= 1
+        }
+        mut_i += 1
+    }
+    return plan
+}
+
+fn finite_only(xs: Vec<Option<f64>>) -> Vec<f64> {
+    let out: Vec<f64> = []
+    for i in 0..xs.len() {
+        if xs[i].is_some() {
+            let v = xs[i].unwrap_or(0.0)
+            if v == v && v < 1.0e308 && v > -1.0e308 { out.push(v) }
+        }
+    }
+    return out
+}
+
+fn conf_of(n: u64, full: f64) -> f64 {
+    let c = n.to_f64() / full
+    return if c < 1.0 { c } else { 1.0 }
+}
+
+/// [value, confidence]; value is ignored when the list is empty.
+fn avg_of(xs: Vec<f64>, full: f64) -> [f64; 2] {
+    if xs.len() == 0 { return [0.0, 0.0] }
+    let s: f64 = 0.0
+    for i in 0..xs.len() { s += xs[i] }
+    return [s / xs.len().to_f64(), conf_of(xs.len(), full)]
+}
+
+fn weekly_of(xs: Vec<f64>, strength: bool) -> [f64; 2] {
+    let total: f64 = 0.0
+    for i in 0..xs.len() { total += xs[i] }
+    if xs.len() == 0 || (strength && total == 0.0) { return [0.0, 0.0] }
+    return [total * (7.0 / WINDOW_DAYS.to_f64()), conf_of(xs.len(), 20.0)]
+}
+
+/// Pulse Age for the week starting W, from the 28 calendar days before it (oldest first).
+pub fn pulse_age(age: f64, male: bool, days: Vec<AgeDay>, vo2: Vec<f64>, lean_pct: Vec<f64>) -> Option<PulseAgeOut> {
+    let mut_sleep: Vec<Option<f64>> = []
+    let mut_sri: Vec<Option<f64>> = []
+    let mut_steps: Vec<Option<f64>> = []
+    let mut_cardio: Vec<Option<f64>> = []
+    let mut_strength: Vec<Option<f64>> = []
+    let mut_rhr: Vec<Option<f64>> = []
+    for i in 0..days.len() {
+        mut_sleep.push(days[i].sleep_hours)
+        mut_sri.push(days[i].sri)
+        mut_steps.push(days[i].steps)
+        mut_cardio.push(cardio_min(days[i]))
+        mut_strength.push(days[i].strength_min)
+        mut_rhr.push(days[i].resting_hr)
+    }
+    let v_sleep = finite_only(mut_sleep)
+    let v_sri = finite_only(mut_sri)
+    let v_steps = finite_only(mut_steps)
+    let v_cardio = finite_only(mut_cardio)
+    let v_strength = finite_only(mut_strength)
+    let v_rhr = finite_only(mut_rhr)
+    let mut_vo2: Vec<Option<f64>> = []
+    for i in 0..vo2.len() { mut_vo2.push(.Some(vo2[i])) }
+    let mut_lean: Vec<Option<f64>> = []
+    for i in 0..lean_pct.len() { mut_lean.push(.Some(lean_pct[i])) }
+    let v_vo2 = finite_only(mut_vo2)
+    let v_lean = finite_only(mut_lean)
+
+    let a_sleep = avg_of(v_sleep.clone(), 20.0)
+    let a_sri = avg_of(v_sri.clone(), 20.0)
+    let a_steps = avg_of(v_steps.clone(), 20.0)
+    let w_cardio = weekly_of(v_cardio.clone(), false)
+    let w_strength = weekly_of(v_strength.clone(), true)
+    let a_rhr = avg_of(v_rhr.clone(), 20.0)
+    let a_vo2 = avg_of(v_vo2.clone(), 1.0)
+    let a_lean = avg_of(v_lean.clone(), 1.0)
+    let values = [a_sleep[0], a_sri[0], a_steps[0], w_cardio[0], w_strength[0], a_rhr[0], a_vo2[0], a_lean[0]]
+    let has = [v_sleep.len() > 0, v_sri.len() > 0, v_steps.len() > 0, v_cardio.len() > 0 && !(v_strength.len() > 0 && false), true, v_rhr.len() > 0, v_vo2.len() > 0, v_lean.len() > 0]
+    let confs = [a_sleep[1], a_sri[1], a_steps[1], w_cardio[1], w_strength[1], a_rhr[1], a_vo2[1], a_lean[1]]
+
+    let factors: Vec<FactorResult> = []
+    for k in 0..8u8 {
+        let present = if k == 3 { v_cardio.len() > 0 } else if k == 4 { !(w_strength[0] == 0.0 && w_strength[1] == 0.0) } else { has[k.to_u64()] }
+        if !present {
+            factors.push(FactorResult { key: k, value: .None, hazard: .None, years: .None, confidence: confs[k.to_u64()] })
+            continue
+        }
+        let v = values[k.to_u64()]
+        let hr = hazard(k, v, age, male)
+        factors.push(FactorResult { key: k, value: .Some(v), hazard: .Some(hr), years: .Some(factor_years(k, hr)), confidence: confs[k.to_u64()] })
+    }
+    let mut_present: u64 = 0
+    let mut_delta: f64 = 0.0
+    let mut_conf: f64 = 0.0
+    for i in 0..factors.len() {
+        if factors[i].years.is_some() {
+            mut_present += 1
+            mut_delta += factors[i].years.unwrap_or(0.0)
+        }
+        mut_conf += factors[i].confidence
+    }
+    if mut_present < MIN_FACTORS { return .None }
+    let pulse = clampf(age + mut_delta, 0.0, 150.0)
+    let plan = what_if_plan(age, male, days.clone(), factors.clone(), age + mut_delta)
+    return .Some(PulseAgeOut {
+        pulse_age: pulse,
+        delta_years: pulse - age,
+        confidence: mut_conf / 8.0,
+        present: mut_present,
+        factors: factors,
+        plan: plan,
+    })
+}
+
+// ── The row and the fold ───────────────────────────────────────────────────
+
+/// The projection rate: Pulse Age over age, within 0.6–1.6.
+pub fn pace_of(pulse: f64, age: f64) -> f64 {
+    if age > 0.0 { return clampf(pulse / age, 0.6, 1.6) }
+    return 0.6
+}
+
+pub struct Contribution {
+    pub key: str,
+    pub value: f64,
+    pub reference: f64,
+    pub years: f64,
+}
+
+pub struct AgeRow {
+    pub reason: str,
+    pub has_age: bool,
+    pub age: f64,
+    pub pulse_age: f64,
+    pub delta_years: f64,
+    pub pace_of_aging: f64,
+    pub pace_daily: f64,
+    pub pace_as_of: str,
+    pub pace_days: u64,
+    pub data_days: u64,
+    pub terms_used: u64,
+    pub provisional: bool,
+    pub pace_provisional: bool,
+    pub vo2max_source: str,
+    pub vo2max_day: str,
+    pub contributions: Vec<Contribution>,
+    pub plan: Vec<PlanItem>,
+    pub body_composition: Option<str>,
+    pub fitness_estimate: Option<str>,
+}
+
+pub struct AgeWindowDay {
+    pub day: AgeDay,
+    pub vo2: Option<f64>,
+    pub vo2_run: bool,
+    pub lean: Option<f64>,
+}
+
+pub struct HsRow {
+    pub day: str,
+    pub vo2max_run: Option<f64>,
+    pub vo2max_daily: Option<f64>,
+}
+
+pub struct AgeWeek {
+    pub day: str,
+    pub row: AgeRow,
+}
+
+pub struct AgeState {
+    pub age_days: Vec<AgeWindowDay>,
+    pub age_week: Option<AgeWeek>,
+    pub hs_rows: Vec<HsRow>,
+}
+
+@derive(std.Json)
+pub struct AgeDayIn {
+    pub day: str,
+    pub is_sunday: bool,
+    pub age_next: f64,
+    pub steps: Option<f64>,
+    pub body_fat_pct: Option<f64>,
+    pub vo2max_run: Option<f64>,
+    pub vo2max_daily: Option<f64>,
+    pub rhr: Option<f64>,
+    pub zone13_min: Option<f64>,
+    pub zone45_min: Option<f64>,
+    pub has_strain: bool,
+    pub hr_count: f64,
+    pub has_main: bool,
+    pub main_asleep_s: Option<f64>,
+    pub consistency: Option<f64>,
+    pub strength_min: f64,
+    pub halo_fitness_estimate: Option<str>,
+    pub halo_body_composition: Option<str>,
+    pub expected: Option<AgeRowFx>,
+}
+
+@derive(std.Json)
+pub struct AgeRowFx {
+    pub reason: Option<str>,
+    pub age: Option<f64>,
+    pub pulse_age: Option<f64>,
+    pub delta_years: Option<f64>,
+    pub pace_of_aging: Option<f64>,
+    pub pace_daily: Option<f64>,
+    pub pace_as_of: Option<str>,
+    pub pace_days: Option<f64>,
+    pub data_days: Option<f64>,
+    pub terms_used: Option<f64>,
+    pub provisional: Option<bool>,
+    pub pace_provisional: Option<bool>,
+    pub vo2max_source: Option<str>,
+    pub vo2max_day: Option<str>,
+    pub contributions: Vec<ContributionFx>,
+    pub plan: Vec<PlanItemFx>,
+}
+
+@derive(std.Json)
+pub struct ContributionFx {
+    pub key: str,
+    pub value: f64,
+    pub reference: f64,
+    pub years: f64,
+}
+
+@derive(std.Json)
+pub struct PlanItemFx {
+    pub key: str,
+    pub target: f64,
+    pub benefit_years: f64,
+    pub reached: f64,
+    pub observed: f64,
+}
+
+@derive(std.Json)
+pub struct AgeFixture {
+    pub birth_date: str,
+    pub sex: str,
+    pub days: Vec<AgeDayIn>,
+}
+
+fn any_value(d: AgeDay) -> bool {
+    if d.sleep_hours.is_some() { return true }
+    if d.sri.is_some() { return true }
+    if d.steps.is_some() { return true }
+    if d.zone13_min.is_some() { return true }
+    if d.zone45_min.is_some() { return true }
+    if d.strength_min.is_some() { return true }
+    if d.resting_hr.is_some() { return true }
+    return false
+}
+
+fn empty_row(reason: str) -> AgeRow {
+    return AgeRow {
+        reason: reason.clone(), has_age: false, age: 0.0, pulse_age: 0.0, delta_years: 0.0,
+        pace_of_aging: 0.0, pace_daily: 0.0, pace_as_of: "", pace_days: 0, data_days: 0, terms_used: 0,
+        provisional: false, pace_provisional: false, vo2max_source: "", vo2max_day: "",
+        contributions: [], plan: [], body_composition: .None, fitness_estimate: .None,
+    }
+}
+
+/// Day D's Pulse Age row, from the 28-day window it closes and the week the screens carry.
+pub fn score_engine_pulse_age(mut state: AgeState, d: AgeDayIn, birth_date: str, male: bool) -> AgeRow {
+    let z13: Option<f64> = if d.hr_count > 1.0 && d.has_strain { d.zone13_min } else { .None }
+    let z45: Option<f64> = if d.hr_count > 1.0 && d.has_strain { d.zone45_min } else { .None }
+    let covered = d.has_strain
+    let strength_present = covered || d.strength_min > 0.0
+    let sleep_hours: Option<f64> = if d.has_main && d.main_asleep_s.is_some() { .Some(d.main_asleep_s.unwrap_or(0.0) / 3600.0) } else { .None }
+    let wday = AgeDay {
+        sleep_hours: sleep_hours,
+        sri: d.consistency,
+        steps: d.steps,
+        zone13_min: z13,
+        zone45_min: z45,
+        strength_min: if strength_present { .Some(d.strength_min) } else { .None },
+        resting_hr: d.rhr,
+    }
+    let vo2: Option<f64> = if d.vo2max_run.is_some() { d.vo2max_run } else { d.vo2max_daily }
+    let lean: Option<f64> = if d.body_fat_pct.is_some() { .Some(100.0 - d.body_fat_pct.unwrap_or(0.0)) } else { .None }
+    state.age_days.push(AgeWindowDay { day: wday, vo2: vo2, vo2_run: d.vo2max_run.is_some(), lean: lean })
+    while state.age_days.len() > WINDOW_DAYS { let _drop = try { state.age_days.remove(0)? } catch { _ => AgeWindowDay { day: AgeDay { sleep_hours: .None, sri: .None, steps: .None, zone13_min: .None, zone45_min: .None, strength_min: .None, resting_hr: .None }, vo2: .None, vo2_run: false, lean: .None } } }
+    state.hs_rows.push(HsRow { day: d.day.clone(), vo2max_run: d.vo2max_run, vo2max_daily: d.vo2max_daily })
+
+    if d.is_sunday || state.age_week.is_none() {
+        let age = fractional_years(birth_date, add_days(d.day.clone(), 1))
+        let mut_in_window: Vec<f64> = []
+        let mut_lean: Vec<f64> = []
+        let mut_days_vec: Vec<AgeDay> = []
+        let mut_data_days: u64 = 0
+        let mut_any_run = false
+        for i in 0..state.age_days.len() {
+            if state.age_days[i].vo2.is_some() { mut_in_window.push(state.age_days[i].vo2.unwrap_or(0.0)) }
+            if state.age_days[i].lean.is_some() { mut_lean.push(state.age_days[i].lean.unwrap_or(0.0)) }
+            if any_value(state.age_days[i].day) { mut_data_days += 1 }
+            if state.age_days[i].vo2_run { mut_any_run = true }
+            mut_days_vec.push(state.age_days[i].day.clone())
+        }
+        let mut_carried: Option<HsRow> = .None
+        if mut_in_window.len() == 0 {
+            let cutoff = day_num(d.day.clone()) - 89
+            let mut_i = state.hs_rows.len()
+            while mut_i > 0 {
+                mut_i -= 1
+                let h = state.hs_rows[mut_i].clone()
+                if (h.vo2max_run.is_some() || h.vo2max_daily.is_some()) && day_num(h.day.clone()) >= cutoff {
+                    mut_carried = .Some(h)
+                    break
+                }
+            }
+        }
+        let vo2: Vec<f64> = if mut_carried.is_some() {
+            let c = mut_carried.clone().unwrap_or(HsRow { day: "", vo2max_run: .None, vo2max_daily: .None })
+            let v = if c.vo2max_run.is_some() { c.vo2max_run.unwrap_or(0.0) } else { c.vo2max_daily.unwrap_or(0.0) }
+            [v]
+        } else {
+            mut_in_window.clone()
+        }
+        let r = pulse_age(age, male, mut_days_vec, vo2.clone(), mut_lean)
+        let refs = references(age, male)
+        let mut_row = empty_row("calibrating")
+        mut_row.data_days = mut_data_days
+        mut_row.fitness_estimate = d.halo_fitness_estimate.clone()
+        if r.is_some() {
+            let p = r.unwrap_or(PulseAgeOut { pulse_age: 0.0, delta_years: 0.0, confidence: 0.0, present: 0, factors: [], plan: [] })
+            let contribs: Vec<Contribution> = []
+            for i in 0..p.factors.len() {
+                let f = p.factors[i]
+                if f.value.is_none() || f.years.is_none() { continue }
+                contribs.push(Contribution {
+                    key: factor_name(f.key),
+                    value: round_half_away(f.value.unwrap_or(0.0), 2),
+                    reference: round_half_away(ref_of_key(f.key, refs), 2),
+                    years: round_half_away(f.years.unwrap_or(0.0), 2),
+                })
+            }
+            let src = if mut_carried.is_some() {
+                let c = mut_carried.clone().unwrap_or(HsRow { day: "", vo2max_run: .None, vo2max_daily: .None })
+                if c.vo2max_run.is_some() { "run" } else { "daily" }
+            } else if mut_any_run {
+                "run"
+            } else if vo2.len() > 0 {
+                "daily"
+            } else {
+                ""
+            }
+            mut_row = AgeRow {
+                reason: "",
+                has_age: true,
+                age: round_half_away(age, 2),
+                pulse_age: round_half_away(p.pulse_age, 2),
+                delta_years: round_half_away(p.delta_years, 2),
+                pace_of_aging: round_half_away(pace_of(p.pulse_age, age), 2),
+                pace_daily: round_half_away(pace_of(p.pulse_age, age), 2),
+                pace_as_of: d.day.clone(),
+                pace_days: mut_data_days,
+                data_days: mut_data_days,
+                terms_used: p.present,
+                provisional: p.confidence < 0.5,
+                pace_provisional: p.confidence < 0.5,
+                vo2max_source: src,
+                vo2max_day: if mut_carried.is_some() { mut_carried.clone().unwrap_or(HsRow { day: "", vo2max_run: .None, vo2max_daily: .None }).day } else { "" },
+                contributions: contribs,
+                plan: p.plan,
+                body_composition: d.halo_body_composition.clone(),
+                fitness_estimate: d.halo_fitness_estimate.clone(),
+            }
+        }
+        if d.is_sunday {
+            state.age_week = .Some(AgeWeek { day: d.day.clone(), row: mut_row.clone() })
+        } else {
+            return mut_row
+        }
+    }
+    let week = state.age_week.clone().unwrap_or(AgeWeek { day: "", row: empty_row("calibrating") })
+    let out = week.row.clone()
+    out.fitness_estimate = d.halo_fitness_estimate.clone()
+    return out
+}

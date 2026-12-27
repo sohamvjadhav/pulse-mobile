@@ -1,0 +1,86 @@
+// Parity for Pulse Age: the row the screens carry, the 28-day window, and the week's carry.
+namespace pulse_score
+
+fn near_a(a: f64, b: f64) -> bool {
+    let d = a - b
+    let ad = if d < 0.0 { -d } else { d }
+    return ad <= 1.0e-9
+}
+
+test "pulse age matches the app's row, window and carry" provide { std.sys.Host } {
+    let text: str = std.sys.Fs.read_text("/workspace/blood-pulse/fixtures/age.json")?
+    let fx: AgeFixture = std.json.decode<AgeFixture>(text)?
+    let male = fx.sex == "male"
+    let bad: u64 = 0
+    let checked: u64 = 0
+    let mut_dates: u64 = 0
+    let mut_state = AgeState { age_days: [], age_week: .None, hs_rows: [] }
+    for i in 0..fx.days.len() {
+        let d = fx.days[i].clone()
+        // the date helpers agree with the app's own age
+        if !near_a(fractional_years(fx.birth_date.clone(), add_days(d.day.clone(), 1)), d.age_next) {
+            mut_dates += 1
+        }
+        let out = score_engine_pulse_age(mut mut_state, d.clone(), fx.birth_date.clone(), male)
+        let e = d.expected.clone().unwrap_or(AgeRowFx { reason: .None, age: .None, pulse_age: .None, delta_years: .None, pace_of_aging: .None, pace_daily: .None, pace_as_of: .None, pace_days: .None, data_days: .None, terms_used: .None, provisional: .None, pace_provisional: .None, vo2max_source: .None, vo2max_day: .None, contributions: [], plan: [] })
+        checked += 1
+        let er = e.reason.clone().unwrap_or("")
+        if er != out.reason {
+            bad += 1
+            if bad < 6 { std.sys.Stdio.eprintln("day ${d.day} reason ${er} vs ${out.reason}\n") }
+            continue
+        }
+        if er != "" {
+            if e.data_days.unwrap_or(0.0) != out.data_days.to_f64() { bad += 1 }
+            continue
+        }
+        if !near_a(e.age.unwrap_or(0.0), out.age) { bad += 1 }
+        if !near_a(e.pulse_age.unwrap_or(0.0), out.pulse_age) {
+            bad += 1
+            if bad < 6 { std.sys.Stdio.eprintln("day ${d.day} pulse ${e.pulse_age.unwrap_or(0.0)} vs ${out.pulse_age}\n") }
+        }
+        if !near_a(e.delta_years.unwrap_or(0.0), out.delta_years) { bad += 1 }
+        if !near_a(e.pace_of_aging.unwrap_or(0.0), out.pace_of_aging) { bad += 1 }
+        if !near_a(e.pace_daily.unwrap_or(0.0), out.pace_daily) { bad += 1 }
+        if e.pace_as_of.clone().unwrap_or("") != out.pace_as_of { bad += 1 }
+        if e.pace_days.unwrap_or(0.0) != out.pace_days.to_f64() { bad += 1 }
+        if e.data_days.unwrap_or(0.0) != out.data_days.to_f64() { bad += 1 }
+        if e.terms_used.unwrap_or(0.0) != out.terms_used.to_f64() { bad += 1 }
+        if e.provisional.unwrap_or(false) != out.provisional { bad += 1 }
+        if e.pace_provisional.unwrap_or(false) != out.pace_provisional { bad += 1 }
+        if e.vo2max_source.clone().unwrap_or("") != out.vo2max_source {
+            bad += 1
+            if bad < 6 { std.sys.Stdio.eprintln("day ${d.day} vo2src ${e.vo2max_source.clone().unwrap_or("")} vs ${out.vo2max_source}\n") }
+        }
+        if e.vo2max_day.clone().unwrap_or("") != out.vo2max_day { bad += 1 }
+        if e.contributions.len() != out.contributions.len() {
+            bad += 1
+            if bad < 6 { std.sys.Stdio.eprintln("day ${d.day} contribs ${e.contributions.len()} vs ${out.contributions.len()}\n") }
+        } else {
+            for k in 0..e.contributions.len() {
+                let c = e.contributions[k].clone()
+                let o = out.contributions[k].clone()
+                if c.key != o.key || !near_a(c.value, o.value) || !near_a(c.reference, o.reference) || !near_a(c.years, o.years) {
+                    bad += 1
+                    if bad < 6 { std.sys.Stdio.eprintln("day ${d.day} contrib ${c.key} ${c.value}/${o.value} ${c.reference}/${o.reference} ${c.years}/${o.years}\n") }
+                }
+            }
+        }
+        if e.plan.len() != out.plan.len() {
+            bad += 1
+            if bad < 6 { std.sys.Stdio.eprintln("day ${d.day} plan ${e.plan.len()} vs ${out.plan.len()}\n") }
+        } else {
+            for k in 0..e.plan.len() {
+                let p = e.plan[k].clone()
+                let o = out.plan[k].clone()
+                if p.key != factor_name(o.key) || !near_a(p.target, o.target) || !near_a(p.benefit_years, o.benefit_years) || !near_a(p.reached, o.reached) || !near_a(p.observed, o.observed) {
+                    bad += 1
+                    if bad < 6 { std.sys.Stdio.eprintln("day ${d.day} plan ${p.key}/${factor_name(o.key)} ${p.benefit_years}/${o.benefit_years} ${p.reached}/${o.reached} ${p.observed}/${o.observed}\n") }
+                }
+            }
+        }
+    }
+    assert checked == fx.days.len()
+    assert mut_dates == 0
+    assert bad == 0
+}
