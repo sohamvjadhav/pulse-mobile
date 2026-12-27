@@ -1,0 +1,8 @@
+# Blood source, so GitHub's language bar names it instead of ignoring the extension.
+*.blood linguist-language=Blood
+*.blood linguist-detectable=true
+
+# Exported fixtures are data, not source: they must not weigh in the language bar.
+blood-engine/fixtures/* linguist-detectable=false linguist-documentation=false
+# JSON payload embedded in a .blood file, for the same reason.
+blood-engine/fixtures_data.blood linguist-detectable=false linguist-documentation=false
