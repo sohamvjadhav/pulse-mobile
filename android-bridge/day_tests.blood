@@ -1,0 +1,8 @@
+namespace hc_vtable
+
+test "the day JSON carries both numbers and the hours" {
+    assert day_json(3147, 432) == "{\"steps\":3147,\"sleepMinutes\":432,\"sleepHours\":7.2}"
+    assert day_json(0, 0) == "{\"steps\":0,\"sleepMinutes\":0,\"sleepHours\":0.0}"
+    assert day_json(12, 7) == "{\"steps\":12,\"sleepMinutes\":7,\"sleepHours\":0.12}"
+    assert day_json(-5, 90) == "{\"steps\":-5,\"sleepMinutes\":90,\"sleepHours\":1.5}"
+}

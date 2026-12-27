@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Merged into the app. Without these, the app never appears in Health Connect app permissions list and
+         every read throws. The rationale activity carries the intent filters Health Connect looks for. -->
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
+    <uses-permission android:name="android.permission.health.READ_SLEEP" />
+
+    <application>
+        <activity
+            android:name="app.pulse.hc.PermissionsRationaleActivity"
+            android:exported="true"
+            android:label="Health Connect permissions">
+            <intent-filter>
+                <action android:name="androidx.health.connect.action.HEALTH_PERMISSIONS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

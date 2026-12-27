@@ -198,6 +198,34 @@ pub fn jni_constant(env_raw: u64, self_ref: u64) -> i64 {
     return 424242
 }
 
+
+
+/// Rounds half away from zero at `dp` decimals, so the app sees the same figure the engine would print.
+fn round_dp(x: f64, dp: u64) -> f64 {
+    let f = std.f64.pow(10.0f64, dp.to_f64())
+    let sign = if x < 0.0 { -1.0 } else { 1.0 }
+    return sign * ((x * sign * f + 0.5).floor()) / f
+}
+
+/// The day's Health Connect numbers as the JSON the app hands to the engine: steps, sleep minutes and sleep hours
+/// rounded to two decimals. Pure, so it is tested without a device.
+pub fn day_json(steps: i64, sleep_min: i64) -> str {
+    let hours = sleep_min.to_f64() / 60.0
+    let rounded = round_dp(hours, 2)
+    return "{\"steps\":${steps},\"sleepMinutes\":${sleep_min},\"sleepHours\":${std.text.show(rounded)}}"
+}
+
+/// The JNI entry point that returns that JSON to Kotlin as a jstring. 0 when the JVM string cannot be made.
+@export("Java_app_pulse_hc_HealthBridge_dayJson")
+pub fn jni_day_json(env_raw: u64, self_ref: u64, steps: i64, sleep_min: i64) -> u64 {
+    provide { std.Unsafe } {
+        provide { JniCall } {
+            if env_raw == 0 { return 0 }
+            return new_string(env_raw, day_json(steps, sleep_min))
+        }
+    }
+}
+
 pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
     std.sys.Stdio.write_out(std.bytes.of_str("hc_vtable: JNI vtable bridge\n"))?
 }
