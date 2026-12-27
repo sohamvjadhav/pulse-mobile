@@ -1,0 +1,188 @@
+namespace hc_vtable
+
+/// JNI 1.6 vtable slots this bridge uses.
+const SLOT_GET_VERSION: u64 = 4
+const SLOT_FIND_CLASS: u64 = 6
+const SLOT_GET_STATIC_METHOD_ID: u64 = 113
+const SLOT_GET_METHOD_ID: u64 = 33
+const SLOT_CALL_OBJECT_METHOD_A: u64 = 36
+const SLOT_CALL_STATIC_OBJECT_METHOD_A: u64 = 116
+const SLOT_EXCEPTION_CHECK: u64 = 228
+const SLOT_EXCEPTION_CLEAR: u64 = 17
+const SLOT_NEW_STRING_UTF: u64 = 167
+const SLOT_GET_STRING_UTF_LENGTH: u64 = 168
+const SLOT_GET_STRING_UTF_CHARS: u64 = 169
+const SLOT_RELEASE_STRING_UTF_CHARS: u64 = 170
+
+/// Indirect calls through JNINativeInterface function pointers. The pointer arrives as `fp`, the first argument.
+pub shareable extern service JniCall {
+    @indirect priv fn u64_1(fp: u64, env: u64) -> u64;
+    @indirect priv fn u64_1_cstr(fp: u64, env: u64, @ptr s: [u8]) -> u64;
+    @indirect priv fn u64_2_cstr2(fp: u64, env: u64, cls: u64, @ptr name: [u8], @ptr sig: [u8]) -> u64;
+    @indirect priv fn u64_3_cstr(fp: u64, env: u64, obj: u64, @ptr s: [u8]) -> u64;
+    @indirect priv fn u64_call_a(fp: u64, env: u64, target: u64, mid: u64, @ptr args: Option<[u64]>) -> u64;
+    @indirect priv fn i32_1(fp: u64, env: u64) -> i32;
+    @indirect priv fn i32_2(fp: u64, env: u64, a: u64) -> i32;
+    @indirect priv fn u8_1(fp: u64, env: u64) -> u8;
+    @indirect priv fn v_1(fp: u64, env: u64);
+    @indirect priv fn v_2(fp: u64, env: u64, a: u64);
+}
+
+/// One function pointer from the JNIEnv table. 0 when the env, the table or the slot is null.
+fn slot(env: u64, which: u64) -> u64 needs { std.Unsafe } {
+    if env == 0 { return 0 }
+    let table = std.ffi.Ptr.from_raw<u64>(env).read()
+    if table == 0 { return 0 }
+    return std.ffi.Ptr.from_raw<u64>(table).read_at(which)
+}
+
+/// A NUL-terminated copy of `s`, as JNI wants for class and method names.
+fn cstr(s: str) -> Vec<u8> {
+    let out = std.bytes.of_str(s)
+    out.push_byte(0)
+    return out
+}
+
+/// JNIEnv GetVersion. 0 when the call could not be made.
+pub fn version(env: u64) -> i32 needs { std.Unsafe, JniCall } {
+    let fp = slot(env, SLOT_GET_VERSION)
+    if fp == 0 { return 0 }
+    return JniCall.i32_1(fp, env)
+}
+
+/// JNIEnv FindClass. 0 when the class is not found or the call could not be made.
+pub fn find_class(env: u64, name: str) -> u64 needs { std.Unsafe, JniCall } {
+    let fp = slot(env, SLOT_FIND_CLASS)
+    if fp == 0 { return 0 }
+    let n = cstr(name)
+    return JniCall.u64_1_cstr(fp, env, n)
+}
+
+/// JNIEnv GetStaticMethodID. 0 when the method is not found or the call could not be made.
+pub fn get_static_method(env: u64, cls: u64, name: str, sig: str) -> u64 needs { std.Unsafe, JniCall } {
+    let fp = slot(env, SLOT_GET_STATIC_METHOD_ID)
+    if fp == 0 { return 0 }
+    let n = cstr(name)
+    let s = cstr(sig)
+    return JniCall.u64_2_cstr2(fp, env, cls, n, s)
+}
+
+/// JNIEnv GetMethodID. 0 when the method is not found or the call could not be made.
+pub fn get_method(env: u64, cls: u64, name: str, sig: str) -> u64 needs { std.Unsafe, JniCall } {
+    let fp = slot(env, SLOT_GET_METHOD_ID)
+    if fp == 0 { return 0 }
+    let n = cstr(name)
+    let s = cstr(sig)
+    return JniCall.u64_2_cstr2(fp, env, cls, n, s)
+}
+
+/// JNIEnv NewStringUTF. 0 on failure.
+pub fn new_string(env: u64, s: str) -> u64 needs { std.Unsafe, JniCall } {
+    let fp = slot(env, SLOT_NEW_STRING_UTF)
+    if fp == 0 { return 0 }
+    let n = cstr(s)
+    return JniCall.u64_1_cstr(fp, env, n)
+}
+
+/// JNIEnv GetStringUTFChars + Release, copied into a Blood string. Empty on failure.
+pub fn string_of(env: u64, js: u64) -> str needs { std.Unsafe, JniCall } {
+    let get = slot(env, SLOT_GET_STRING_UTF_CHARS)
+    let rel = slot(env, SLOT_RELEASE_STRING_UTF_CHARS)
+    if get == 0 || rel == 0 || js == 0 { return "" }
+    let chars = JniCall.u64_2(get, env, js)
+    if chars == 0 { return "" }
+    let s = read_cstr(chars)
+    JniCall.v_2(rel, env, js)
+    return s
+}
+
+/// Copies a NUL-terminated C string into a Blood string, at most 4096 bytes.
+fn read_cstr(p: u64) -> str needs { std.Unsafe } {
+    if p == 0 { return "" }
+    let out: Vec<u8> = []
+    let i: u64 = 0
+    while i < 4096 {
+        let b = std.ffi.Ptr.from_raw<u8>(p).read_at(i)
+        if b == 0 { break }
+        out.push_byte(b)
+        i += 1
+    }
+    let b = std.bytes.Bytes.from_vec(out)
+    return b.to_str() ?? ""
+}
+
+/// JNIEnv CallObjectMethodA with one object argument.
+pub fn call_object_1(env: u64, obj: u64, mid: u64, arg: u64) -> u64 needs { std.Unsafe, JniCall } {
+    let fp = slot(env, SLOT_CALL_OBJECT_METHOD_A)
+    if fp == 0 { return 0 }
+    let args: Vec<u64> = [arg]
+    return JniCall.u64_call_a(fp, env, obj, mid, args)
+}
+
+/// JNIEnv CallStaticObjectMethodA with one object argument.
+pub fn call_static_object_1(env: u64, cls: u64, mid: u64, arg: u64) -> u64 needs { std.Unsafe, JniCall } {
+    let fp = slot(env, SLOT_CALL_STATIC_OBJECT_METHOD_A)
+    if fp == 0 { return 0 }
+    let args: Vec<u64> = [arg]
+    return JniCall.u64_call_a(fp, env, cls, mid, args)
+}
+
+/// JNIEnv ExceptionClear: drops a pending exception so a failed lookup returns a code instead of throwing.
+pub fn clear_exception(env: u64) needs { std.Unsafe, JniCall } {
+    let fp = slot(env, SLOT_EXCEPTION_CLEAR)
+    if fp == 0 { return }
+    JniCall.v_1(fp, env)
+}
+
+/// JNIEnv ExceptionCheck.
+pub fn exception_pending(env: u64) -> bool needs { std.Unsafe, JniCall } {
+    let fp = slot(env, SLOT_EXCEPTION_CHECK)
+    if fp == 0 { return false }
+    return JniCall.u8_1(fp, env) != 0
+}
+
+/// Probe for the JNI harness: reports the env version, and whether java/lang/String resolves.
+/// 0 = no env, 1 = env with a bad version, 2 = String found, 3 = String missing.
+@export("Java_com_portlabs_pulse_hc_HealthBridge_probe")
+pub fn jni_probe(env_raw: u64) -> i32 {
+    provide { std.Unsafe } {
+        provide { JniCall } {
+            if env_raw == 0 { return 0 }
+            if version(env_raw) == 0 { return 1 }
+            let cls = find_class(env_raw, "java/lang/String")
+            if cls == 0 { return 3 }
+            return 2
+        }
+    }
+}
+
+
+/// Probe for the Health Connect client library: 0 = no env, 1 = env bad, 2 = class and getOrCreate found,
+/// 3 = class missing, 4 = class found but getOrCreate missing.
+@export("Java_com_portlabs_pulse_hc_HealthBridge_probeHc")
+pub fn jni_probe_hc(env_raw: u64) -> i32 {
+    provide { std.Unsafe } {
+        provide { JniCall } {
+            if env_raw == 0 { return 0 }
+            if version(env_raw) == 0 { return 1 }
+            let cls = find_class(env_raw, "androidx/health/connect/client/HealthConnectClient")
+            if cls == 0 {
+                clear_exception(env_raw)
+                return 3
+            }
+            let mid = get_static_method(env_raw, cls, "getOrCreate", "(Landroid/content/Context;)Landroidx/health/connect/client/HealthConnectClient;")
+            if mid == 0 {
+                let alt = get_method(env_raw, cls, "getOrCreate", "(Landroid/content/Context;)Landroidx/health/connect/client/HealthConnectClient;")
+                if alt == 0 {
+                    clear_exception(env_raw)
+                    return 4
+                }
+            }
+            return 2
+        }
+    }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out(std.bytes.of_str("hc_vtable: JNI vtable bridge\n"))?
+}

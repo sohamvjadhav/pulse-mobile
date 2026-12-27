@@ -1,0 +1,6 @@
+Package {
+    name: "hc_vtable"
+    version: "0.1.0"
+    entry: "hc_vtable.main"
+    ffi: Ffi { symbols: ["@indirect", "Java_com_portlabs_pulse_hc_HealthBridge_probe", "Java_com_portlabs_pulse_hc_HealthBridge_probeHc"] }
+}
