@@ -86,7 +86,8 @@
             "enableShrinkResourcesInReleaseBuilds": true,
             "gifEnabled": false,
             "webpEnabled": false,
-            "usesCleartextTraffic": true
+            "usesCleartextTraffic": true,
+            "ndkVersion": "29.0.14206865"
           }
         }
       ],
@@ -120,7 +121,25 @@
           "microphonePermission": false
         }
       ],
-      ["expo-localization", { "supportedLocales": { "android": ["en", "de", "fr", "es", "pt-BR", "ru", "pl", "it", "tr", "hu"] } }]
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "android": [
+              "en",
+              "de",
+              "fr",
+              "es",
+              "pt-BR",
+              "ru",
+              "pl",
+              "it",
+              "tr",
+              "hu"
+            ]
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
