@@ -1,0 +1,38 @@
+// Parity for the sample layer: the aggregates Blood computes from raw samples against the ones stage 1 stored.
+namespace pulse_score
+
+fn agg_close(a: Option<Agg>, e: Option<RawAgg>, tol: f64) -> bool {
+    if a.is_none() && e.is_none() { return true }
+    if a.is_none() || e.is_none() { return false }
+    let x = a.unwrap_or(Agg { avg: 0.0, sd: 0.0, count: 0.0 })
+    let y = e.unwrap_or(RawAgg { avg: 0.0, sd: 0.0, count: 0.0 })
+    if !near(x.avg, y.avg, tol) { return false }
+    if !near(x.sd, y.sd, tol) { return false }
+    if !near(x.count, y.count, 0.001) { return false }
+    return true
+}
+
+fn near(a: f64, b: f64, tol: f64) -> bool {
+    let d = a - b
+    let ad = if d < 0.0 { -d } else { d }
+    return ad <= tol
+}
+
+test "the sample layer reproduces the app's day aggregates from raw samples" provide { std.sys.Host } {
+    let text: str = std.sys.Fs.read_text("/workspace/blood-pulse/fixtures/raw.json")?
+    let fx: RawFixture = std.json.decode<RawFixture>(text)?
+    let tol: f64 = 1.0e-4
+    let days: u64 = 0
+    let bad: u64 = 0
+    for i in 0..fx.days.len() {
+        let a = day_aggregates(fx.days[i])
+        let e = fx.days[i].expected
+        if !agg_close(a.resting_hrv, e.resting_hrv, tol) { bad += 1 }
+        if !agg_close(a.average_hrv, e.average_hrv, tol) { bad += 1 }
+        if !agg_close(a.resting_hr, e.resting_hr, tol) { bad += 1 }
+        if !agg_close(a.inactive_hr, e.inactive_hr, tol) { bad += 1 }
+        days += 1
+    }
+    assert days == fx.days.len()
+    assert bad == 0
+}

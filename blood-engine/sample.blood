@@ -1,0 +1,309 @@
+// The sample-to-aggregate layer: minute heart rate, the awake/sleep/workout timeline, and a day's aggregates.
+// Ported from src/core/engine/context.ts and src/core/engine/days.ts.
+namespace pulse_score
+
+@derive(Copy, std.Json)
+pub struct Sample { pub t: f64, pub v: f64 }
+
+@derive(std.Json)
+pub struct RawSeg { pub s: f64, pub e: f64, pub stage: str }
+
+@derive(std.Json)
+pub struct RawSession {
+    pub id: str,
+    pub day: str,
+    pub start_ts: f64,
+    pub end_ts: f64,
+    pub is_main: bool,
+    pub stages_status: Option<str>,
+    pub segs: Vec<RawSeg>,
+}
+
+@derive(Copy, std.Json)
+pub struct RawWorkout { pub start_ts: f64, pub end_ts: f64 }
+
+@derive(Copy, std.Json)
+pub struct RawAgg { pub avg: f64, pub sd: f64, pub count: f64 }
+
+@derive(std.Json)
+pub struct RawExpected {
+    pub resting_hrv: Option<RawAgg>,
+    pub average_hrv: Option<RawAgg>,
+    pub resting_hr: Option<RawAgg>,
+    pub inactive_hr: Option<RawAgg>,
+}
+
+@derive(std.Json)
+pub struct RawDay {
+    pub day: str,
+    pub day_start: f64,
+    pub day_end: f64,
+    pub sessions: Vec<RawSession>,
+    pub workouts: Vec<RawWorkout>,
+    pub hr: Vec<Sample>,
+    pub hrv: Vec<Sample>,
+    pub expected: RawExpected,
+}
+
+@derive(std.Json)
+pub struct RawFixture { pub days: Vec<RawDay> }
+
+// ── timeline ────────────────────────────────────────────────────────────────
+
+// Stage codes: 0 awake, 1 light, 2 deep, 3 rem, 4 unspecified.
+@derive(Copy)
+pub struct StageSpan { pub s: f64, pub e: f64, pub code: u8 }
+
+pub struct Timeline {
+    pub stages: Vec<StageSpan>,
+    pub unspecified: Vec<Span>,
+    pub workouts: Vec<Span>,
+}
+
+/// The stage code of a name from the source's vocabulary ("awake" is the alternate wake spelling).
+fn stage_code(name: str) -> u8 {
+    if name == "awake" || name == "wake" { return 0 }
+    if name == "light" { return 1 }
+    if name == "deep" { return 2 }
+    if name == "rem" { return 3 }
+    return 4
+}
+
+/// The source sorts stages by start, then end, then the stage NAME; this is that name order.
+fn stage_rank(code: u8) -> u8 {
+    if code == 0 { return 0 }
+    if code == 2 { return 1 }
+    if code == 1 { return 2 }
+    if code == 3 { return 3 }
+    return 4
+}
+
+fn span_less(a: Span, b: Span) -> bool {
+    if a.s != b.s { return a.s < b.s }
+    return a.e < b.e
+}
+
+fn stage_less(a: StageSpan, b: StageSpan) -> bool {
+    if a.s != b.s { return a.s < b.s }
+    if a.e != b.e { return a.e < b.e }
+    return stage_rank(a.code) < stage_rank(b.code)
+}
+
+fn sort_spans(mut xs: Vec<Span>) {
+    // insertion sort: the lists are short (a day's sessions and workouts)
+    for i in 1..xs.len() {
+        let j = i
+        while j > 0 && span_less(xs[j], xs[j - 1]) {
+            let tmp = xs[j]
+            xs[j] = xs[j - 1]
+            xs[j - 1] = tmp
+            j -= 1
+        }
+    }
+}
+
+fn sort_stages(mut xs: Vec<StageSpan>) {
+    for i in 1..xs.len() {
+        let j = i
+        while j > 0 && stage_less(xs[j], xs[j - 1]) {
+            let tmp = xs[j]
+            xs[j] = xs[j - 1]
+            xs[j - 1] = tmp
+            j -= 1
+        }
+    }
+}
+
+/// Sessions with their stage segments and the day's workouts; a session without segments is unstaged sleep over its span.
+pub fn build_timeline(d: RawDay) -> Timeline {
+    let stages: Vec<StageSpan> = []
+    let unspec: Vec<Span> = []
+    let workouts: Vec<Span> = []
+    for i in 0..d.sessions.len() {
+        let s = d.sessions[i]
+        if s.segs.len() > 0 {
+            for j in 0..s.segs.len() {
+                stages.push(StageSpan { s: s.segs[j].s, e: s.segs[j].e, code: stage_code(s.segs[j].stage) })
+            }
+        } else {
+            unspec.push(Span { s: s.start_ts, e: s.end_ts })
+        }
+    }
+    for i in 0..d.workouts.len() {
+        workouts.push(Span { s: d.workouts[i].start_ts, e: d.workouts[i].end_ts })
+    }
+    sort_stages(mut stages)
+    sort_spans(mut unspec)
+    sort_spans(mut workouts)
+    return Timeline { stages: stages, unspecified: unspec, workouts: workouts }
+}
+
+/// The stage code holding t, or 4 for unstaged sleep, or 255 for none.
+pub fn stage_at(tl: Timeline, t: f64) -> u8 {
+    for i in 0..tl.stages.len() {
+        if t >= tl.stages[i].s && t < tl.stages[i].e { return tl.stages[i].code }
+    }
+    for i in 0..tl.unspecified.len() {
+        if t >= tl.unspecified[i].s && t < tl.unspecified[i].e { return 4 }
+    }
+    return 255
+}
+
+fn in_spans(xs: Vec<Span>, t: f64) -> bool {
+    for i in 0..xs.len() {
+        if t >= xs[i].s && t < xs[i].e { return true }
+    }
+    return false
+}
+
+// Context codes: 0 awake, 1 other sleep, 2 rem and deep sleep, 3 workout.
+pub fn context_at(tl: Timeline, t: f64) -> u8 {
+    let code = stage_at(tl, t)
+    if code == 2 || code == 3 { return 2 }
+    if code != 255 && code != 0 { return 1 }
+    if in_spans(tl.workouts, t) { return 3 }
+    return 0
+}
+
+pub fn is_sleep(ctx: u8) -> bool {
+    return ctx == 1 || ctx == 2
+}
+
+// ── samples ─────────────────────────────────────────────────────────────────
+
+/// Per-minute mean heart rate; minutes without a sample are absent.
+pub fn minute_hr(samples: Vec<Sample>) -> Vec<HrPoint> {
+    let out: Vec<HrPoint> = []
+    let have = false
+    let cur: f64 = 0.0
+    let sum: f64 = 0.0
+    let n: f64 = 0.0
+    for i in 0..samples.len() {
+        let t = samples[i].t
+        let m = t - (t % 60.0)
+        if !have {
+            cur = m
+            have = true
+        } else if m != cur {
+            out.push(HrPoint { ts: cur, bpm: sum / n })
+            cur = m
+            sum = 0.0
+            n = 0.0
+        }
+        sum += samples[i].v
+        n += 1.0
+    }
+    if n > 0.0 {
+        out.push(HrPoint { ts: cur, bpm: sum / n })
+    }
+    return out
+}
+
+/// The samples with lo <= ts < hi from an ascending list.
+pub fn within_samples(xs: Vec<Sample>, lo: f64, hi: f64) -> Vec<Sample> {
+    let out: Vec<Sample> = []
+    for i in 0..xs.len() {
+        if xs[i].t >= lo && xs[i].t < hi { out.push(xs[i]) }
+    }
+    return out
+}
+
+pub fn within_points(xs: Vec<HrPoint>, lo: f64, hi: f64) -> Vec<HrPoint> {
+    let out: Vec<HrPoint> = []
+    for i in 0..xs.len() {
+        if xs[i].ts >= lo && xs[i].ts < hi { out.push(xs[i]) }
+    }
+    return out
+}
+
+// ── aggregates ──────────────────────────────────────────────────────────────
+
+/// A daily metric's day value: the mean of its samples, as one entry (sd 0, count 1).
+pub fn daily_agg(values: Vec<f64>) -> Option<Agg> {
+    let m = mean_of(values)
+    if m.is_none() { return .None }
+    return .Some(Agg { avg: m.unwrap_or(0.0), sd: 0.0, count: 1.0 })
+}
+
+/// A combined metric's day value: mean, population SD and count of its samples.
+pub fn combined_agg(values: Vec<f64>) -> Option<Agg> {
+    let s = pop_stats(values)
+    if s.is_none() { return .None }
+    let st = s.unwrap_or(Stats { mean: 0.0, sd: 0.0, n: 0.0 })
+    return .Some(Agg { avg: st.mean, sd: st.sd, count: st.n })
+}
+
+pub struct DayAggs {
+    pub resting_hrv: Option<Agg>,
+    pub average_hrv: Option<Agg>,
+    pub resting_hr: Option<Agg>,
+    pub inactive_hr: Option<Agg>,
+}
+
+/// The day's primary session: the longest, and on a tie the one that ends first.
+pub fn primary_span(d: RawDay) -> Option<Span> {
+    let best: Option<Span> = .None
+    for i in 0..d.sessions.len() {
+        let s = d.sessions[i]
+        if !s.is_main || s.day != d.day { continue }
+        let cand = Span { s: s.start_ts, e: s.end_ts }
+        if best.is_none() {
+            best = .Some(cand)
+        } else {
+            let b = best.unwrap_or(cand)
+            let cl = cand.e - cand.s
+            let bl = b.e - b.s
+            if cl > bl || (cl == bl && cand.e < b.e) { best = .Some(cand) }
+        }
+    }
+    return best
+}
+
+/// The study's default configuration: the night's HRV and heart rate inside the primary sleep, and the day's awake heart rate.
+pub fn day_aggregates(d: RawDay) -> DayAggs {
+    let tl = build_timeline(d)
+    // the fixture carries sample offsets from the day's start
+    let hr_abs: Vec<Sample> = []
+    for i in 0..d.hr.len() {
+        hr_abs.push(Sample { t: d.day_start + d.hr[i].t, v: d.hr[i].v })
+    }
+    let hrv_abs: Vec<Sample> = []
+    for i in 0..d.hrv.len() {
+        hrv_abs.push(Sample { t: d.day_start + d.hrv[i].t, v: d.hrv[i].v })
+    }
+    let minutes = minute_hr(hr_abs)
+    let night = primary_span(d)
+
+    let night_hrv_vals: Vec<f64> = []
+    let night_hr_vals: Vec<f64> = []
+    if night.is_some() {
+        let sp = night.unwrap_or(Span { s: 0.0, e: 0.0 })
+        let night_hrv = within_samples(hrv_abs, sp.s, sp.e)
+        for i in 0..night_hrv.len() {
+            if is_sleep(context_at(tl, night_hrv[i].t)) { night_hrv_vals.push(night_hrv[i].v) }
+        }
+        let night_hr = within_points(minutes, sp.s, sp.e)
+        for i in 0..night_hr.len() {
+            if is_sleep(context_at(tl, night_hr[i].ts)) { night_hr_vals.push(night_hr[i].bpm) }
+        }
+    }
+
+    let day_hrv_vals: Vec<f64> = []
+    let day_hrv = within_samples(hrv_abs, d.day_start, d.day_end)
+    for i in 0..day_hrv.len() {
+        day_hrv_vals.push(day_hrv[i].v)
+    }
+
+    let awake_hr_vals: Vec<f64> = []
+    let day_hr = within_points(minutes, d.day_start, d.day_end)
+    for i in 0..day_hr.len() {
+        if context_at(tl, day_hr[i].ts) == 0 { awake_hr_vals.push(day_hr[i].bpm) }
+    }
+
+    return DayAggs {
+        resting_hrv: daily_agg(night_hrv_vals),
+        average_hrv: combined_agg(day_hrv_vals),
+        resting_hr: combined_agg(night_hr_vals),
+        inactive_hr: combined_agg(awake_hr_vals),
+    }
+}
