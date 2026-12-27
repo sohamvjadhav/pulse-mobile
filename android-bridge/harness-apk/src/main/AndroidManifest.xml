@@ -1,13 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Health Connect permissions this harness reads. The activity below is what makes the app appear in
+         Health Connect's app permissions list; without it the app is absent and every read throws. -->
     <uses-permission android:name="android.permission.health.READ_STEPS" />
     <uses-permission android:name="android.permission.health.READ_SLEEP" />
+
     <application android:label="HC Bridge" android:theme="@style/Theme.AppCompat">
+
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Health Connect opens this to explain the permissions it is about to grant (API 34+), and it is the
+             permission-usage entry point on older versions. Its intent filters are also why this app appears in
+             Health Connect's app permissions list at all. -->
+        <activity
+            android:name=".PermissionsRationaleActivity"
+            android:exported="true"
+            android:label="HC Bridge permissions">
+            <intent-filter>
+                <action android:name="androidx.health.connect.action.HEALTH_PERMISSIONS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity>
+
     </application>
 </manifest>
