@@ -1,0 +1,376 @@
+// Reports: ISO-week and calendar-month summaries of the daily scores with deltas against the previous period of the
+// same kind. Ports reports.ts (the stored Report half).
+namespace pulse_score
+
+pub const BAND_RED_MAX: f64 = 34.0
+pub const BAND_YELLOW_MAX: f64 = 67.0
+
+@derive(std.Json)
+pub struct ReportDayIn {
+    pub day: str,
+    pub recovery: Option<f64>,
+    pub strain: Option<f64>,
+    pub sleep_perf: Option<f64>,
+    pub sleep_hours: Option<f64>,
+    pub hrv: Option<f64>,
+    pub rhr: Option<f64>,
+    pub acwr: Option<f64>,
+    pub load_status: Option<str>,
+    pub sleep_consistency: Option<f64>,
+}
+
+@derive(std.Json)
+pub struct ImpactIn {
+    pub tag: str,
+    pub status: str,
+    pub n_yes: u64,
+    pub n_no: u64,
+    pub recovery_label: str,
+    pub recovery_delta: Option<f64>,
+}
+
+@derive(std.Json)
+pub struct Averages {
+    pub recovery: Option<f64>,
+    pub strain: Option<f64>,
+    pub sleep_perf: Option<f64>,
+    pub sleep_hours: Option<f64>,
+    pub hrv: Option<f64>,
+    pub rhr: Option<f64>,
+}
+
+@derive(std.Json)
+pub struct Deltas {
+    pub recovery: Option<f64>,
+    pub strain: Option<f64>,
+    pub sleep_perf: Option<f64>,
+    pub sleep_hours: Option<f64>,
+    pub hrv: Option<f64>,
+    pub rhr: Option<f64>,
+}
+
+@derive(std.Json)
+pub struct Bands {
+    pub red: u64,
+    pub yellow: u64,
+    pub green: u64,
+}
+
+@derive(std.Json)
+pub struct BalanceOut {
+    pub acwr: f64,
+    pub status: str,
+}
+
+@derive(std.Json)
+pub struct TopImpactOut {
+    pub tag: str,
+    pub delta: Option<f64>,
+}
+
+@derive(std.Json)
+pub struct DayScoreOut {
+    pub day: str,
+    pub recovery: f64,
+}
+
+@derive(std.Json)
+pub struct ReportOut {
+    pub period: str,
+    pub kind: str,
+    pub start: str,
+    pub end: str,
+    pub partial: bool,
+    pub days: u64,
+    pub averages: Averages,
+    pub deltas: Deltas,
+    pub bands: Bands,
+    pub training_balance: Option<BalanceOut>,
+    pub sleep_consistency: Option<f64>,
+    pub top_impacts: Vec<TopImpactOut>,
+    pub best: Option<DayScoreOut>,
+    pub worst: Option<DayScoreOut>,
+}
+
+@derive(std.Json)
+pub struct PeriodIn {
+    pub period: str,
+    pub as_of: str,
+    pub impacts: Vec<ImpactIn>,
+    pub expected: Option<ReportOut>,
+}
+
+@derive(std.Json)
+pub struct ReportsFixture {
+    pub rows: Vec<ReportDayIn>,
+    pub periods: Vec<PeriodIn>,
+}
+
+// ── Civil days ────────────────────────────────────────────────────────────
+
+const DAY_MS: f64 = 86400000.0
+
+fn r_add_days(day: str, n: i64) -> str {
+    return epoch_day_to_iso(iso_epoch_day(day) + n)
+}
+
+fn day_ms(day: str) -> f64 {
+    return iso_epoch_day(day).to_f64() * DAY_MS
+}
+
+fn iso_epoch_day(day: str) -> i64 {
+    let p: Vec<str> = day.split("-")
+    if p.len() != 3 { return 0 }
+    let y: i64 = p[0].parse_i64() ?? 0
+    let m: i64 = p[1].parse_i64() ?? 0
+    let d: i64 = p[2].parse_i64() ?? 0
+    let yy: i64 = if m <= 2 { y - 1 } else { y }
+    let era: i64 = if yy >= 0 { yy / 400 } else { (yy - 399) / 400 }
+    let yoe: i64 = yy - era * 400
+    let mp: i64 = if m > 2 { m - 3 } else { m + 9 }
+    let doy: i64 = (153 * mp + 2) / 5 + d - 1
+    let doe: i64 = yoe * 365 + yoe / 4 - yoe / 100 + doy
+    return era * 146097 + doe - 719468
+}
+
+fn epoch_day_to_iso(e: i64) -> str {
+    let z: i64 = e + 719468
+    let era: i64 = if z >= 0 { z / 146097 } else { (z - 146096) / 146097 }
+    let doe: i64 = z - era * 146097
+    let yoe: i64 = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
+    let y: i64 = yoe + era * 400
+    let doy: i64 = doe - (365 * yoe + yoe / 4 - yoe / 100)
+    let mp: i64 = (5 * doy + 2) / 153
+    let d: i64 = doy - (153 * mp + 2) / 5 + 1
+    let m: i64 = if mp < 10 { mp + 3 } else { mp - 9 }
+    let yy: i64 = if m <= 2 { y + 1 } else { y }
+    let ms: str = if m < 10 { "0${m}" } else { "${m}" }
+    let ds: str = if d < 10 { "0${d}" } else { "${d}" }
+    return "${yy}-${ms}-${ds}"
+}
+
+/// Monday = 0.
+fn iso_dow(day: str) -> i64 {
+    let e = iso_epoch_day(day)
+    let dow = (e + 3) % 7
+    return if dow < 0 { dow + 7 } else { dow }
+}
+
+/// ISO 8601 week of a day, e.g. `2026-W40`: the week belongs to the year of its Thursday.
+pub fn iso_week(day: str) -> str {
+    let thursday = r_add_days(day, 3 - iso_dow(day))
+    let tp: Vec<str> = thursday.split("-")
+    let year: str = tp[0]
+    let jan1: str = "${year}-01-01"
+    let days = iso_epoch_day(thursday) - iso_epoch_day(jan1)
+    let week = days / 7 + 1
+    let ws: str = if week < 10 { "0${week}" } else { "${week}" }
+    return "${year}-W${ws}"
+}
+
+pub struct Bounds {
+    pub start: str,
+    pub end: str,
+}
+
+/// First and last day of `2026-W40` or `2026-10`.
+pub fn period_bounds(period: str) -> Bounds {
+    if period.contains("W") {
+        let parts: Vec<str> = period.split("-W")
+        let year: str = parts[0]
+        let w: i64 = parts[1].parse_i64() ?? 1
+        let jan4: str = "${year}-01-04"
+        let start = r_add_days(jan4, (w - 1) * 7 - iso_dow(jan4))
+        return Bounds { start: start.clone(), end: r_add_days(start, 6) }
+    }
+    let parts: Vec<str> = period.split("-")
+    let y: i64 = parts[0].parse_i64() ?? 0
+    let m: i64 = parts[1].parse_i64() ?? 1
+    let first = "${period}-01"
+    let last_day = days_in_month(y, m)
+    let ms: str = if m < 10 { "0${m}" } else { "${m}" }
+    let ds: str = if last_day < 10 { "0${last_day}" } else { "${last_day}" }
+    return Bounds { start: first, end: "${y}-${ms}-${ds}" }
+}
+
+fn days_in_month(y: i64, m: i64) -> i64 {
+    if m == 2 {
+        let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0
+        return if leap { 29 } else { 28 }
+    }
+    if m == 4 || m == 6 || m == 9 || m == 11 { return 30 }
+    return 31
+}
+
+fn period_of(day: str, kind: str) -> str {
+    if kind == "week" { return iso_week(day) }
+    let dp: Vec<str> = day.split("-")
+    return "${dp[0]}-${dp[1]}"
+}
+
+// ── The report ────────────────────────────────────────────────────────────
+
+fn mean_of_opt(xs: Vec<Option<f64>>) -> Option<f64> {
+    let vals: Vec<f64> = []
+    for i in 0..xs.len() {
+        if xs[i].is_some() { vals.push(xs[i].unwrap_or(0.0)) }
+    }
+    if vals.len() == 0 { return .None }
+    let s: f64 = 0.0
+    let mut_s = s
+    for i in 0..vals.len() { mut_s += vals[i] }
+    return .Some(mut_s / vals.len().to_f64())
+}
+
+fn col(rows: Vec<ReportDayIn>, idx: u64) -> Vec<Option<f64>> {
+    let out: Vec<Option<f64>> = []
+    for i in 0..rows.len() {
+        let r = rows[i].clone()
+        let v: Option<f64> = if idx == 0 { r.recovery } else if idx == 1 { r.strain } else if idx == 2 { r.sleep_perf } else if idx == 3 { r.sleep_hours } else if idx == 4 { r.hrv } else { r.rhr }
+        out.push(v)
+    }
+    return out
+}
+
+fn averages_of(rows: Vec<ReportDayIn>) -> Averages {
+    return Averages {
+        recovery: mean_of_opt(col(rows.clone(), 0)),
+        strain: mean_of_opt(col(rows.clone(), 1)),
+        sleep_perf: mean_of_opt(col(rows.clone(), 2)),
+        sleep_hours: mean_of_opt(col(rows.clone(), 3)),
+        hrv: mean_of_opt(col(rows.clone(), 4)),
+        rhr: mean_of_opt(col(rows.clone(), 5)),
+    }
+}
+
+fn delta_of(a: Option<f64>, b: Option<f64>) -> Option<f64> {
+    if a.is_none() || b.is_none() { return .None }
+    return .Some(a.unwrap_or(0.0) - b.unwrap_or(0.0))
+}
+
+fn band_of(score: f64) -> str {
+    if score < BAND_RED_MAX { return "red" }
+    if score < BAND_YELLOW_MAX { return "yellow" }
+    return "green"
+}
+
+/// The report for `period`. `rows` may hold any days; `impacts` is the journal impact as of the period's end.
+pub fn build_report(move period: str, rows: Vec<ReportDayIn>, impacts: Vec<ImpactIn>) -> ReportOut {
+    let kind: str = if period.contains("W") { "week" } else { "month" }
+    let b = period_bounds(period)
+    let mut_sorted: Vec<ReportDayIn> = []
+    for i in 0..rows.len() { mut_sorted.push(rows[i].clone()) }
+    // Sort by day (ISO strings sort correctly).
+    let n = mut_sorted.len()
+    let mut_k: u64 = 1
+    while mut_k < n {
+        let mut_j: u64 = mut_k
+        while mut_j > 0 && mut_sorted[mut_j - 1].day > mut_sorted[mut_j].day {
+            let tmp = mut_sorted[mut_j - 1].clone()
+            mut_sorted[mut_j - 1] = mut_sorted[mut_j].clone()
+            mut_sorted[mut_j] = tmp
+            mut_j -= 1
+        }
+        mut_k += 1
+    }
+    let sorted = mut_sorted
+    let cur: Vec<ReportDayIn> = []
+    let mut_cur = cur
+    for i in 0..sorted.len() {
+        if sorted[i].day >= b.start && sorted[i].day <= b.end { mut_cur.push(sorted[i].clone()) }
+    }
+    let cur = mut_cur
+    let prev_period = period_of(r_add_days(b.start, -1), kind)
+    let prev: Vec<ReportDayIn> = []
+    let mut_prev = prev
+    for i in 0..sorted.len() {
+        if period_of(sorted[i].day.clone(), kind) == prev_period { mut_prev.push(sorted[i].clone()) }
+    }
+    let prev = mut_prev
+    let avg = averages_of(cur.clone())
+    let prev_avg = averages_of(prev.clone())
+    let deltas = Deltas {
+        recovery: delta_of(avg.recovery, prev_avg.recovery),
+        strain: delta_of(avg.strain, prev_avg.strain),
+        sleep_perf: delta_of(avg.sleep_perf, prev_avg.sleep_perf),
+        sleep_hours: delta_of(avg.sleep_hours, prev_avg.sleep_hours),
+        hrv: delta_of(avg.hrv, prev_avg.hrv),
+        rhr: delta_of(avg.rhr, prev_avg.rhr),
+    }
+    let mut_red: u64 = 0
+    let mut_yellow: u64 = 0
+    let mut_green: u64 = 0
+    let mut_best: Option<DayScoreOut> = .None
+    let mut_worst: Option<DayScoreOut> = .None
+    for i in 0..cur.len() {
+        let r = cur[i].clone()
+        if r.recovery.is_none() { continue }
+        let v = r.recovery.unwrap_or(0.0)
+        let bd = band_of(v)
+        if bd == "red" { mut_red += 1 } else if bd == "yellow" { mut_yellow += 1 } else { mut_green += 1 }
+        if mut_best.is_none() || v > mut_best.clone().unwrap_or(DayScoreOut { day: "", recovery: 0.0 }).recovery {
+            mut_best = .Some(DayScoreOut { day: r.day.clone(), recovery: v })
+        }
+        if mut_worst.is_none() || v < mut_worst.clone().unwrap_or(DayScoreOut { day: "", recovery: 0.0 }).recovery {
+            mut_worst = .Some(DayScoreOut { day: r.day.clone(), recovery: v })
+        }
+    }
+    // The period's last day with a calibrated Training Load status.
+    let mut_last_load: Option<BalanceOut> = .None
+    for i in 0..cur.len() {
+        let r = cur[i].clone()
+        if r.acwr.is_some() && r.load_status.is_some() && r.load_status.clone().unwrap_or("") != "calibrating" {
+            mut_last_load = .Some(BalanceOut { acwr: r.acwr.unwrap_or(0.0), status: r.load_status.clone().unwrap_or("") })
+        }
+    }
+    let mut_cons: Vec<Option<f64>> = []
+    for i in 0..cur.len() { mut_cons.push(cur[i].sleep_consistency) }
+    let consistency = mean_of_opt(mut_cons)
+    let partial = sorted.len() == 0 || b.start < sorted[0].day || b.end > sorted[sorted.len() - 1].day
+    // Up to 3 tags with a clear recovery effect, largest absolute delta first.
+    let mut_clear: Vec<ImpactIn> = []
+    for i in 0..impacts.len() {
+        let t = impacts[i].clone()
+        if t.recovery_label == "positive" || t.recovery_label == "negative" { mut_clear.push(t) }
+    }
+    // Stable sort by |delta| descending (insertion sort keeps ties in input order).
+    let cn = mut_clear.len()
+    let mut_i: u64 = 1
+    while mut_i < cn {
+        let mut_j: u64 = mut_i
+        while mut_j > 0 {
+            let a = mut_clear[mut_j - 1].recovery_delta.unwrap_or(0.0)
+            let bb = mut_clear[mut_j].recovery_delta.unwrap_or(0.0)
+            let aa = if a < 0.0 { -a } else { a }
+            let bbb = if bb < 0.0 { -bb } else { bb }
+            if aa >= bbb { break }
+            let tmp = mut_clear[mut_j - 1].clone()
+            mut_clear[mut_j - 1] = mut_clear[mut_j].clone()
+            mut_clear[mut_j] = tmp
+            mut_j -= 1
+        }
+        mut_i += 1
+    }
+    let top: Vec<TopImpactOut> = []
+    let mut_top = top
+    let cap = if mut_clear.len() > 3 { 3 } else { mut_clear.len() }
+    for i in 0..cap {
+        mut_top.push(TopImpactOut { tag: mut_clear[i].tag.clone(), delta: mut_clear[i].recovery_delta })
+    }
+    return ReportOut {
+        period: period,
+        kind: kind,
+        start: b.start,
+        end: b.end,
+        partial: partial,
+        days: cur.len(),
+        averages: avg,
+        deltas: deltas,
+        bands: Bands { red: mut_red, yellow: mut_yellow, green: mut_green },
+        training_balance: mut_last_load,
+        sleep_consistency: consistency,
+        top_impacts: mut_top,
+        best: mut_best,
+        worst: mut_worst,
+    }
+}

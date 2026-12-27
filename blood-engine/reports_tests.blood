@@ -1,0 +1,67 @@
+// Parity for Reports: the week and month summaries the app stores, against the same rows.
+namespace pulse_score
+
+fn r_near(a: f64, b: f64) -> bool {
+    let d = a - b
+    let ad = if d < 0.0 { -d } else { d }
+    return ad <= 1.0e-9
+}
+
+fn r_opt(a: Option<f64>, b: Option<f64>) -> bool {
+    if a.is_some() != b.is_some() { return false }
+    if a.is_none() { return true }
+    return r_near(a.unwrap_or(0.0), b.unwrap_or(0.0))
+}
+
+test "reports match the app's stored week and month summaries" provide { std.sys.Host } {
+    let text: str = std.sys.Fs.read_text("/workspace/blood-pulse/fixtures/reports.json")?
+    let fx: ReportsFixture = std.json.decode<ReportsFixture>(text)?
+    let mut_bad: u64 = 0
+    let mut_n: u64 = 0
+    for i in 0..fx.periods.len() {
+        let p = fx.periods[i].clone()
+        if p.expected.is_none() { continue }
+        mut_n += 1
+        let e = p.expected.clone().unwrap_or(ReportOut { period: "", kind: "", start: "", end: "", partial: false, days: 0, averages: Averages { recovery: .None, strain: .None, sleep_perf: .None, sleep_hours: .None, hrv: .None, rhr: .None }, deltas: Deltas { recovery: .None, strain: .None, sleep_perf: .None, sleep_hours: .None, hrv: .None, rhr: .None }, bands: Bands { red: 0, yellow: 0, green: 0 }, training_balance: .None, sleep_consistency: .None, top_impacts: [], best: .None, worst: .None })
+        let out = build_report(p.period.clone(), fx.rows.clone(), p.impacts.clone())
+        if e.kind != out.kind { mut_bad += 1; std.sys.Stdio.eprintln("${p.period} kind\n") }
+        if e.start != out.start { mut_bad += 1; std.sys.Stdio.eprintln("${p.period} start ${e.start} vs ${out.start}\n") }
+        if e.end != out.end { mut_bad += 1; std.sys.Stdio.eprintln("${p.period} end ${e.end} vs ${out.end}\n") }
+        if e.partial != out.partial { mut_bad += 1; std.sys.Stdio.eprintln("${p.period} partial ${e.partial} vs ${out.partial}\n") }
+        if e.days != out.days { mut_bad += 1; std.sys.Stdio.eprintln("${p.period} days ${e.days} vs ${out.days}\n") }
+        if !r_opt(e.averages.recovery, out.averages.recovery) { mut_bad += 1; std.sys.Stdio.eprintln("${p.period} avg rec\n") }
+        if !r_opt(e.averages.strain, out.averages.strain) { mut_bad += 1; std.sys.Stdio.eprintln("${p.period} avg strain\n") }
+        if !r_opt(e.averages.sleep_perf, out.averages.sleep_perf) { mut_bad += 1; std.sys.Stdio.eprintln("${p.period} avg sleepPerf\n") }
+        if !r_opt(e.averages.sleep_hours, out.averages.sleep_hours) { mut_bad += 1; std.sys.Stdio.eprintln("${p.period} avg sleepHours\n") }
+        if !r_opt(e.averages.hrv, out.averages.hrv) { mut_bad += 1; std.sys.Stdio.eprintln("${p.period} avg hrv\n") }
+        if !r_opt(e.averages.rhr, out.averages.rhr) { mut_bad += 1; std.sys.Stdio.eprintln("${p.period} avg rhr\n") }
+        if !r_opt(e.deltas.recovery, out.deltas.recovery) { mut_bad += 1; std.sys.Stdio.eprintln("${p.period} d rec\n") }
+        if !r_opt(e.deltas.hrv, out.deltas.hrv) { mut_bad += 1; std.sys.Stdio.eprintln("${p.period} d hrv\n") }
+        if e.bands.red != out.bands.red || e.bands.yellow != out.bands.yellow || e.bands.green != out.bands.green { mut_bad += 1; std.sys.Stdio.eprintln("${p.period} bands\n") }
+        if e.training_balance.is_some() != out.training_balance.is_some() { mut_bad += 1; std.sys.Stdio.eprintln("${p.period} tb none\n") } else if e.training_balance.is_some() {
+            let a = e.training_balance.clone().unwrap_or(BalanceOut { acwr: 0.0, status: "" })
+            let b = out.training_balance.clone().unwrap_or(BalanceOut { acwr: 0.0, status: "" })
+            if !r_near(a.acwr, b.acwr) || a.status != b.status { mut_bad += 1; std.sys.Stdio.eprintln("${p.period} tb\n") }
+        }
+        if !r_opt(e.sleep_consistency, out.sleep_consistency) { mut_bad += 1; std.sys.Stdio.eprintln("${p.period} cons\n") }
+        if e.top_impacts.len() != out.top_impacts.len() { mut_bad += 1; std.sys.Stdio.eprintln("${p.period} impacts len\n") } else {
+            for k in 0..e.top_impacts.len() {
+                if e.top_impacts[k].tag != out.top_impacts[k].tag { mut_bad += 1; std.sys.Stdio.eprintln("${p.period} impact tag\n") }
+                if !r_opt(e.top_impacts[k].delta, out.top_impacts[k].delta) { mut_bad += 1; std.sys.Stdio.eprintln("${p.period} impact delta\n") }
+            }
+        }
+        if e.best.is_some() != out.best.is_some() { mut_bad += 1; std.sys.Stdio.eprintln("${p.period} best none\n") } else if e.best.is_some() {
+            let a = e.best.clone().unwrap_or(DayScoreOut { day: "", recovery: 0.0 })
+            let b = out.best.clone().unwrap_or(DayScoreOut { day: "", recovery: 0.0 })
+            if a.day != b.day || !r_near(a.recovery, b.recovery) { mut_bad += 1; std.sys.Stdio.eprintln("${p.period} best ${a.day} vs ${b.day}\n") }
+        }
+        if e.worst.is_some() != out.worst.is_some() { mut_bad += 1; std.sys.Stdio.eprintln("${p.period} worst none\n") } else if e.worst.is_some() {
+            let a = e.worst.clone().unwrap_or(DayScoreOut { day: "", recovery: 0.0 })
+            let b = out.worst.clone().unwrap_or(DayScoreOut { day: "", recovery: 0.0 })
+            if a.day != b.day || !r_near(a.recovery, b.recovery) { mut_bad += 1; std.sys.Stdio.eprintln("${p.period} worst\n") }
+        }
+    }
+    std.sys.Stdio.eprintln("periods=${mut_n} mismatches=${mut_bad}\n")
+    assert mut_n == fx.periods.len()
+    assert mut_bad == 0
+}

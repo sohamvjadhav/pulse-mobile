@@ -84,6 +84,34 @@ pub fn main() needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Clock } fa
         std.sys.Stdio.write_out(std.bytes.of_str("days=${tfx.days.len()} mismatches=${mut_bad} load=${t1 - t0} score=${t2 - t1}\n"))?
         return
     }
+    if args.len() > 1 && args[1] == "reports" {
+        let rfx: ReportsFixture = std.json.decode<ReportsFixture>(text)?
+        let t1 = std.sys.Clock.now()
+        let mut_bad: u64 = 0
+        let mut_n: u64 = 0
+        for i in 0..rfx.periods.len() {
+            let p = rfx.periods[i].clone()
+            let out = build_report(p.period.clone(), rfx.rows.clone(), p.impacts.clone())
+            if p.expected.is_some() {
+                mut_n += 1
+                let e = p.expected.clone().unwrap_or(ReportOut { period: "", kind: "", start: "", end: "", partial: false, days: 0, averages: Averages { recovery: .None, strain: .None, sleep_perf: .None, sleep_hours: .None, hrv: .None, rhr: .None }, deltas: Deltas { recovery: .None, strain: .None, sleep_perf: .None, sleep_hours: .None, hrv: .None, rhr: .None }, bands: Bands { red: 0, yellow: 0, green: 0 }, training_balance: .None, sleep_consistency: .None, top_impacts: [], best: .None, worst: .None })
+                if e.days != out.days { mut_bad += 1 }
+                if e.start != out.start || e.end != out.end { mut_bad += 1 }
+                if e.averages.recovery.unwrap_or(-1.0) != out.averages.recovery.unwrap_or(-1.0) { mut_bad += 1 }
+                if e.averages.strain.unwrap_or(-1.0) != out.averages.strain.unwrap_or(-1.0) { mut_bad += 1 }
+                if e.averages.sleep_perf.unwrap_or(-1.0) != out.averages.sleep_perf.unwrap_or(-1.0) { mut_bad += 1 }
+                if e.averages.sleep_hours.unwrap_or(-1.0) != out.averages.sleep_hours.unwrap_or(-1.0) { mut_bad += 1 }
+                if e.averages.hrv.unwrap_or(-1.0) != out.averages.hrv.unwrap_or(-1.0) { mut_bad += 1 }
+                if e.averages.rhr.unwrap_or(-1.0) != out.averages.rhr.unwrap_or(-1.0) { mut_bad += 1 }
+                if e.bands.red != out.bands.red || e.bands.yellow != out.bands.yellow || e.bands.green != out.bands.green { mut_bad += 1 }
+                if e.sleep_consistency.unwrap_or(-1.0) != out.sleep_consistency.unwrap_or(-1.0) { mut_bad += 1 }
+                if e.top_impacts.len() != out.top_impacts.len() { mut_bad += 1 }
+            }
+        }
+        let t2 = std.sys.Clock.now()
+        std.sys.Stdio.write_out(std.bytes.of_str("periods=${rfx.periods.len()} checked=${mut_n} mismatches=${mut_bad} load=${t1 - t0} score=${t2 - t1}\n"))?
+        return
+    }
     if args.len() > 1 && args[1] == "monitor" {
         let mfx: MonitorFixture = std.json.decode<MonitorFixture>(text)?
         let t1 = std.sys.Clock.now()
