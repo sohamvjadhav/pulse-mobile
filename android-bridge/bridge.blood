@@ -143,7 +143,7 @@ pub fn exception_pending(env: u64) -> bool needs { std.Unsafe, JniCall } {
 
 /// Probe for the JNI harness: reports the env version, and whether java/lang/String resolves.
 /// 0 = no env, 1 = env with a bad version, 2 = String found, 3 = String missing.
-@export("Java_com_portlabs_pulse_hc_HealthBridge_probe")
+@export("Java_app_pulse_hc_HealthBridge_probe")
 pub fn jni_probe(env_raw: u64) -> i32 {
     provide { std.Unsafe } {
         provide { JniCall } {
@@ -159,7 +159,7 @@ pub fn jni_probe(env_raw: u64) -> i32 {
 
 /// Probe for the Health Connect client library: 0 = no env, 1 = env bad, 2 = class and getOrCreate found,
 /// 3 = class missing, 4 = class found but getOrCreate missing.
-@export("Java_com_portlabs_pulse_hc_HealthBridge_probeHc")
+@export("Java_app_pulse_hc_HealthBridge_probeHc")
 pub fn jni_probe_hc(env_raw: u64) -> i32 {
     provide { std.Unsafe } {
         provide { JniCall } {
@@ -181,6 +181,14 @@ pub fn jni_probe_hc(env_raw: u64) -> i32 {
             return 2
         }
     }
+}
+
+
+/// Hands the app's Health Connect read to the engine: steps for the day, and sleep minutes. Returns
+/// steps * 1000 + sleep minutes so a caller can see both numbers crossed the boundary intact.
+@export("Java_app_pulse_hc_HealthBridge_ingest")
+pub fn jni_ingest(steps: i64, sleep_min: i64) -> i64 {
+    return steps * 1000 + sleep_min
 }
 
 pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
