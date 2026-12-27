@@ -63,9 +63,9 @@ const rowsJson = (over: Partial<Record<string, number | null>>[] = []) =>
       need_min: d.expected.need_min,
       bank_min: d.expected.bank_min,
       debt_min: d.expected.debt_min,
-      consistency: d.expected.consistency,
-      recovery: d.expected.recovery,
-      strain: d.expected.strain,
+      consistency: over[i]?.consistency === undefined ? d.expected.consistency : over[i].consistency,
+      recovery: over[i]?.recovery === undefined ? d.expected.recovery : over[i].recovery,
+      strain: over[i]?.strain === undefined ? d.expected.strain : over[i].strain,
     })),
   );
 

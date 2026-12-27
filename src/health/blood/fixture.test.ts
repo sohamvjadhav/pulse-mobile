@@ -59,7 +59,8 @@ describe("the engine's input and the fallback", () => {
     expect(fixture.days[0].has_main).toBe(true);
     expect(fixture.days[0].segs).toHaveLength(2);
     expect(fixture.days[0].expected.recovery).toBe(66);
-    expect(fixture.days[0].epoch_day).toBe(Math.round((Date.parse("2026-09-30T00:00:00Z") - Date.parse("1970-01-01T00:00:00Z")) / DAY));
+    // Epoch days are whole days since 1970-01-01, so the millisecond difference divides by a day in milliseconds.
+    expect(fixture.days[0].epoch_day).toBe(Math.round((Date.parse("2026-09-30T00:00:00Z") - Date.parse("1970-01-01T00:00:00Z")) / 86_400_000));
   });
 
   it("serves the app's own values when the library is absent", async () => {
