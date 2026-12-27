@@ -92,11 +92,23 @@ class MainActivity : AppCompatActivity() {
         }.getOrElse { -1L }
         sb.appendLine("steps on $day: $steps")
         sb.appendLine("blood constant: " + runCatching { HealthBridge.constant() }.getOrElse { "error" })
-        val sleep = 42L
+        val sleep = runCatching {
+            val zone = ZoneId.systemDefault()
+            val start = LocalDate.parse(day).atStartOfDay(zone).toInstant()
+            val end = start.plusSeconds(86_400)
+            runBlocking {
+                client.readRecords(ReadRecordsRequest(SleepSessionRecord::class, TimeRangeFilter.between(start, end)))
+                    .records.sumOf { (it.endTime.epochSecond - it.startTime.epochSecond) / 60 }
+            }
+        }.getOrElse { -1L }
+        sb.appendLine("sleep minutes on $day: $sleep")
         sb.appendLine("crossed into Blood and back: " + runCatching {
-            HealthBridge.ingest(steps.coerceAtLeast(0L), sleep)
+            HealthBridge.ingest(steps.coerceAtLeast(0L), sleep.coerceAtLeast(0L))
         }.getOrElse { "error" })
-        sb.appendLine("expected crossing: " + (steps.coerceAtLeast(0L) * 1000 + sleep))
+        sb.appendLine("expected crossing: " + (steps.coerceAtLeast(0L) * 1000 + sleep.coerceAtLeast(0L)))
+        sb.appendLine("day JSON from Blood: " + runCatching {
+            HealthBridge.dayJson(steps.coerceAtLeast(0L), sleep.coerceAtLeast(0L))
+        }.getOrElse { "error: ${it.message}" })
         return sb.toString()
     }
 }
