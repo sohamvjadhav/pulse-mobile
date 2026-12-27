@@ -1,0 +1,187 @@
+// Auto-detected workouts: sustained elevated heart rate with no workout or sleep recorded.
+// Ported from src/core/algorithms/autoWorkout.ts (which ports NOOP's AutoWorkoutDetector).
+namespace pulse_score
+
+pub const elevated_margin_bpm: f64 = 30.0
+pub const min_sustained_s: f64 = 600.0
+pub const max_dip_s: f64 = 90.0
+pub const merge_gap_s: f64 = 300.0
+pub const max_gap_s: f64 = 120.0
+pub const default_resting_hr: f64 = 60.0
+pub const foot_cadence: f64 = 60.0
+pub const run_cadence: f64 = 140.0
+pub const foot_share: f64 = 0.5
+pub const cardio_hrr: f64 = 0.5
+
+@derive(Copy, std.Json)
+pub struct StepMin { pub t: f64, pub v: f64 }
+
+@derive(Copy, std.Json)
+pub struct Detected {
+    pub start: f64,
+    pub end: f64,
+    pub avg_hr: f64,
+    pub max_hr: f64,
+    pub minutes: f64,
+    pub kind: u8,
+    pub has_steps: bool,
+    pub steps: f64,
+}
+
+pub struct Label {
+    pub kind: u8,
+    pub has_steps: bool,
+    pub steps: f64,
+}
+
+/// Walking or running when at least half the window's minutes have a walking cadence; else other cardio.
+pub fn label_by_steps(steps: Vec<StepMin>, start: f64, end: f64) -> Label {
+    let rows: Vec<f64> = []
+    for i in 0..steps.len() {
+        if steps[i].t > start - 60.0 && steps[i].t <= end { rows.push(steps[i].v) }
+    }
+    if rows.len() == 0 { return Label { kind: 2, has_steps: false, steps: 0.0 } }
+    let total: f64 = 0.0
+    for i in 0..rows.len() { total += rows[i] }
+    let foot: Vec<f64> = []
+    for i in 0..rows.len() {
+        if rows[i] >= foot_cadence { foot.push(rows[i]) }
+    }
+    foot.sort()
+    let minutes = if ((end - start) / 60.0).round() < 1.0 { 1.0 } else { ((end - start) / 60.0).round() }
+    if foot.len().to_f64() < foot_share * minutes {
+        return Label { kind: 2, has_steps: true, steps: total.round() }
+    }
+    let n = foot.len()
+    let median = if n % 2 == 1 { foot[n / 2] } else { (foot[n / 2 - 1] + foot[n / 2]) / 2.0 }
+    let kind: u8 = if median >= run_cadence { 1 } else { 0 }
+    return Label { kind: kind, has_steps: true, steps: total.round() }
+}
+
+/// The windows of sustained elevated heart rate in `hr` (ascending), in seconds from the day's start.
+pub fn detect_workouts(hr: Vec<HrPoint>, resting_hr: f64, max_hr: Option<f64>, steps: Vec<StepMin>, excluded: Vec<Span>) -> Vec<Detected> {
+    let floor = resting_hr + elevated_margin_bpm
+    let cardio_floor: f64 = if max_hr.is_none() {
+        -1.0e18
+    } else {
+        let mh = max_hr.unwrap_or(0.0)
+        let reserve = if mh - resting_hr > 1.0 { mh - resting_hr } else { 1.0 }
+        resting_hr + cardio_hrr * reserve
+    }
+
+    // Grow spans over elevated samples; a dip longer than maxDipS, or a gap longer than maxGapS, closes one.
+    let spans: Vec<Span> = []
+    let open = false
+    let span_start: f64 = 0.0
+    let span_end: f64 = 0.0
+    let in_dip = false
+    let dip_start: f64 = 0.0
+    let prev: f64 = -1.0e18
+    for i in 0..hr.len() {
+        let ts = hr[i].ts
+        if open && ts - prev > max_gap_s {
+            if span_end - span_start >= min_sustained_s { spans.push(Span { s: span_start, e: span_end }) }
+            open = false
+            in_dip = false
+        }
+        prev = ts
+        if hr[i].bpm >= floor {
+            if !open {
+                span_start = ts
+                open = true
+            }
+            span_end = ts
+            in_dip = false
+        } else if open {
+            if !in_dip {
+                dip_start = ts
+                in_dip = true
+            }
+            if ts - dip_start > max_dip_s {
+                if span_end - span_start >= min_sustained_s { spans.push(Span { s: span_start, e: span_end }) }
+                open = false
+                in_dip = false
+            }
+        }
+    }
+    if open && span_end - span_start >= min_sustained_s { spans.push(Span { s: span_start, e: span_end }) }
+
+    // Merge spans less than mergeGapS apart (they are in start order).
+    let merged: Vec<Span> = []
+    for i in 0..spans.len() {
+        let w = spans[i]
+        if merged.len() > 0 {
+            let last = merged[merged.len() - 1]
+            if w.s - last.e < merge_gap_s {
+                merged[merged.len() - 1] = Span { s: last.s, e: if w.e > last.e { w.e } else { last.e } }
+                continue
+            }
+        }
+        merged.push(w)
+    }
+
+    let out: Vec<Detected> = []
+    for i in 0..merged.len() {
+        let w = merged[i]
+        let mut_overlap = false
+        for j in 0..excluded.len() {
+            if w.s <= excluded[j].e && excluded[j].s <= w.e {
+                mut_overlap = true
+                break
+            }
+        }
+        if mut_overlap { continue }
+        let bpm: Vec<f64> = []
+        for j in 0..hr.len() {
+            if hr[j].ts >= w.s && hr[j].ts <= w.e { bpm.push(hr[j].bpm) }
+        }
+        if bpm.len() == 0 { continue }
+        let sum: f64 = 0.0
+        let top: f64 = -1.0e18
+        for j in 0..bpm.len() {
+            sum += bpm[j]
+            if bpm[j] > top { top = bpm[j] }
+        }
+        let avg = sum / bpm.len().to_f64()
+        let label = label_by_steps(steps, w.s, w.e)
+        if label.kind == 2 && avg < cardio_floor { continue }
+        out.push(Detected {
+            start: w.s,
+            end: w.e,
+            avg_hr: avg.round(),
+            max_hr: top,
+            minutes: ((w.e - w.s) / 60.0).floor(),
+            kind: label.kind,
+            has_steps: label.has_steps,
+            steps: label.steps,
+        })
+    }
+    return out
+}
+
+@derive(std.Json)
+pub struct ExpectedDetected {
+    pub start: f64,
+    pub end: f64,
+    pub avg_hr: f64,
+    pub max_hr: f64,
+    pub minutes: f64,
+    pub kind: u8,
+    pub steps: Option<f64>,
+}
+
+@derive(std.Json)
+pub struct WorkoutDay {
+    pub day: str,
+    pub day_start: f64,
+    pub day_end: f64,
+    pub resting_hr: Option<f64>,
+    pub max_hr: Option<f64>,
+    pub hr: Vec<Sample>,
+    pub steps: Vec<StepMin>,
+    pub excluded: Vec<Span>,
+    pub expected: Vec<ExpectedDetected>,
+}
+
+@derive(std.Json)
+pub struct WorkoutFixture { pub days: Vec<WorkoutDay> }

@@ -1,0 +1,36 @@
+namespace pulse_score
+
+test "workout detection matches the app's detected activities" provide { std.sys.Host } {
+    let text: str = std.sys.Fs.read_text("/workspace/blood-pulse/fixtures/workouts.json")?
+    let fx: WorkoutFixture = std.json.decode<WorkoutFixture>(text)?
+    let bad: u64 = 0
+    let found: u64 = 0
+    for i in 0..fx.days.len() {
+        let d = fx.days[i]
+        let hr: Vec<HrPoint> = []
+        for j in 0..d.hr.len() { hr.push(HrPoint { ts: d.day_start + d.hr[j].t, bpm: d.hr[j].v }) }
+        let steps: Vec<StepMin> = []
+        for j in 0..d.steps.len() { steps.push(StepMin { t: d.day_start + d.steps[j].t, v: d.steps[j].v }) }
+        let ex: Vec<Span> = []
+        for j in 0..d.excluded.len() { ex.push(Span { s: d.day_start + d.excluded[j].s, e: d.day_start + d.excluded[j].e }) }
+        let rest = if d.resting_hr.is_some() { d.resting_hr.unwrap_or(60.0) } else { default_resting_hr }
+        let got = detect_workouts(hr, rest, d.max_hr, steps, ex)
+        if got.len() != d.expected.len() { bad += 1 } else {
+            for k in 0..got.len() {
+                let g = got[k]
+                let e = d.expected[k]
+                if g.start != d.day_start + e.start { bad += 1 }
+                if g.end != d.day_start + e.end { bad += 1 }
+                if g.avg_hr != e.avg_hr { bad += 1 }
+                if g.max_hr != e.max_hr { bad += 1 }
+                if g.minutes != e.minutes { bad += 1 }
+                if g.kind != e.kind { bad += 1 }
+                if g.has_steps != e.steps.is_some() { bad += 1 }
+                if g.has_steps && g.steps != e.steps.unwrap_or(0.0) { bad += 1 }
+            }
+        }
+        found += got.len()
+    }
+    assert found == 48
+    assert bad == 0
+}
