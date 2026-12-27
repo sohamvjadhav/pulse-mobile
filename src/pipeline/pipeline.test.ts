@@ -548,7 +548,10 @@ describe("numbers checked by hand", () => {
       if (!hm || hm.reason !== null) continue;
       const hrv = hm.vitals.find((v) => v.key === "hrv")!;
       expect(hrv.status, d).not.toBe("high");
-      if (hrv.value != null && hrv.range && hrv.value > hrv.range.high) above++, expect(hrv.status, d).toBe("in_range");
+      if (hrv.value != null && hrv.range && hrv.value > hrv.range.high) {
+        above++;
+        expect(hrv.status, d).toBe("in_range");
+      }
     }
     expect(above).toBeGreaterThan(0);
   });
