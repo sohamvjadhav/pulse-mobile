@@ -1,0 +1,3 @@
+Workspace {
+    members: ["ui", "ui/authority", "ui/doc", "ui/handoff", "ui/render_plan", "ui/tokens", "ui/android", "abi", "color", "gpu", "motion", "verify", "app", "android_app"]
+}

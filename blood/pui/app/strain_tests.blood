@@ -1,0 +1,14 @@
+namespace pulse_ui
+
+test "dump strain" {
+    let scene = ui.Scene.open<SleepMsg>(512, 402.0, 874.0)
+    scene.prefer(.Instant)
+    let sh = ui.RecShell.new(ui.tokens.Theme.Dark, 402.0, 874.0)
+    let m = provide { std.sys.Host } { Metrics.load("app/data/metrics.json") catch { _ => Metrics.blank() } }
+    let _ = scene.step_with(SleepState {}, mut sh, m, draw_strain)
+    let bytes = sh.json()
+    provide { std.sys.Host } {
+        let ok = std.text.from_utf8(bytes) catch { _ => "" }
+        std.sys.write_text("/tmp/strain.json", ok) catch { _ => () }
+    }
+}

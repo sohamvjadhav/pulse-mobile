@@ -1,0 +1,687 @@
+namespace pulse_ui
+
+// Icons compiled from the app's own icon set (lucide, via lucide-react-native), one function
+// per icon, drawing the package's path data as canvas strokes at the requested size.
+/// lucide `band` (the app's icon set), drawn from its own path data.
+pub fn icon_band(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.cubic_bezier(ui.canvas.Pt.new(x + 9.3800 * s, y + 2.4300 * s), ui.canvas.Pt.new(x + 9.7400 * s, y + 2.1600 * s), ui.canvas.Pt.new(x + 9.8400 * s, y + 2.1300 * s), ui.canvas.Pt.new(x + 10.3000 * s, y + 2.0600 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 10.3000 * s, y + 2.0600 * s), ui.canvas.Pt.new(x + 10.7700 * s, y + 1.9900 * s), ui.canvas.Pt.new(x + 11.5400 * s, y + 2.0100 * s), ui.canvas.Pt.new(x + 12.1500 * s, y + 2.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.1500 * s, y + 2.0000 * s), ui.canvas.Pt.new(x + 12.7700 * s, y + 1.9900 * s), ui.canvas.Pt.new(x + 13.3900 * s, y + 1.9800 * s), ui.canvas.Pt.new(x + 14.0100 * s, y + 2.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 14.0100 * s, y + 2.0000 * s), ui.canvas.Pt.new(x + 14.6200 * s, y + 2.0200 * s), ui.canvas.Pt.new(x + 15.4000 * s, y + 2.0800 * s), ui.canvas.Pt.new(x + 15.8600 * s, y + 2.1200 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 15.8600 * s, y + 2.1200 * s), ui.canvas.Pt.new(x + 16.3200 * s, y + 2.1600 * s), ui.canvas.Pt.new(x + 16.5100 * s, y + 2.1400 * s), ui.canvas.Pt.new(x + 16.7800 * s, y + 2.2500 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 16.7800 * s, y + 2.2500 * s), ui.canvas.Pt.new(x + 17.0600 * s, y + 2.3500 * s), ui.canvas.Pt.new(x + 17.3400 * s, y + 2.4500 * s), ui.canvas.Pt.new(x + 17.5200 * s, y + 2.7400 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 17.5200 * s, y + 2.7400 * s), ui.canvas.Pt.new(x + 17.7100 * s, y + 3.0300 * s), ui.canvas.Pt.new(x + 17.7700 * s, y + 3.3600 * s), ui.canvas.Pt.new(x + 17.9000 * s, y + 3.9800 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 17.9000 * s, y + 3.9800 * s), ui.canvas.Pt.new(x + 18.0200 * s, y + 4.5900 * s), ui.canvas.Pt.new(x + 18.1600 * s, y + 5.6700 * s), ui.canvas.Pt.new(x + 18.2700 * s, y + 6.4400 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 18.2700 * s, y + 6.4400 * s), ui.canvas.Pt.new(x + 18.3700 * s, y + 7.2200 * s), ui.canvas.Pt.new(x + 18.4600 * s, y + 7.8800 * s), ui.canvas.Pt.new(x + 18.5100 * s, y + 8.6000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 18.5100 * s, y + 8.6000 * s), ui.canvas.Pt.new(x + 18.5600 * s, y + 9.3300 * s), ui.canvas.Pt.new(x + 18.5700 * s, y + 10.0500 * s), ui.canvas.Pt.new(x + 18.5700 * s, y + 10.7700 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 18.5700 * s, y + 10.7700 * s), ui.canvas.Pt.new(x + 18.5700 * s, y + 11.4900 * s), ui.canvas.Pt.new(x + 18.5400 * s, y + 12.3100 * s), ui.canvas.Pt.new(x + 18.5100 * s, y + 12.9300 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 18.5100 * s, y + 12.9300 * s), ui.canvas.Pt.new(x + 18.4800 * s, y + 13.5400 * s), ui.canvas.Pt.new(x + 18.4500 * s, y + 13.9500 * s), ui.canvas.Pt.new(x + 18.3900 * s, y + 14.4700 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 18.3900 * s, y + 14.4700 * s), ui.canvas.Pt.new(x + 18.3300 * s, y + 14.9800 * s), ui.canvas.Pt.new(x + 18.2300 * s, y + 15.5200 * s), ui.canvas.Pt.new(x + 18.1400 * s, y + 16.0100 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 18.1400 * s, y + 16.0100 * s), ui.canvas.Pt.new(x + 18.0500 * s, y + 16.5100 * s), ui.canvas.Pt.new(x + 17.9700 * s, y + 16.9500 * s), ui.canvas.Pt.new(x + 17.8300 * s, y + 17.4300 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 17.8300 * s, y + 17.4300 * s), ui.canvas.Pt.new(x + 17.7000 * s, y + 17.9200 * s), ui.canvas.Pt.new(x + 17.5300 * s, y + 18.4600 * s), ui.canvas.Pt.new(x + 17.3400 * s, y + 18.9100 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 17.3400 * s, y + 18.9100 * s), ui.canvas.Pt.new(x + 17.1400 * s, y + 19.3700 * s), ui.canvas.Pt.new(x + 16.9000 * s, y + 19.7800 * s), ui.canvas.Pt.new(x + 16.6600 * s, y + 20.1500 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 16.6600 * s, y + 20.1500 * s), ui.canvas.Pt.new(x + 16.4200 * s, y + 20.5200 * s), ui.canvas.Pt.new(x + 16.2400 * s, y + 20.8600 * s), ui.canvas.Pt.new(x + 15.9200 * s, y + 21.1400 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 15.9200 * s, y + 21.1400 * s), ui.canvas.Pt.new(x + 15.6000 * s, y + 21.4100 * s), ui.canvas.Pt.new(x + 15.2200 * s, y + 21.6700 * s), ui.canvas.Pt.new(x + 14.7500 * s, y + 21.8100 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 14.7500 * s, y + 21.8100 * s), ui.canvas.Pt.new(x + 14.2700 * s, y + 21.9600 * s), ui.canvas.Pt.new(x + 13.6700 * s, y + 21.9800 * s), ui.canvas.Pt.new(x + 13.0800 * s, y + 22.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 13.0800 * s, y + 22.0000 * s), ui.canvas.Pt.new(x + 12.4900 * s, y + 22.0200 * s), ui.canvas.Pt.new(x + 11.8500 * s, y + 21.9700 * s), ui.canvas.Pt.new(x + 11.2300 * s, y + 21.9400 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 11.2300 * s, y + 21.9400 * s), ui.canvas.Pt.new(x + 10.6100 * s, y + 21.9100 * s), ui.canvas.Pt.new(x + 9.9100 * s, y + 21.9300 * s), ui.canvas.Pt.new(x + 9.3800 * s, y + 21.8100 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 9.3800 * s, y + 21.8100 * s), ui.canvas.Pt.new(x + 8.8400 * s, y + 21.7000 * s), ui.canvas.Pt.new(x + 8.3900 * s, y + 21.5000 * s), ui.canvas.Pt.new(x + 8.0200 * s, y + 21.2600 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 8.0200 * s, y + 21.2600 * s), ui.canvas.Pt.new(x + 7.6500 * s, y + 21.0200 * s), ui.canvas.Pt.new(x + 7.3900 * s, y + 20.7200 * s), ui.canvas.Pt.new(x + 7.1500 * s, y + 20.4000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 7.1500 * s, y + 20.4000 * s), ui.canvas.Pt.new(x + 6.9200 * s, y + 20.0700 * s), ui.canvas.Pt.new(x + 6.7400 * s, y + 19.6500 * s), ui.canvas.Pt.new(x + 6.6000 * s, y + 19.2800 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 6.6000 * s, y + 19.2800 * s), ui.canvas.Pt.new(x + 6.4500 * s, y + 18.9100 * s), ui.canvas.Pt.new(x + 6.3600 * s, y + 18.4900 * s), ui.canvas.Pt.new(x + 6.2900 * s, y + 18.1700 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 6.2900 * s, y + 18.1700 * s), ui.canvas.Pt.new(x + 6.2200 * s, y + 17.8500 * s), ui.canvas.Pt.new(x + 6.2300 * s, y + 17.6000 * s), ui.canvas.Pt.new(x + 6.1700 * s, y + 17.3700 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 6.1700 * s, y + 17.3700 * s), ui.canvas.Pt.new(x + 6.1000 * s, y + 17.1400 * s), ui.canvas.Pt.new(x + 6.0200 * s, y + 16.9700 * s), ui.canvas.Pt.new(x + 5.9200 * s, y + 16.8100 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 5.9200 * s, y + 16.8100 * s), ui.canvas.Pt.new(x + 5.8200 * s, y + 16.6600 * s), ui.canvas.Pt.new(x + 5.6300 * s, y + 16.6800 * s), ui.canvas.Pt.new(x + 5.5500 * s, y + 16.4400 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 5.5500 * s, y + 16.4400 * s), ui.canvas.Pt.new(x + 5.4700 * s, y + 16.2100 * s), ui.canvas.Pt.new(x + 5.4400 * s, y + 15.8800 * s), ui.canvas.Pt.new(x + 5.4300 * s, y + 15.4000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 5.4300 * s, y + 15.4000 * s), ui.canvas.Pt.new(x + 5.4200 * s, y + 14.9100 * s), ui.canvas.Pt.new(x + 5.4500 * s, y + 14.1100 * s), ui.canvas.Pt.new(x + 5.4900 * s, y + 13.5400 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 5.4900 * s, y + 13.5400 * s), ui.canvas.Pt.new(x + 5.5300 * s, y + 12.9800 * s), ui.canvas.Pt.new(x + 5.6000 * s, y + 12.5100 * s), ui.canvas.Pt.new(x + 5.6700 * s, y + 12.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 5.6700 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 5.7400 * s, y + 11.4900 * s), ui.canvas.Pt.new(x + 5.8300 * s, y + 10.9700 * s), ui.canvas.Pt.new(x + 5.9200 * s, y + 10.4600 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 5.9200 * s, y + 10.4600 * s), ui.canvas.Pt.new(x + 6.0100 * s, y + 9.9400 * s), ui.canvas.Pt.new(x + 6.1000 * s, y + 9.4600 * s), ui.canvas.Pt.new(x + 6.2300 * s, y + 8.9100 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 6.2300 * s, y + 8.9100 * s), ui.canvas.Pt.new(x + 6.3500 * s, y + 8.3700 * s), ui.canvas.Pt.new(x + 6.4900 * s, y + 7.7800 * s), ui.canvas.Pt.new(x + 6.6600 * s, y + 7.1900 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 6.6600 * s, y + 7.1900 * s), ui.canvas.Pt.new(x + 6.8400 * s, y + 6.5900 * s), ui.canvas.Pt.new(x + 7.0300 * s, y + 5.9200 * s), ui.canvas.Pt.new(x + 7.2800 * s, y + 5.3300 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 7.2800 * s, y + 5.3300 * s), ui.canvas.Pt.new(x + 7.5200 * s, y + 4.7500 * s), ui.canvas.Pt.new(x + 7.7900 * s, y + 4.1500 * s), ui.canvas.Pt.new(x + 8.1400 * s, y + 3.6700 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 8.1400 * s, y + 3.6700 * s), ui.canvas.Pt.new(x + 8.4900 * s, y + 3.1800 * s), ui.canvas.Pt.new(x + 9.0200 * s, y + 2.7000 * s), ui.canvas.Pt.new(x + 9.3800 * s, y + 2.4300 * s), st)
+    c.line(ui.canvas.Pt.new(x + 9.3800 * s, y + 2.4300 * s), ui.canvas.Pt.new(x + 9.3800 * s, y + 2.4300 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 14.9300 * s, y + 2.2500 * s), ui.canvas.Pt.new(x + 14.8400 * s, y + 2.4100 * s), ui.canvas.Pt.new(x + 14.5800 * s, y + 2.8600 * s), ui.canvas.Pt.new(x + 14.3800 * s, y + 3.2300 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 14.3800 * s, y + 3.2300 * s), ui.canvas.Pt.new(x + 14.1700 * s, y + 3.6000 * s), ui.canvas.Pt.new(x + 13.9000 * s, y + 3.9900 * s), ui.canvas.Pt.new(x + 13.7000 * s, y + 4.4700 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 13.7000 * s, y + 4.4700 * s), ui.canvas.Pt.new(x + 13.4900 * s, y + 4.9500 * s), ui.canvas.Pt.new(x + 13.3100 * s, y + 5.5500 * s), ui.canvas.Pt.new(x + 13.1400 * s, y + 6.1400 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 13.1400 * s, y + 6.1400 * s), ui.canvas.Pt.new(x + 12.9800 * s, y + 6.7200 * s), ui.canvas.Pt.new(x + 12.8300 * s, y + 7.3700 * s), ui.canvas.Pt.new(x + 12.7100 * s, y + 7.9900 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.7100 * s, y + 7.9900 * s), ui.canvas.Pt.new(x + 12.5900 * s, y + 8.6000 * s), ui.canvas.Pt.new(x + 12.4900 * s, y + 9.2200 * s), ui.canvas.Pt.new(x + 12.4000 * s, y + 9.8400 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.4000 * s, y + 9.8400 * s), ui.canvas.Pt.new(x + 12.3100 * s, y + 10.4600 * s), ui.canvas.Pt.new(x + 12.2300 * s, y + 11.0700 * s), ui.canvas.Pt.new(x + 12.1500 * s, y + 11.6900 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.1500 * s, y + 11.6900 * s), ui.canvas.Pt.new(x + 12.0800 * s, y + 12.3100 * s), ui.canvas.Pt.new(x + 12.0100 * s, y + 12.9300 * s), ui.canvas.Pt.new(x + 11.9700 * s, y + 13.5400 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 11.9700 * s, y + 13.5400 * s), ui.canvas.Pt.new(x + 11.9300 * s, y + 14.1600 * s), ui.canvas.Pt.new(x + 11.9300 * s, y + 14.8800 * s), ui.canvas.Pt.new(x + 11.9100 * s, y + 15.4000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 11.9100 * s, y + 15.4000 * s), ui.canvas.Pt.new(x + 11.8900 * s, y + 15.9100 * s), ui.canvas.Pt.new(x + 11.8800 * s, y + 16.2700 * s), ui.canvas.Pt.new(x + 11.8500 * s, y + 16.6300 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 11.8500 * s, y + 16.6300 * s), ui.canvas.Pt.new(x + 11.8100 * s, y + 16.9900 * s), ui.canvas.Pt.new(x + 11.7400 * s, y + 17.4000 * s), ui.canvas.Pt.new(x + 11.7200 * s, y + 17.5600 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 11.9100 * s, y + 19.1000 * s), ui.canvas.Pt.new(x + 11.9700 * s, y + 19.2700 * s), ui.canvas.Pt.new(x + 12.1400 * s, y + 19.8100 * s), ui.canvas.Pt.new(x + 12.2800 * s, y + 20.1500 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.2800 * s, y + 20.1500 * s), ui.canvas.Pt.new(x + 12.4100 * s, y + 20.4900 * s), ui.canvas.Pt.new(x + 12.6000 * s, y + 20.8400 * s), ui.canvas.Pt.new(x + 12.7100 * s, y + 21.1400 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.7100 * s, y + 21.1400 * s), ui.canvas.Pt.new(x + 12.8200 * s, y + 21.4300 * s), ui.canvas.Pt.new(x + 12.9200 * s, y + 21.8000 * s), ui.canvas.Pt.new(x + 12.9600 * s, y + 21.9400 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 16.9100 * s, y + 3.2300 * s), ui.canvas.Pt.new(x + 17.0100 * s, y + 3.6200 * s), ui.canvas.Pt.new(x + 17.3800 * s, y + 4.6700 * s), ui.canvas.Pt.new(x + 17.5200 * s, y + 5.5200 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 17.5200 * s, y + 5.5200 * s), ui.canvas.Pt.new(x + 17.6700 * s, y + 6.3600 * s), ui.canvas.Pt.new(x + 17.7300 * s, y + 7.3200 * s), ui.canvas.Pt.new(x + 17.7700 * s, y + 8.3000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 17.7700 * s, y + 8.3000 * s), ui.canvas.Pt.new(x + 17.8100 * s, y + 9.2700 * s), ui.canvas.Pt.new(x + 17.7900 * s, y + 10.4100 * s), ui.canvas.Pt.new(x + 17.7700 * s, y + 11.3800 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 17.7700 * s, y + 11.3800 * s), ui.canvas.Pt.new(x + 17.7500 * s, y + 12.3600 * s), ui.canvas.Pt.new(x + 17.7200 * s, y + 13.2900 * s), ui.canvas.Pt.new(x + 17.6500 * s, y + 14.1600 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 17.6500 * s, y + 14.1600 * s), ui.canvas.Pt.new(x + 17.5800 * s, y + 15.0300 * s), ui.canvas.Pt.new(x + 17.4700 * s, y + 15.8800 * s), ui.canvas.Pt.new(x + 17.3400 * s, y + 16.6300 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 17.3400 * s, y + 16.6300 * s), ui.canvas.Pt.new(x + 17.2100 * s, y + 17.3800 * s), ui.canvas.Pt.new(x + 17.0500 * s, y + 18.0500 * s), ui.canvas.Pt.new(x + 16.8500 * s, y + 18.6700 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 16.8500 * s, y + 18.6700 * s), ui.canvas.Pt.new(x + 16.6400 * s, y + 19.2800 * s), ui.canvas.Pt.new(x + 16.3700 * s, y + 19.8700 * s), ui.canvas.Pt.new(x + 16.1000 * s, y + 20.3300 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 16.1000 * s, y + 20.3300 * s), ui.canvas.Pt.new(x + 15.8400 * s, y + 20.8000 * s), ui.canvas.Pt.new(x + 15.3800 * s, y + 21.2600 * s), ui.canvas.Pt.new(x + 15.2400 * s, y + 21.4400 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 7.4000 * s, y + 14.2800 * s), ui.canvas.Pt.new(x + 7.9000 * s, y + 14.2800 * s), ui.canvas.Pt.new(x + 9.8700 * s, y + 14.2800 * s), ui.canvas.Pt.new(x + 10.3600 * s, y + 14.2800 * s), st)
+}
+/// lucide `check` (the app's icon set), drawn from its own path data.
+pub fn icon_check(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.line(ui.canvas.Pt.new(x + 20.0000 * s, y + 6.0000 * s), ui.canvas.Pt.new(x + 9.0000 * s, y + 17.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 9.0000 * s, y + 17.0000 * s), ui.canvas.Pt.new(x + 4.0000 * s, y + 12.0000 * s), st)
+}
+/// lucide `chevron-left` (the app's icon set), drawn from its own path data.
+pub fn icon_chevron_left(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.line(ui.canvas.Pt.new(x + 15.0000 * s, y + 18.0000 * s), ui.canvas.Pt.new(x + 9.0000 * s, y + 12.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 9.0000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 15.0000 * s, y + 6.0000 * s), st)
+}
+/// lucide `chevron-right` (the app's icon set), drawn from its own path data.
+pub fn icon_chevron_right(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.line(ui.canvas.Pt.new(x + 9.0000 * s, y + 18.0000 * s), ui.canvas.Pt.new(x + 15.0000 * s, y + 12.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 15.0000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 9.0000 * s, y + 6.0000 * s), st)
+}
+/// lucide `circle-user-round` (the app's icon set), drawn from its own path data.
+pub fn icon_circle_user_round(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.cubic_bezier(ui.canvas.Pt.new(x + 18.0000 * s, y + 20.0000 * s), ui.canvas.Pt.new(x + 18.0000 * s, y + 16.6863 * s), ui.canvas.Pt.new(x + 15.3137 * s, y + 14.0000 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 14.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.0000 * s, y + 14.0000 * s), ui.canvas.Pt.new(x + 8.6863 * s, y + 14.0000 * s), ui.canvas.Pt.new(x + 6.0000 * s, y + 16.6863 * s), ui.canvas.Pt.new(x + 6.0000 * s, y + 20.0000 * s), st)
+    c.arc(ui.canvas.Pt.new(x + 12.0000 * s, y + 10.0000 * s), 4.0000 * s, 0.0, 6.2831855, st)
+    c.arc(ui.canvas.Pt.new(x + 12.0000 * s, y + 12.0000 * s), 10.0000 * s, 0.0, 6.2831855, st)
+}
+/// lucide `circle-user` (the app's icon set), drawn from its own path data.
+pub fn icon_circle_user(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.line(ui.canvas.Pt.new(x + 7.0000 * s, y + 20.6620 * s), ui.canvas.Pt.new(x + 7.0000 * s, y + 19.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 7.0000 * s, y + 19.0000 * s), ui.canvas.Pt.new(x + 7.0000 * s, y + 17.8954 * s), ui.canvas.Pt.new(x + 7.8954 * s, y + 17.0000 * s), ui.canvas.Pt.new(x + 9.0000 * s, y + 17.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 9.0000 * s, y + 17.0000 * s), ui.canvas.Pt.new(x + 15.0000 * s, y + 17.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 15.0000 * s, y + 17.0000 * s), ui.canvas.Pt.new(x + 16.1046 * s, y + 17.0000 * s), ui.canvas.Pt.new(x + 17.0000 * s, y + 17.8954 * s), ui.canvas.Pt.new(x + 17.0000 * s, y + 19.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 17.0000 * s, y + 19.0000 * s), ui.canvas.Pt.new(x + 17.0000 * s, y + 20.6620 * s), st)
+    c.arc(ui.canvas.Pt.new(x + 12.0000 * s, y + 12.0000 * s), 10.0000 * s, 0.0, 6.2831855, st)
+    c.arc(ui.canvas.Pt.new(x + 12.0000 * s, y + 10.0000 * s), 3.0000 * s, 0.0, 6.2831855, st)
+}
+/// lucide `flame` (the app's icon set), drawn from its own path data.
+pub fn icon_flame(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.cubic_bezier(ui.canvas.Pt.new(x + 8.5000 * s, y + 14.5000 * s), ui.canvas.Pt.new(x + 9.8807 * s, y + 14.5000 * s), ui.canvas.Pt.new(x + 11.0000 * s, y + 13.3807 * s), ui.canvas.Pt.new(x + 11.0000 * s, y + 12.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 11.0000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 11.0000 * s, y + 10.6200 * s), ui.canvas.Pt.new(x + 10.5000 * s, y + 10.0000 * s), ui.canvas.Pt.new(x + 10.0000 * s, y + 9.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 10.0000 * s, y + 9.0000 * s), ui.canvas.Pt.new(x + 8.9280 * s, y + 6.8570 * s), ui.canvas.Pt.new(x + 9.7760 * s, y + 4.9460 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 3.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.0000 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 12.5000 * s, y + 5.5000 * s), ui.canvas.Pt.new(x + 14.0000 * s, y + 7.9000 * s), ui.canvas.Pt.new(x + 16.0000 * s, y + 9.5000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 16.0000 * s, y + 9.5000 * s), ui.canvas.Pt.new(x + 18.0000 * s, y + 11.1000 * s), ui.canvas.Pt.new(x + 19.0000 * s, y + 13.0000 * s), ui.canvas.Pt.new(x + 19.0000 * s, y + 15.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 19.0000 * s, y + 15.0000 * s), ui.canvas.Pt.new(x + 19.0000 * s, y + 18.8660 * s), ui.canvas.Pt.new(x + 15.8660 * s, y + 22.0000 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 22.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.0000 * s, y + 22.0000 * s), ui.canvas.Pt.new(x + 8.1340 * s, y + 22.0000 * s), ui.canvas.Pt.new(x + 5.0000 * s, y + 18.8660 * s), ui.canvas.Pt.new(x + 5.0000 * s, y + 15.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 5.0000 * s, y + 15.0000 * s), ui.canvas.Pt.new(x + 5.0000 * s, y + 13.8470 * s), ui.canvas.Pt.new(x + 5.4330 * s, y + 12.7060 * s), ui.canvas.Pt.new(x + 6.0000 * s, y + 12.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 6.0000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 6.0000 * s, y + 13.3807 * s), ui.canvas.Pt.new(x + 7.1193 * s, y + 14.5000 * s), ui.canvas.Pt.new(x + 8.5000 * s, y + 14.5000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 8.5000 * s, y + 14.5000 * s), ui.canvas.Pt.new(x + 8.5000 * s, y + 14.5000 * s), st)
+}
+/// lucide `heart-pulse` (the app's icon set), drawn from its own path data.
+pub fn icon_heart_pulse(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.cubic_bezier(ui.canvas.Pt.new(x + 19.0000 * s, y + 14.0000 * s), ui.canvas.Pt.new(x + 20.4900 * s, y + 12.5400 * s), ui.canvas.Pt.new(x + 22.0000 * s, y + 10.7900 * s), ui.canvas.Pt.new(x + 22.0000 * s, y + 8.5000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 22.0000 * s, y + 8.5000 * s), ui.canvas.Pt.new(x + 22.0000 * s, y + 5.4624 * s), ui.canvas.Pt.new(x + 19.5376 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 16.5000 * s, y + 3.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 16.5000 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 14.7400 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 13.5000 * s, y + 3.5000 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 5.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.0000 * s, y + 5.0000 * s), ui.canvas.Pt.new(x + 10.5000 * s, y + 3.5000 * s), ui.canvas.Pt.new(x + 9.2600 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 7.5000 * s, y + 3.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 7.5000 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 4.4624 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 2.0000 * s, y + 5.4624 * s), ui.canvas.Pt.new(x + 2.0000 * s, y + 8.5000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 2.0000 * s, y + 8.5000 * s), ui.canvas.Pt.new(x + 2.0000 * s, y + 10.8000 * s), ui.canvas.Pt.new(x + 3.5000 * s, y + 12.5500 * s), ui.canvas.Pt.new(x + 5.0000 * s, y + 14.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 5.0000 * s, y + 14.0000 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 21.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 12.0000 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 19.0000 * s, y + 14.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 3.2200 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 9.5000 * s, y + 12.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 9.5000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 10.0000 * s, y + 11.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 10.0000 * s, y + 11.0000 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 15.5000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 12.0000 * s, y + 15.5000 * s), ui.canvas.Pt.new(x + 14.0000 * s, y + 8.5000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 14.0000 * s, y + 8.5000 * s), ui.canvas.Pt.new(x + 15.5000 * s, y + 12.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 15.5000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 20.7700 * s, y + 12.0000 * s), st)
+}
+/// lucide `heart` (the app's icon set), drawn from its own path data.
+pub fn icon_heart(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.cubic_bezier(ui.canvas.Pt.new(x + 19.0000 * s, y + 14.0000 * s), ui.canvas.Pt.new(x + 20.4900 * s, y + 12.5400 * s), ui.canvas.Pt.new(x + 22.0000 * s, y + 10.7900 * s), ui.canvas.Pt.new(x + 22.0000 * s, y + 8.5000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 22.0000 * s, y + 8.5000 * s), ui.canvas.Pt.new(x + 22.0000 * s, y + 5.4624 * s), ui.canvas.Pt.new(x + 19.5376 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 16.5000 * s, y + 3.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 16.5000 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 14.7400 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 13.5000 * s, y + 3.5000 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 5.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.0000 * s, y + 5.0000 * s), ui.canvas.Pt.new(x + 10.5000 * s, y + 3.5000 * s), ui.canvas.Pt.new(x + 9.2600 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 7.5000 * s, y + 3.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 7.5000 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 4.4624 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 2.0000 * s, y + 5.4624 * s), ui.canvas.Pt.new(x + 2.0000 * s, y + 8.5000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 2.0000 * s, y + 8.5000 * s), ui.canvas.Pt.new(x + 2.0000 * s, y + 10.8000 * s), ui.canvas.Pt.new(x + 3.5000 * s, y + 12.5500 * s), ui.canvas.Pt.new(x + 5.0000 * s, y + 14.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 5.0000 * s, y + 14.0000 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 21.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 12.0000 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 19.0000 * s, y + 14.0000 * s), st)
+}
+/// lucide `house` (the app's icon set), drawn from its own path data.
+pub fn icon_house(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.line(ui.canvas.Pt.new(x + 15.0000 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 15.0000 * s, y + 13.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 15.0000 * s, y + 13.0000 * s), ui.canvas.Pt.new(x + 15.0000 * s, y + 12.4477 * s), ui.canvas.Pt.new(x + 14.5523 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 14.0000 * s, y + 12.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 14.0000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 10.0000 * s, y + 12.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 10.0000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 9.4477 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 9.0000 * s, y + 12.4477 * s), ui.canvas.Pt.new(x + 9.0000 * s, y + 13.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 9.0000 * s, y + 13.0000 * s), ui.canvas.Pt.new(x + 9.0000 * s, y + 21.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 3.0000 * s, y + 10.0000 * s), ui.canvas.Pt.new(x + 2.9999 * s, y + 9.4111 * s), ui.canvas.Pt.new(x + 3.2592 * s, y + 8.8521 * s), ui.canvas.Pt.new(x + 3.7090 * s, y + 8.4720 * s), st)
+    c.line(ui.canvas.Pt.new(x + 3.7090 * s, y + 8.4720 * s), ui.canvas.Pt.new(x + 10.7090 * s, y + 2.4730 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 10.7090 * s, y + 2.4730 * s), ui.canvas.Pt.new(x + 11.4544 * s, y + 1.8430 * s), ui.canvas.Pt.new(x + 12.5456 * s, y + 1.8430 * s), ui.canvas.Pt.new(x + 13.2910 * s, y + 2.4730 * s), st)
+    c.line(ui.canvas.Pt.new(x + 13.2910 * s, y + 2.4730 * s), ui.canvas.Pt.new(x + 20.2910 * s, y + 8.4720 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 20.2910 * s, y + 8.4720 * s), ui.canvas.Pt.new(x + 20.7408 * s, y + 8.8521 * s), ui.canvas.Pt.new(x + 21.0001 * s, y + 9.4111 * s), ui.canvas.Pt.new(x + 21.0000 * s, y + 10.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 21.0000 * s, y + 10.0000 * s), ui.canvas.Pt.new(x + 21.0000 * s, y + 19.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 21.0000 * s, y + 19.0000 * s), ui.canvas.Pt.new(x + 21.0000 * s, y + 20.1046 * s), ui.canvas.Pt.new(x + 20.1046 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 19.0000 * s, y + 21.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 19.0000 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 5.0000 * s, y + 21.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 5.0000 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 3.8954 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 3.0000 * s, y + 20.1046 * s), ui.canvas.Pt.new(x + 3.0000 * s, y + 19.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 3.0000 * s, y + 19.0000 * s), ui.canvas.Pt.new(x + 3.0000 * s, y + 10.0000 * s), st)
+}
+/// lucide `info` (the app's icon set), drawn from its own path data.
+pub fn icon_info(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.line(ui.canvas.Pt.new(x + 12.0000 * s, y + 16.0000 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 12.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 12.0000 * s, y + 8.0000 * s), ui.canvas.Pt.new(x + 12.0100 * s, y + 8.0000 * s), st)
+    c.arc(ui.canvas.Pt.new(x + 12.0000 * s, y + 12.0000 * s), 10.0000 * s, 0.0, 6.2831855, st)
+}
+/// lucide `menu` (the app's icon set), drawn from its own path data.
+pub fn icon_menu(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+}
+/// lucide `moon` (the app's icon set), drawn from its own path data.
+pub fn icon_moon(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.0000 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 9.5147 * s, y + 5.4853 * s), ui.canvas.Pt.new(x + 9.5147 * s, y + 9.5147 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 12.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.0000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 14.4853 * s, y + 14.4853 * s), ui.canvas.Pt.new(x + 18.5147 * s, y + 14.4853 * s), ui.canvas.Pt.new(x + 21.0000 * s, y + 12.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 21.0000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 21.0000 * s, y + 16.9706 * s), ui.canvas.Pt.new(x + 16.9706 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 21.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.0000 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 7.0294 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 3.0000 * s, y + 16.9706 * s), ui.canvas.Pt.new(x + 3.0000 * s, y + 12.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 3.0000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 3.0000 * s, y + 7.0294 * s), ui.canvas.Pt.new(x + 7.0294 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 3.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 12.0000 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 3.0000 * s), st)
+}
+/// lucide `notebook-pen` (the app's icon set), drawn from its own path data.
+pub fn icon_notebook_pen(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.line(ui.canvas.Pt.new(x + 13.4000 * s, y + 2.0000 * s), ui.canvas.Pt.new(x + 6.0000 * s, y + 2.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 6.0000 * s, y + 2.0000 * s), ui.canvas.Pt.new(x + 4.8954 * s, y + 2.0000 * s), ui.canvas.Pt.new(x + 4.0000 * s, y + 2.8954 * s), ui.canvas.Pt.new(x + 4.0000 * s, y + 4.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 4.0000 * s, y + 4.0000 * s), ui.canvas.Pt.new(x + 4.0000 * s, y + 20.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 4.0000 * s, y + 20.0000 * s), ui.canvas.Pt.new(x + 4.0000 * s, y + 21.1046 * s), ui.canvas.Pt.new(x + 4.8954 * s, y + 22.0000 * s), ui.canvas.Pt.new(x + 6.0000 * s, y + 22.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 6.0000 * s, y + 22.0000 * s), ui.canvas.Pt.new(x + 18.0000 * s, y + 22.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 18.0000 * s, y + 22.0000 * s), ui.canvas.Pt.new(x + 19.1046 * s, y + 22.0000 * s), ui.canvas.Pt.new(x + 20.0000 * s, y + 21.1046 * s), ui.canvas.Pt.new(x + 20.0000 * s, y + 20.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 20.0000 * s, y + 20.0000 * s), ui.canvas.Pt.new(x + 20.0000 * s, y + 12.6000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 2.0000 * s, y + 6.0000 * s), ui.canvas.Pt.new(x + 6.0000 * s, y + 6.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 2.0000 * s, y + 10.0000 * s), ui.canvas.Pt.new(x + 6.0000 * s, y + 10.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 2.0000 * s, y + 14.0000 * s), ui.canvas.Pt.new(x + 6.0000 * s, y + 14.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 2.0000 * s, y + 18.0000 * s), ui.canvas.Pt.new(x + 6.0000 * s, y + 18.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 21.3780 * s, y + 5.6260 * s), ui.canvas.Pt.new(x + 22.2075 * s, y + 4.7965 * s), ui.canvas.Pt.new(x + 22.2075 * s, y + 3.4515 * s), ui.canvas.Pt.new(x + 21.3780 * s, y + 2.6220 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 21.3780 * s, y + 2.6220 * s), ui.canvas.Pt.new(x + 20.5485 * s, y + 1.7925 * s), ui.canvas.Pt.new(x + 19.2035 * s, y + 1.7925 * s), ui.canvas.Pt.new(x + 18.3740 * s, y + 2.6220 * s), st)
+    c.line(ui.canvas.Pt.new(x + 18.3740 * s, y + 2.6220 * s), ui.canvas.Pt.new(x + 13.3640 * s, y + 7.6340 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 13.3640 * s, y + 7.6340 * s), ui.canvas.Pt.new(x + 13.1262 * s, y + 7.8716 * s), ui.canvas.Pt.new(x + 12.9522 * s, y + 8.1653 * s), ui.canvas.Pt.new(x + 12.8580 * s, y + 8.4880 * s), st)
+    c.line(ui.canvas.Pt.new(x + 12.8580 * s, y + 8.4880 * s), ui.canvas.Pt.new(x + 12.0210 * s, y + 11.3580 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.0210 * s, y + 11.3580 * s), ui.canvas.Pt.new(x + 11.9699 * s, y + 11.5333 * s), ui.canvas.Pt.new(x + 12.0184 * s, y + 11.7225 * s), ui.canvas.Pt.new(x + 12.1474 * s, y + 11.8516 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.1474 * s, y + 11.8516 * s), ui.canvas.Pt.new(x + 12.2765 * s, y + 11.9806 * s), ui.canvas.Pt.new(x + 12.4657 * s, y + 12.0291 * s), ui.canvas.Pt.new(x + 12.6410 * s, y + 11.9780 * s), st)
+    c.line(ui.canvas.Pt.new(x + 12.6410 * s, y + 11.9780 * s), ui.canvas.Pt.new(x + 15.5110 * s, y + 11.1410 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 15.5110 * s, y + 11.1410 * s), ui.canvas.Pt.new(x + 15.8337 * s, y + 11.0468 * s), ui.canvas.Pt.new(x + 16.1274 * s, y + 10.8728 * s), ui.canvas.Pt.new(x + 16.3650 * s, y + 10.6350 * s), st)
+    c.line(ui.canvas.Pt.new(x + 16.3650 * s, y + 10.6350 * s), ui.canvas.Pt.new(x + 21.3780 * s, y + 5.6260 * s), st)
+}
+/// lucide `plus` (the app's icon set), drawn from its own path data.
+pub fn icon_plus(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.line(ui.canvas.Pt.new(x + 5.0000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 19.0000 * s, y + 12.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 12.0000 * s, y + 5.0000 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 19.0000 * s), st)
+}
+/// lucide `refresh-cw` (the app's icon set), drawn from its own path data.
+pub fn icon_refresh_cw(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.cubic_bezier(ui.canvas.Pt.new(x + 3.0000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 3.0000 * s, y + 7.0294 * s), ui.canvas.Pt.new(x + 7.0294 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 3.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.0000 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 14.5160 * s, y + 3.0095 * s), ui.canvas.Pt.new(x + 16.9310 * s, y + 3.9912 * s), ui.canvas.Pt.new(x + 18.7400 * s, y + 5.7400 * s), st)
+    c.line(ui.canvas.Pt.new(x + 18.7400 * s, y + 5.7400 * s), ui.canvas.Pt.new(x + 21.0000 * s, y + 8.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 21.0000 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 21.0000 * s, y + 8.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 21.0000 * s, y + 8.0000 * s), ui.canvas.Pt.new(x + 16.0000 * s, y + 8.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 21.0000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 21.0000 * s, y + 16.9706 * s), ui.canvas.Pt.new(x + 16.9706 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 21.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.0000 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 9.4840 * s, y + 20.9905 * s), ui.canvas.Pt.new(x + 7.0690 * s, y + 20.0088 * s), ui.canvas.Pt.new(x + 5.2600 * s, y + 18.2600 * s), st)
+    c.line(ui.canvas.Pt.new(x + 5.2600 * s, y + 18.2600 * s), ui.canvas.Pt.new(x + 3.0000 * s, y + 16.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 8.0000 * s, y + 16.0000 * s), ui.canvas.Pt.new(x + 3.0000 * s, y + 16.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 3.0000 * s, y + 16.0000 * s), ui.canvas.Pt.new(x + 3.0000 * s, y + 21.0000 * s), st)
+}
+/// lucide `triangle-alert` (the app's icon set), drawn from its own path data.
+pub fn icon_triangle_alert(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.line(ui.canvas.Pt.new(x + 21.7300 * s, y + 18.0000 * s), ui.canvas.Pt.new(x + 13.7300 * s, y + 4.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 13.7300 * s, y + 4.0000 * s), ui.canvas.Pt.new(x + 13.3749 * s, y + 3.3734 * s), ui.canvas.Pt.new(x + 12.7103 * s, y + 2.9861 * s), ui.canvas.Pt.new(x + 11.9900 * s, y + 2.9861 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 11.9900 * s, y + 2.9861 * s), ui.canvas.Pt.new(x + 11.2697 * s, y + 2.9861 * s), ui.canvas.Pt.new(x + 10.6051 * s, y + 3.3734 * s), ui.canvas.Pt.new(x + 10.2500 * s, y + 4.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 10.2500 * s, y + 4.0000 * s), ui.canvas.Pt.new(x + 2.2500 * s, y + 18.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 2.2500 * s, y + 18.0000 * s), ui.canvas.Pt.new(x + 1.8911 * s, y + 18.6216 * s), ui.canvas.Pt.new(x + 1.8928 * s, y + 19.3878 * s), ui.canvas.Pt.new(x + 2.2544 * s, y + 20.0078 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 2.2544 * s, y + 20.0078 * s), ui.canvas.Pt.new(x + 2.6161 * s, y + 20.6278 * s), ui.canvas.Pt.new(x + 3.2823 * s, y + 21.0065 * s), ui.canvas.Pt.new(x + 4.0000 * s, y + 21.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 4.0000 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 20.0000 * s, y + 21.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 20.0000 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 20.7142 * s, y + 20.9993 * s), ui.canvas.Pt.new(x + 21.3737 * s, y + 20.6178 * s), ui.canvas.Pt.new(x + 21.7305 * s, y + 19.9991 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 21.7305 * s, y + 19.9991 * s), ui.canvas.Pt.new(x + 22.0873 * s, y + 19.3804 * s), ui.canvas.Pt.new(x + 22.0871 * s, y + 18.6185 * s), ui.canvas.Pt.new(x + 21.7300 * s, y + 18.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 12.0000 * s, y + 9.0000 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 13.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 12.0000 * s, y + 17.0000 * s), ui.canvas.Pt.new(x + 12.0100 * s, y + 17.0000 * s), st)
+}
+/// lucide `user-round` (the app's icon set), drawn from its own path data.
+pub fn icon_user_round(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.cubic_bezier(ui.canvas.Pt.new(x + 20.0000 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 20.0000 * s, y + 16.5817 * s), ui.canvas.Pt.new(x + 16.4183 * s, y + 13.0000 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 13.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.0000 * s, y + 13.0000 * s), ui.canvas.Pt.new(x + 7.5817 * s, y + 13.0000 * s), ui.canvas.Pt.new(x + 4.0000 * s, y + 16.5817 * s), ui.canvas.Pt.new(x + 4.0000 * s, y + 21.0000 * s), st)
+    c.arc(ui.canvas.Pt.new(x + 12.0000 * s, y + 8.0000 * s), 5.0000 * s, 0.0, 6.2831855, st)
+}
+/// lucide `heart-pulse` (the app's icon set), drawn from its own path data.
+pub fn icon_heart_pulse_thin(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 1.15 * s }
+    c.cubic_bezier(ui.canvas.Pt.new(x + 19.0000 * s, y + 14.0000 * s), ui.canvas.Pt.new(x + 20.4900 * s, y + 12.5400 * s), ui.canvas.Pt.new(x + 22.0000 * s, y + 10.7900 * s), ui.canvas.Pt.new(x + 22.0000 * s, y + 8.5000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 22.0000 * s, y + 8.5000 * s), ui.canvas.Pt.new(x + 22.0000 * s, y + 5.4624 * s), ui.canvas.Pt.new(x + 19.5376 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 16.5000 * s, y + 3.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 16.5000 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 14.7400 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 13.5000 * s, y + 3.5000 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 5.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.0000 * s, y + 5.0000 * s), ui.canvas.Pt.new(x + 10.5000 * s, y + 3.5000 * s), ui.canvas.Pt.new(x + 9.2600 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 7.5000 * s, y + 3.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 7.5000 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 4.4624 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 2.0000 * s, y + 5.4624 * s), ui.canvas.Pt.new(x + 2.0000 * s, y + 8.5000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 2.0000 * s, y + 8.5000 * s), ui.canvas.Pt.new(x + 2.0000 * s, y + 10.8000 * s), ui.canvas.Pt.new(x + 3.5000 * s, y + 12.5500 * s), ui.canvas.Pt.new(x + 5.0000 * s, y + 14.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 5.0000 * s, y + 14.0000 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 21.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 12.0000 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 19.0000 * s, y + 14.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 3.2200 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 9.5000 * s, y + 12.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 9.5000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 10.0000 * s, y + 11.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 10.0000 * s, y + 11.0000 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 15.5000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 12.0000 * s, y + 15.5000 * s), ui.canvas.Pt.new(x + 14.0000 * s, y + 8.5000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 14.0000 * s, y + 8.5000 * s), ui.canvas.Pt.new(x + 15.5000 * s, y + 12.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 15.5000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 20.7700 * s, y + 12.0000 * s), st)
+}
+/// lucide `house` (the app's icon set), drawn from its own path data.
+pub fn icon_house_thin(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 1.15 * s }
+    c.line(ui.canvas.Pt.new(x + 15.0000 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 15.0000 * s, y + 13.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 15.0000 * s, y + 13.0000 * s), ui.canvas.Pt.new(x + 15.0000 * s, y + 12.4477 * s), ui.canvas.Pt.new(x + 14.5523 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 14.0000 * s, y + 12.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 14.0000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 10.0000 * s, y + 12.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 10.0000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 9.4477 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 9.0000 * s, y + 12.4477 * s), ui.canvas.Pt.new(x + 9.0000 * s, y + 13.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 9.0000 * s, y + 13.0000 * s), ui.canvas.Pt.new(x + 9.0000 * s, y + 21.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 3.0000 * s, y + 10.0000 * s), ui.canvas.Pt.new(x + 2.9999 * s, y + 9.4111 * s), ui.canvas.Pt.new(x + 3.2592 * s, y + 8.8521 * s), ui.canvas.Pt.new(x + 3.7090 * s, y + 8.4720 * s), st)
+    c.line(ui.canvas.Pt.new(x + 3.7090 * s, y + 8.4720 * s), ui.canvas.Pt.new(x + 10.7090 * s, y + 2.4730 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 10.7090 * s, y + 2.4730 * s), ui.canvas.Pt.new(x + 11.4544 * s, y + 1.8430 * s), ui.canvas.Pt.new(x + 12.5456 * s, y + 1.8430 * s), ui.canvas.Pt.new(x + 13.2910 * s, y + 2.4730 * s), st)
+    c.line(ui.canvas.Pt.new(x + 13.2910 * s, y + 2.4730 * s), ui.canvas.Pt.new(x + 20.2910 * s, y + 8.4720 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 20.2910 * s, y + 8.4720 * s), ui.canvas.Pt.new(x + 20.7408 * s, y + 8.8521 * s), ui.canvas.Pt.new(x + 21.0001 * s, y + 9.4111 * s), ui.canvas.Pt.new(x + 21.0000 * s, y + 10.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 21.0000 * s, y + 10.0000 * s), ui.canvas.Pt.new(x + 21.0000 * s, y + 19.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 21.0000 * s, y + 19.0000 * s), ui.canvas.Pt.new(x + 21.0000 * s, y + 20.1046 * s), ui.canvas.Pt.new(x + 20.1046 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 19.0000 * s, y + 21.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 19.0000 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 5.0000 * s, y + 21.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 5.0000 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 3.8954 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 3.0000 * s, y + 20.1046 * s), ui.canvas.Pt.new(x + 3.0000 * s, y + 19.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 3.0000 * s, y + 19.0000 * s), ui.canvas.Pt.new(x + 3.0000 * s, y + 10.0000 * s), st)
+}
+/// lucide `notebook-pen` (the app's icon set), drawn from its own path data.
+pub fn icon_notebook_pen_thin(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 1.15 * s }
+    c.line(ui.canvas.Pt.new(x + 13.4000 * s, y + 2.0000 * s), ui.canvas.Pt.new(x + 6.0000 * s, y + 2.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 6.0000 * s, y + 2.0000 * s), ui.canvas.Pt.new(x + 4.8954 * s, y + 2.0000 * s), ui.canvas.Pt.new(x + 4.0000 * s, y + 2.8954 * s), ui.canvas.Pt.new(x + 4.0000 * s, y + 4.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 4.0000 * s, y + 4.0000 * s), ui.canvas.Pt.new(x + 4.0000 * s, y + 20.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 4.0000 * s, y + 20.0000 * s), ui.canvas.Pt.new(x + 4.0000 * s, y + 21.1046 * s), ui.canvas.Pt.new(x + 4.8954 * s, y + 22.0000 * s), ui.canvas.Pt.new(x + 6.0000 * s, y + 22.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 6.0000 * s, y + 22.0000 * s), ui.canvas.Pt.new(x + 18.0000 * s, y + 22.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 18.0000 * s, y + 22.0000 * s), ui.canvas.Pt.new(x + 19.1046 * s, y + 22.0000 * s), ui.canvas.Pt.new(x + 20.0000 * s, y + 21.1046 * s), ui.canvas.Pt.new(x + 20.0000 * s, y + 20.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 20.0000 * s, y + 20.0000 * s), ui.canvas.Pt.new(x + 20.0000 * s, y + 12.6000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 2.0000 * s, y + 6.0000 * s), ui.canvas.Pt.new(x + 6.0000 * s, y + 6.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 2.0000 * s, y + 10.0000 * s), ui.canvas.Pt.new(x + 6.0000 * s, y + 10.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 2.0000 * s, y + 14.0000 * s), ui.canvas.Pt.new(x + 6.0000 * s, y + 14.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 2.0000 * s, y + 18.0000 * s), ui.canvas.Pt.new(x + 6.0000 * s, y + 18.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 21.3780 * s, y + 5.6260 * s), ui.canvas.Pt.new(x + 22.2075 * s, y + 4.7965 * s), ui.canvas.Pt.new(x + 22.2075 * s, y + 3.4515 * s), ui.canvas.Pt.new(x + 21.3780 * s, y + 2.6220 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 21.3780 * s, y + 2.6220 * s), ui.canvas.Pt.new(x + 20.5485 * s, y + 1.7925 * s), ui.canvas.Pt.new(x + 19.2035 * s, y + 1.7925 * s), ui.canvas.Pt.new(x + 18.3740 * s, y + 2.6220 * s), st)
+    c.line(ui.canvas.Pt.new(x + 18.3740 * s, y + 2.6220 * s), ui.canvas.Pt.new(x + 13.3640 * s, y + 7.6340 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 13.3640 * s, y + 7.6340 * s), ui.canvas.Pt.new(x + 13.1262 * s, y + 7.8716 * s), ui.canvas.Pt.new(x + 12.9522 * s, y + 8.1653 * s), ui.canvas.Pt.new(x + 12.8580 * s, y + 8.4880 * s), st)
+    c.line(ui.canvas.Pt.new(x + 12.8580 * s, y + 8.4880 * s), ui.canvas.Pt.new(x + 12.0210 * s, y + 11.3580 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.0210 * s, y + 11.3580 * s), ui.canvas.Pt.new(x + 11.9699 * s, y + 11.5333 * s), ui.canvas.Pt.new(x + 12.0184 * s, y + 11.7225 * s), ui.canvas.Pt.new(x + 12.1474 * s, y + 11.8516 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.1474 * s, y + 11.8516 * s), ui.canvas.Pt.new(x + 12.2765 * s, y + 11.9806 * s), ui.canvas.Pt.new(x + 12.4657 * s, y + 12.0291 * s), ui.canvas.Pt.new(x + 12.6410 * s, y + 11.9780 * s), st)
+    c.line(ui.canvas.Pt.new(x + 12.6410 * s, y + 11.9780 * s), ui.canvas.Pt.new(x + 15.5110 * s, y + 11.1410 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 15.5110 * s, y + 11.1410 * s), ui.canvas.Pt.new(x + 15.8337 * s, y + 11.0468 * s), ui.canvas.Pt.new(x + 16.1274 * s, y + 10.8728 * s), ui.canvas.Pt.new(x + 16.3650 * s, y + 10.6350 * s), st)
+    c.line(ui.canvas.Pt.new(x + 16.3650 * s, y + 10.6350 * s), ui.canvas.Pt.new(x + 21.3780 * s, y + 5.6260 * s), st)
+}
+/// lucide `chart-column` (the app's icon set), drawn from its own path data.
+pub fn icon_chart_column(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.line(ui.canvas.Pt.new(x + 3.0000 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 3.0000 * s, y + 19.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 3.0000 * s, y + 19.0000 * s), ui.canvas.Pt.new(x + 3.0000 * s, y + 20.1046 * s), ui.canvas.Pt.new(x + 3.8954 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 5.0000 * s, y + 21.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 5.0000 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 21.0000 * s, y + 21.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 18.0000 * s, y + 17.0000 * s), ui.canvas.Pt.new(x + 18.0000 * s, y + 9.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 13.0000 * s, y + 17.0000 * s), ui.canvas.Pt.new(x + 13.0000 * s, y + 5.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 8.0000 * s, y + 17.0000 * s), ui.canvas.Pt.new(x + 8.0000 * s, y + 14.0000 * s), st)
+}
+/// lucide `clipboard-list` (the app's icon set), drawn from its own path data.
+pub fn icon_clipboard_list(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.line(ui.canvas.Pt.new(x + 16.0000 * s, y + 4.0000 * s), ui.canvas.Pt.new(x + 18.0000 * s, y + 4.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 18.0000 * s, y + 4.0000 * s), ui.canvas.Pt.new(x + 19.1046 * s, y + 4.0000 * s), ui.canvas.Pt.new(x + 20.0000 * s, y + 4.8954 * s), ui.canvas.Pt.new(x + 20.0000 * s, y + 6.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 20.0000 * s, y + 6.0000 * s), ui.canvas.Pt.new(x + 20.0000 * s, y + 20.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 20.0000 * s, y + 20.0000 * s), ui.canvas.Pt.new(x + 20.0000 * s, y + 21.1046 * s), ui.canvas.Pt.new(x + 19.1046 * s, y + 22.0000 * s), ui.canvas.Pt.new(x + 18.0000 * s, y + 22.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 18.0000 * s, y + 22.0000 * s), ui.canvas.Pt.new(x + 6.0000 * s, y + 22.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 6.0000 * s, y + 22.0000 * s), ui.canvas.Pt.new(x + 4.8954 * s, y + 22.0000 * s), ui.canvas.Pt.new(x + 4.0000 * s, y + 21.1046 * s), ui.canvas.Pt.new(x + 4.0000 * s, y + 20.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 4.0000 * s, y + 20.0000 * s), ui.canvas.Pt.new(x + 4.0000 * s, y + 6.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 4.0000 * s, y + 6.0000 * s), ui.canvas.Pt.new(x + 4.0000 * s, y + 4.8954 * s), ui.canvas.Pt.new(x + 4.8954 * s, y + 4.0000 * s), ui.canvas.Pt.new(x + 6.0000 * s, y + 4.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 6.0000 * s, y + 4.0000 * s), ui.canvas.Pt.new(x + 8.0000 * s, y + 4.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 12.0000 * s, y + 11.0000 * s), ui.canvas.Pt.new(x + 16.0000 * s, y + 11.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 12.0000 * s, y + 16.0000 * s), ui.canvas.Pt.new(x + 16.0000 * s, y + 16.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 8.0000 * s, y + 11.0000 * s), ui.canvas.Pt.new(x + 8.0100 * s, y + 11.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 8.0000 * s, y + 16.0000 * s), ui.canvas.Pt.new(x + 8.0100 * s, y + 16.0000 * s), st)
+}
+/// lucide `hourglass` (the app's icon set), drawn from its own path data.
+pub fn icon_hourglass(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.line(ui.canvas.Pt.new(x + 5.0000 * s, y + 22.0000 * s), ui.canvas.Pt.new(x + 19.0000 * s, y + 22.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 5.0000 * s, y + 2.0000 * s), ui.canvas.Pt.new(x + 19.0000 * s, y + 2.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 17.0000 * s, y + 22.0000 * s), ui.canvas.Pt.new(x + 17.0000 * s, y + 17.8280 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 17.0000 * s, y + 17.8280 * s), ui.canvas.Pt.new(x + 16.9999 * s, y + 17.2976 * s), ui.canvas.Pt.new(x + 16.7891 * s, y + 16.7890 * s), ui.canvas.Pt.new(x + 16.4140 * s, y + 16.4140 * s), st)
+    c.line(ui.canvas.Pt.new(x + 16.4140 * s, y + 16.4140 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 12.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 12.0000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 7.5860 * s, y + 16.4140 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 7.5860 * s, y + 16.4140 * s), ui.canvas.Pt.new(x + 7.2109 * s, y + 16.7890 * s), ui.canvas.Pt.new(x + 7.0001 * s, y + 17.2976 * s), ui.canvas.Pt.new(x + 7.0000 * s, y + 17.8280 * s), st)
+    c.line(ui.canvas.Pt.new(x + 7.0000 * s, y + 17.8280 * s), ui.canvas.Pt.new(x + 7.0000 * s, y + 22.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 7.0000 * s, y + 2.0000 * s), ui.canvas.Pt.new(x + 7.0000 * s, y + 6.1720 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 7.0000 * s, y + 6.1720 * s), ui.canvas.Pt.new(x + 7.0001 * s, y + 6.7024 * s), ui.canvas.Pt.new(x + 7.2109 * s, y + 7.2110 * s), ui.canvas.Pt.new(x + 7.5860 * s, y + 7.5860 * s), st)
+    c.line(ui.canvas.Pt.new(x + 7.5860 * s, y + 7.5860 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 12.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 12.0000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 16.4140 * s, y + 7.5860 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 16.4140 * s, y + 7.5860 * s), ui.canvas.Pt.new(x + 16.7891 * s, y + 7.2110 * s), ui.canvas.Pt.new(x + 16.9999 * s, y + 6.7024 * s), ui.canvas.Pt.new(x + 17.0000 * s, y + 6.1720 * s), st)
+    c.line(ui.canvas.Pt.new(x + 17.0000 * s, y + 6.1720 * s), ui.canvas.Pt.new(x + 17.0000 * s, y + 2.0000 * s), st)
+}
+/// lucide `wind` (the app's icon set), drawn from its own path data.
+pub fn icon_wind(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.8000 * s, y + 19.6000 * s), ui.canvas.Pt.new(x + 13.4961 * s, y + 20.1221 * s), ui.canvas.Pt.new(x + 14.4500 * s, y + 20.1342 * s), ui.canvas.Pt.new(x + 15.1591 * s, y + 19.6298 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 15.1591 * s, y + 19.6298 * s), ui.canvas.Pt.new(x + 15.8683 * s, y + 19.1255 * s), ui.canvas.Pt.new(x + 16.1699 * s, y + 18.2205 * s), ui.canvas.Pt.new(x + 15.9052 * s, y + 17.3916 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 15.9052 * s, y + 17.3916 * s), ui.canvas.Pt.new(x + 15.6405 * s, y + 16.5627 * s), ui.canvas.Pt.new(x + 14.8702 * s, y + 16.0000 * s), ui.canvas.Pt.new(x + 14.0000 * s, y + 16.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 14.0000 * s, y + 16.0000 * s), ui.canvas.Pt.new(x + 2.0000 * s, y + 16.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 17.5000 * s, y + 8.0000 * s), ui.canvas.Pt.new(x + 18.2054 * s, y + 7.0595 * s), ui.canvas.Pt.new(x + 19.4708 * s, y + 6.7375 * s), ui.canvas.Pt.new(x + 20.5399 * s, y + 7.2265 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 20.5399 * s, y + 7.2265 * s), ui.canvas.Pt.new(x + 21.6090 * s, y + 7.7156 * s), ui.canvas.Pt.new(x + 22.1930 * s, y + 8.8834 * s), ui.canvas.Pt.new(x + 21.9427 * s, y + 10.0321 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 21.9427 * s, y + 10.0321 * s), ui.canvas.Pt.new(x + 21.6925 * s, y + 11.1809 * s), ui.canvas.Pt.new(x + 20.6757 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 19.5000 * s, y + 12.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 19.5000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 2.0000 * s, y + 12.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 9.8000 * s, y + 4.4000 * s), ui.canvas.Pt.new(x + 10.4961 * s, y + 3.8779 * s), ui.canvas.Pt.new(x + 11.4500 * s, y + 3.8658 * s), ui.canvas.Pt.new(x + 12.1591 * s, y + 4.3702 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.1591 * s, y + 4.3702 * s), ui.canvas.Pt.new(x + 12.8683 * s, y + 4.8745 * s), ui.canvas.Pt.new(x + 13.1699 * s, y + 5.7795 * s), ui.canvas.Pt.new(x + 12.9052 * s, y + 6.6084 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.9052 * s, y + 6.6084 * s), ui.canvas.Pt.new(x + 12.6405 * s, y + 7.4373 * s), ui.canvas.Pt.new(x + 11.8702 * s, y + 8.0000 * s), ui.canvas.Pt.new(x + 11.0000 * s, y + 8.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 11.0000 * s, y + 8.0000 * s), ui.canvas.Pt.new(x + 2.0000 * s, y + 8.0000 * s), st)
+}
+/// lucide `droplet` (the app's icon set), drawn from its own path data.
+pub fn icon_droplet(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.0000 * s, y + 22.0000 * s), ui.canvas.Pt.new(x + 15.8660 * s, y + 22.0000 * s), ui.canvas.Pt.new(x + 19.0000 * s, y + 18.8660 * s), ui.canvas.Pt.new(x + 19.0000 * s, y + 15.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 19.0000 * s, y + 15.0000 * s), ui.canvas.Pt.new(x + 19.0000 * s, y + 13.0000 * s), ui.canvas.Pt.new(x + 18.0000 * s, y + 11.1000 * s), ui.canvas.Pt.new(x + 16.0000 * s, y + 9.5000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 16.0000 * s, y + 9.5000 * s), ui.canvas.Pt.new(x + 14.0000 * s, y + 7.9000 * s), ui.canvas.Pt.new(x + 12.5000 * s, y + 5.5000 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 3.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.0000 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 11.5000 * s, y + 5.5000 * s), ui.canvas.Pt.new(x + 10.0000 * s, y + 7.9000 * s), ui.canvas.Pt.new(x + 8.0000 * s, y + 9.5000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 8.0000 * s, y + 9.5000 * s), ui.canvas.Pt.new(x + 6.0000 * s, y + 11.1000 * s), ui.canvas.Pt.new(x + 5.0000 * s, y + 13.0000 * s), ui.canvas.Pt.new(x + 5.0000 * s, y + 15.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 5.0000 * s, y + 15.0000 * s), ui.canvas.Pt.new(x + 5.0000 * s, y + 18.8660 * s), ui.canvas.Pt.new(x + 8.1340 * s, y + 22.0000 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 22.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 12.0000 * s, y + 22.0000 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 22.0000 * s), st)
+}
+pub fn icon_dumbbell(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.cubic_bezier(ui.canvas.Pt.new(x + 17.5960 * s, y + 12.7680 * s), ui.canvas.Pt.new(x + 18.3772 * s, y + 13.5492 * s), ui.canvas.Pt.new(x + 19.6438 * s, y + 13.5492 * s), ui.canvas.Pt.new(x + 20.4250 * s, y + 12.7680 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 20.4250 * s, y + 12.7680 * s), ui.canvas.Pt.new(x + 21.2062 * s, y + 11.9868 * s), ui.canvas.Pt.new(x + 21.2062 * s, y + 10.7202 * s), ui.canvas.Pt.new(x + 20.4250 * s, y + 9.9390 * s), st)
+    c.line(ui.canvas.Pt.new(x + 20.4250 * s, y + 9.9390 * s), ui.canvas.Pt.new(x + 18.6570 * s, y + 8.1720 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 18.6570 * s, y + 8.1720 * s), ui.canvas.Pt.new(x + 19.4382 * s, y + 8.9529 * s), ui.canvas.Pt.new(x + 20.7046 * s, y + 8.9527 * s), ui.canvas.Pt.new(x + 21.4855 * s, y + 8.1715 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 21.4855 * s, y + 8.1715 * s), ui.canvas.Pt.new(x + 22.2664 * s, y + 7.3903 * s), ui.canvas.Pt.new(x + 22.2662 * s, y + 6.1239 * s), ui.canvas.Pt.new(x + 21.4850 * s, y + 5.3430 * s), st)
+    c.line(ui.canvas.Pt.new(x + 21.4850 * s, y + 5.3430 * s), ui.canvas.Pt.new(x + 18.6570 * s, y + 2.5150 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 18.6570 * s, y + 2.5150 * s), ui.canvas.Pt.new(x + 17.8761 * s, y + 1.7338 * s), ui.canvas.Pt.new(x + 16.6097 * s, y + 1.7336 * s), ui.canvas.Pt.new(x + 15.8285 * s, y + 2.5145 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 15.8285 * s, y + 2.5145 * s), ui.canvas.Pt.new(x + 15.0473 * s, y + 3.2954 * s), ui.canvas.Pt.new(x + 15.0471 * s, y + 4.5618 * s), ui.canvas.Pt.new(x + 15.8280 * s, y + 5.3430 * s), st)
+    c.line(ui.canvas.Pt.new(x + 15.8280 * s, y + 5.3430 * s), ui.canvas.Pt.new(x + 14.0610 * s, y + 3.5750 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 14.0610 * s, y + 3.5750 * s), ui.canvas.Pt.new(x + 13.2798 * s, y + 2.7938 * s), ui.canvas.Pt.new(x + 12.0132 * s, y + 2.7938 * s), ui.canvas.Pt.new(x + 11.2320 * s, y + 3.5750 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 11.2320 * s, y + 3.5750 * s), ui.canvas.Pt.new(x + 10.4508 * s, y + 4.3562 * s), ui.canvas.Pt.new(x + 10.4508 * s, y + 5.6228 * s), ui.canvas.Pt.new(x + 11.2320 * s, y + 6.4040 * s), st)
+    c.line(ui.canvas.Pt.new(x + 11.2320 * s, y + 6.4040 * s), ui.canvas.Pt.new(x + 17.5960 * s, y + 12.7680 * s), st)
+    c.line(ui.canvas.Pt.new(x + 2.5000 * s, y + 21.5000 * s), ui.canvas.Pt.new(x + 3.9000 * s, y + 20.1000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 20.1000 * s, y + 3.9000 * s), ui.canvas.Pt.new(x + 21.5000 * s, y + 2.5000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 5.3430 * s, y + 21.4850 * s), ui.canvas.Pt.new(x + 6.1239 * s, y + 22.2662 * s), ui.canvas.Pt.new(x + 7.3903 * s, y + 22.2664 * s), ui.canvas.Pt.new(x + 8.1715 * s, y + 21.4855 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 8.1715 * s, y + 21.4855 * s), ui.canvas.Pt.new(x + 8.9527 * s, y + 20.7046 * s), ui.canvas.Pt.new(x + 8.9529 * s, y + 19.4382 * s), ui.canvas.Pt.new(x + 8.1720 * s, y + 18.6570 * s), st)
+    c.line(ui.canvas.Pt.new(x + 8.1720 * s, y + 18.6570 * s), ui.canvas.Pt.new(x + 9.9390 * s, y + 20.4250 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 9.9390 * s, y + 20.4250 * s), ui.canvas.Pt.new(x + 10.7202 * s, y + 21.2062 * s), ui.canvas.Pt.new(x + 11.9868 * s, y + 21.2062 * s), ui.canvas.Pt.new(x + 12.7680 * s, y + 20.4250 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.7680 * s, y + 20.4250 * s), ui.canvas.Pt.new(x + 13.5492 * s, y + 19.6438 * s), ui.canvas.Pt.new(x + 13.5492 * s, y + 18.3772 * s), ui.canvas.Pt.new(x + 12.7680 * s, y + 17.5960 * s), st)
+    c.line(ui.canvas.Pt.new(x + 12.7680 * s, y + 17.5960 * s), ui.canvas.Pt.new(x + 6.4040 * s, y + 11.2320 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 6.4040 * s, y + 11.2320 * s), ui.canvas.Pt.new(x + 5.6228 * s, y + 10.4508 * s), ui.canvas.Pt.new(x + 4.3562 * s, y + 10.4508 * s), ui.canvas.Pt.new(x + 3.5750 * s, y + 11.2320 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 3.5750 * s, y + 11.2320 * s), ui.canvas.Pt.new(x + 2.7938 * s, y + 12.0132 * s), ui.canvas.Pt.new(x + 2.7938 * s, y + 13.2798 * s), ui.canvas.Pt.new(x + 3.5750 * s, y + 14.0610 * s), st)
+    c.line(ui.canvas.Pt.new(x + 3.5750 * s, y + 14.0610 * s), ui.canvas.Pt.new(x + 5.3430 * s, y + 15.8280 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 5.3430 * s, y + 15.8280 * s), ui.canvas.Pt.new(x + 4.5618 * s, y + 15.0471 * s), ui.canvas.Pt.new(x + 3.2954 * s, y + 15.0473 * s), ui.canvas.Pt.new(x + 2.5145 * s, y + 15.8285 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 2.5145 * s, y + 15.8285 * s), ui.canvas.Pt.new(x + 1.7336 * s, y + 16.6097 * s), ui.canvas.Pt.new(x + 1.7338 * s, y + 17.8761 * s), ui.canvas.Pt.new(x + 2.5150 * s, y + 18.6570 * s), st)
+    c.line(ui.canvas.Pt.new(x + 2.5150 * s, y + 18.6570 * s), ui.canvas.Pt.new(x + 5.3430 * s, y + 21.4850 * s), st)
+    c.line(ui.canvas.Pt.new(x + 9.6000 * s, y + 14.4000 * s), ui.canvas.Pt.new(x + 14.4000 * s, y + 9.6000 * s), st)
+}
+pub fn icon_footprints(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.line(ui.canvas.Pt.new(x + 4.0000 * s, y + 16.0000 * s), ui.canvas.Pt.new(x + 4.0000 * s, y + 13.6200 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 4.0000 * s, y + 13.6200 * s), ui.canvas.Pt.new(x + 4.0000 * s, y + 11.5000 * s), ui.canvas.Pt.new(x + 2.9700 * s, y + 10.5000 * s), ui.canvas.Pt.new(x + 3.0000 * s, y + 8.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 3.0000 * s, y + 8.0000 * s), ui.canvas.Pt.new(x + 3.0300 * s, y + 5.2800 * s), ui.canvas.Pt.new(x + 4.4900 * s, y + 2.0000 * s), ui.canvas.Pt.new(x + 7.5000 * s, y + 2.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 7.5000 * s, y + 2.0000 * s), ui.canvas.Pt.new(x + 9.3700 * s, y + 2.0000 * s), ui.canvas.Pt.new(x + 10.0000 * s, y + 3.8000 * s), ui.canvas.Pt.new(x + 10.0000 * s, y + 5.5000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 10.0000 * s, y + 5.5000 * s), ui.canvas.Pt.new(x + 10.0000 * s, y + 8.6100 * s), ui.canvas.Pt.new(x + 8.0000 * s, y + 11.1600 * s), ui.canvas.Pt.new(x + 8.0000 * s, y + 14.1800 * s), st)
+    c.line(ui.canvas.Pt.new(x + 8.0000 * s, y + 14.1800 * s), ui.canvas.Pt.new(x + 8.0000 * s, y + 16.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 8.0000 * s, y + 16.0000 * s), ui.canvas.Pt.new(x + 8.0000 * s, y + 17.1046 * s), ui.canvas.Pt.new(x + 7.1046 * s, y + 18.0000 * s), ui.canvas.Pt.new(x + 6.0000 * s, y + 18.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 6.0000 * s, y + 18.0000 * s), ui.canvas.Pt.new(x + 4.8954 * s, y + 18.0000 * s), ui.canvas.Pt.new(x + 4.0000 * s, y + 17.1046 * s), ui.canvas.Pt.new(x + 4.0000 * s, y + 16.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 20.0000 * s, y + 20.0000 * s), ui.canvas.Pt.new(x + 20.0000 * s, y + 17.6200 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 20.0000 * s, y + 17.6200 * s), ui.canvas.Pt.new(x + 20.0000 * s, y + 15.5000 * s), ui.canvas.Pt.new(x + 21.0300 * s, y + 14.5000 * s), ui.canvas.Pt.new(x + 21.0000 * s, y + 12.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 21.0000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 20.9700 * s, y + 9.2800 * s), ui.canvas.Pt.new(x + 19.5100 * s, y + 6.0000 * s), ui.canvas.Pt.new(x + 16.5000 * s, y + 6.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 16.5000 * s, y + 6.0000 * s), ui.canvas.Pt.new(x + 14.6300 * s, y + 6.0000 * s), ui.canvas.Pt.new(x + 14.0000 * s, y + 7.8000 * s), ui.canvas.Pt.new(x + 14.0000 * s, y + 9.5000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 14.0000 * s, y + 9.5000 * s), ui.canvas.Pt.new(x + 14.0000 * s, y + 12.6100 * s), ui.canvas.Pt.new(x + 16.0000 * s, y + 15.1600 * s), ui.canvas.Pt.new(x + 16.0000 * s, y + 18.1800 * s), st)
+    c.line(ui.canvas.Pt.new(x + 16.0000 * s, y + 18.1800 * s), ui.canvas.Pt.new(x + 16.0000 * s, y + 20.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 16.0000 * s, y + 20.0000 * s), ui.canvas.Pt.new(x + 16.0000 * s, y + 21.1046 * s), ui.canvas.Pt.new(x + 16.8954 * s, y + 22.0000 * s), ui.canvas.Pt.new(x + 18.0000 * s, y + 22.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 18.0000 * s, y + 22.0000 * s), ui.canvas.Pt.new(x + 19.1046 * s, y + 22.0000 * s), ui.canvas.Pt.new(x + 20.0000 * s, y + 21.1046 * s), ui.canvas.Pt.new(x + 20.0000 * s, y + 20.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 16.0000 * s, y + 17.0000 * s), ui.canvas.Pt.new(x + 20.0000 * s, y + 17.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 4.0000 * s, y + 13.0000 * s), ui.canvas.Pt.new(x + 8.0000 * s, y + 13.0000 * s), st)
+}
+/// lucide `layers` (the app's icon set), drawn from its own path data.
+pub fn icon_layers(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.8300 * s, y + 2.1800 * s), ui.canvas.Pt.new(x + 12.3028 * s, y + 1.9395 * s), ui.canvas.Pt.new(x + 11.6972 * s, y + 1.9395 * s), ui.canvas.Pt.new(x + 11.1700 * s, y + 2.1800 * s), st)
+    c.line(ui.canvas.Pt.new(x + 11.1700 * s, y + 2.1800 * s), ui.canvas.Pt.new(x + 2.6000 * s, y + 6.0800 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 2.6000 * s, y + 6.0800 * s), ui.canvas.Pt.new(x + 2.2374 * s, y + 6.2399 * s), ui.canvas.Pt.new(x + 2.0035 * s, y + 6.5987 * s), ui.canvas.Pt.new(x + 2.0035 * s, y + 6.9950 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 2.0035 * s, y + 6.9950 * s), ui.canvas.Pt.new(x + 2.0035 * s, y + 7.3913 * s), ui.canvas.Pt.new(x + 2.2374 * s, y + 7.7501 * s), ui.canvas.Pt.new(x + 2.6000 * s, y + 7.9100 * s), st)
+    c.line(ui.canvas.Pt.new(x + 2.6000 * s, y + 7.9100 * s), ui.canvas.Pt.new(x + 11.1800 * s, y + 11.8200 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 11.1800 * s, y + 11.8200 * s), ui.canvas.Pt.new(x + 11.7072 * s, y + 12.0605 * s), ui.canvas.Pt.new(x + 12.3128 * s, y + 12.0605 * s), ui.canvas.Pt.new(x + 12.8400 * s, y + 11.8200 * s), st)
+    c.line(ui.canvas.Pt.new(x + 12.8400 * s, y + 11.8200 * s), ui.canvas.Pt.new(x + 21.4200 * s, y + 7.9200 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 21.4200 * s, y + 7.9200 * s), ui.canvas.Pt.new(x + 21.7826 * s, y + 7.7601 * s), ui.canvas.Pt.new(x + 22.0165 * s, y + 7.4013 * s), ui.canvas.Pt.new(x + 22.0165 * s, y + 7.0050 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 22.0165 * s, y + 7.0050 * s), ui.canvas.Pt.new(x + 22.0165 * s, y + 6.6087 * s), ui.canvas.Pt.new(x + 21.7826 * s, y + 6.2499 * s), ui.canvas.Pt.new(x + 21.4200 * s, y + 6.0900 * s), st)
+    c.line(ui.canvas.Pt.new(x + 21.4200 * s, y + 6.0900 * s), ui.canvas.Pt.new(x + 12.8300 * s, y + 2.1800 * s), st)
+    c.line(ui.canvas.Pt.new(x + 22.0000 * s, y + 17.6500 * s), ui.canvas.Pt.new(x + 12.8300 * s, y + 21.8100 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.8300 * s, y + 21.8100 * s), ui.canvas.Pt.new(x + 12.3028 * s, y + 22.0505 * s), ui.canvas.Pt.new(x + 11.6972 * s, y + 22.0505 * s), ui.canvas.Pt.new(x + 11.1700 * s, y + 21.8100 * s), st)
+    c.line(ui.canvas.Pt.new(x + 11.1700 * s, y + 21.8100 * s), ui.canvas.Pt.new(x + 2.0000 * s, y + 17.6500 * s), st)
+    c.line(ui.canvas.Pt.new(x + 22.0000 * s, y + 12.6500 * s), ui.canvas.Pt.new(x + 12.8300 * s, y + 16.8100 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.8300 * s, y + 16.8100 * s), ui.canvas.Pt.new(x + 12.3028 * s, y + 17.0505 * s), ui.canvas.Pt.new(x + 11.6972 * s, y + 17.0505 * s), ui.canvas.Pt.new(x + 11.1700 * s, y + 16.8100 * s), st)
+    c.line(ui.canvas.Pt.new(x + 11.1700 * s, y + 16.8100 * s), ui.canvas.Pt.new(x + 2.0000 * s, y + 12.6500 * s), st)
+}
+/// lucide `route` (the app's icon set), drawn from its own path data.
+pub fn icon_route(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.line(ui.canvas.Pt.new(x + 9.0000 * s, y + 19.0000 * s), ui.canvas.Pt.new(x + 17.5000 * s, y + 19.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 17.5000 * s, y + 19.0000 * s), ui.canvas.Pt.new(x + 19.4330 * s, y + 19.0000 * s), ui.canvas.Pt.new(x + 21.0000 * s, y + 17.4330 * s), ui.canvas.Pt.new(x + 21.0000 * s, y + 15.5000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 21.0000 * s, y + 15.5000 * s), ui.canvas.Pt.new(x + 21.0000 * s, y + 13.5670 * s), ui.canvas.Pt.new(x + 19.4330 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 17.5000 * s, y + 12.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 17.5000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 6.5000 * s, y + 12.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 6.5000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 4.5670 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 3.0000 * s, y + 10.4330 * s), ui.canvas.Pt.new(x + 3.0000 * s, y + 8.5000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 3.0000 * s, y + 8.5000 * s), ui.canvas.Pt.new(x + 3.0000 * s, y + 6.5670 * s), ui.canvas.Pt.new(x + 4.5670 * s, y + 5.0000 * s), ui.canvas.Pt.new(x + 6.5000 * s, y + 5.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 6.5000 * s, y + 5.0000 * s), ui.canvas.Pt.new(x + 15.0000 * s, y + 5.0000 * s), st)
+    c.arc(ui.canvas.Pt.new(x + 6.0000 * s, y + 19.0000 * s), 3.0000 * s, 0.0, 6.2831855, st)
+    c.arc(ui.canvas.Pt.new(x + 18.0000 * s, y + 5.0000 * s), 3.0000 * s, 0.0, 6.2831855, st)
+}
+pub fn icon_timer(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.arc(ui.canvas.Pt.new(x + 12.0000 * s, y + 14.0000 * s), 8.0000 * s, 0.0, 6.2831855, st)
+    c.line(ui.canvas.Pt.new(x + 10.0 * s, y + 2.0 * s), ui.canvas.Pt.new(x + 14.0 * s, y + 2.0 * s), st)
+    c.line(ui.canvas.Pt.new(x + 12.0 * s, y + 14.0 * s), ui.canvas.Pt.new(x + 15.0 * s, y + 11.0 * s), st)
+}
+/// lucide `arrow-right` (the app's icon set), drawn from its own path data.
+pub fn icon_arrow_right(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.line(ui.canvas.Pt.new(x + 5.0000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 19.0000 * s, y + 12.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 12.0000 * s, y + 5.0000 * s), ui.canvas.Pt.new(x + 19.0000 * s, y + 12.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 19.0000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 19.0000 * s), st)
+}
+/// lucide `calendar-check` (the app's icon set), drawn from its own path data.
+pub fn icon_calendar_check(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.line(ui.canvas.Pt.new(x + 8.0000 * s, y + 2.0000 * s), ui.canvas.Pt.new(x + 8.0000 * s, y + 5.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 16.0000 * s, y + 2.0000 * s), ui.canvas.Pt.new(x + 16.0000 * s, y + 5.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 3.0000 * s, y + 9.0000 * s), ui.canvas.Pt.new(x + 21.0000 * s, y + 9.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 9.0000 * s, y + 15.0000 * s), ui.canvas.Pt.new(x + 11.0000 * s, y + 17.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 11.0000 * s, y + 17.0000 * s), ui.canvas.Pt.new(x + 15.0000 * s, y + 13.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 3.0000 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 21.0000 * s, y + 3.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 21.0000 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 21.0000 * s, y + 21.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 21.0000 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 3.0000 * s, y + 21.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 3.0000 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 3.0000 * s, y + 3.0000 * s), st)
+}
+/// The Pulse wordmark (src/ui/brand.tsx, bold): monoline strokes on a 20-unit cap, the L's foot
+/// running on as a heartbeat and into the S. Scaled by 24.16 units of height.
+pub fn icon_wordmark(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.16
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 3.2 * s }
+    c.line(ui.canvas.Pt.new(x + 1.6000 * s, y + 20.0000 * s), ui.canvas.Pt.new(x + 1.6000 * s, y + 1.6000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 1.6000 * s, y + 1.6000 * s), ui.canvas.Pt.new(x + 12.4000 * s, y + 1.6000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.4000 * s, y + 1.6000 * s), ui.canvas.Pt.new(x + 15.1614 * s, y + 1.6000 * s), ui.canvas.Pt.new(x + 17.4000 * s, y + 3.8386 * s), ui.canvas.Pt.new(x + 17.4000 * s, y + 6.6000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 17.4000 * s, y + 6.6000 * s), ui.canvas.Pt.new(x + 17.4000 * s, y + 8.1000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 17.4000 * s, y + 8.1000 * s), ui.canvas.Pt.new(x + 17.4000 * s, y + 10.8614 * s), ui.canvas.Pt.new(x + 15.1614 * s, y + 13.1000 * s), ui.canvas.Pt.new(x + 12.4000 * s, y + 13.1000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 12.4000 * s, y + 13.1000 * s), ui.canvas.Pt.new(x + 1.6000 * s, y + 13.1000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 26.1000 * s, y + 0.0000 * s), ui.canvas.Pt.new(x + 26.1000 * s, y + 13.4000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 26.1000 * s, y + 13.4000 * s), ui.canvas.Pt.new(x + 26.1000 * s, y + 16.1614 * s), ui.canvas.Pt.new(x + 28.3386 * s, y + 18.4000 * s), ui.canvas.Pt.new(x + 31.1000 * s, y + 18.4000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 31.1000 * s, y + 18.4000 * s), ui.canvas.Pt.new(x + 37.9000 * s, y + 18.4000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 37.9000 * s, y + 18.4000 * s), ui.canvas.Pt.new(x + 40.6614 * s, y + 18.4000 * s), ui.canvas.Pt.new(x + 42.9000 * s, y + 16.1614 * s), ui.canvas.Pt.new(x + 42.9000 * s, y + 13.4000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 42.9000 * s, y + 13.4000 * s), ui.canvas.Pt.new(x + 42.9000 * s, y + 0.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 51.6000 * s, y + 0.0000 * s), ui.canvas.Pt.new(x + 51.6000 * s, y + 18.4000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 51.6000 * s, y + 18.4000 * s), ui.canvas.Pt.new(x + 62.0000 * s, y + 18.4000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 62.0000 * s, y + 18.4000 * s), ui.canvas.Pt.new(x + 65.8600 * s, y + 10.9000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 65.8600 * s, y + 10.9000 * s), ui.canvas.Pt.new(x + 69.7200 * s, y + 20.9000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 69.7200 * s, y + 20.9000 * s), ui.canvas.Pt.new(x + 71.6500 * s, y + 18.4000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 71.6500 * s, y + 18.4000 * s), ui.canvas.Pt.new(x + 85.8500 * s, y + 18.4000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 85.8500 * s, y + 18.4000 * s), ui.canvas.Pt.new(x + 86.9639 * s, y + 18.4000 * s), ui.canvas.Pt.new(x + 88.0322 * s, y + 17.9575 * s), ui.canvas.Pt.new(x + 88.8198 * s, y + 17.1698 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 88.8198 * s, y + 17.1698 * s), ui.canvas.Pt.new(x + 89.6075 * s, y + 16.3822 * s), ui.canvas.Pt.new(x + 90.0500 * s, y + 15.3139 * s), ui.canvas.Pt.new(x + 90.0500 * s, y + 14.2000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 90.0500 * s, y + 14.2000 * s), ui.canvas.Pt.new(x + 90.0500 * s, y + 14.2000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 90.0500 * s, y + 14.2000 * s), ui.canvas.Pt.new(x + 90.0500 * s, y + 13.0861 * s), ui.canvas.Pt.new(x + 89.6075 * s, y + 12.0178 * s), ui.canvas.Pt.new(x + 88.8198 * s, y + 11.2302 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 88.8198 * s, y + 11.2302 * s), ui.canvas.Pt.new(x + 88.0322 * s, y + 10.4425 * s), ui.canvas.Pt.new(x + 86.9639 * s, y + 10.0000 * s), ui.canvas.Pt.new(x + 85.8500 * s, y + 10.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 85.8500 * s, y + 10.0000 * s), ui.canvas.Pt.new(x + 76.4500 * s, y + 10.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 76.4500 * s, y + 10.0000 * s), ui.canvas.Pt.new(x + 75.3361 * s, y + 10.0000 * s), ui.canvas.Pt.new(x + 74.2678 * s, y + 9.5575 * s), ui.canvas.Pt.new(x + 73.4802 * s, y + 8.7698 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 73.4802 * s, y + 8.7698 * s), ui.canvas.Pt.new(x + 72.6925 * s, y + 7.9822 * s), ui.canvas.Pt.new(x + 72.2500 * s, y + 6.9139 * s), ui.canvas.Pt.new(x + 72.2500 * s, y + 5.8000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 72.2500 * s, y + 5.8000 * s), ui.canvas.Pt.new(x + 72.2500 * s, y + 5.8000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 72.2500 * s, y + 5.8000 * s), ui.canvas.Pt.new(x + 72.2500 * s, y + 4.6861 * s), ui.canvas.Pt.new(x + 72.6925 * s, y + 3.6178 * s), ui.canvas.Pt.new(x + 73.4802 * s, y + 2.8302 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 73.4802 * s, y + 2.8302 * s), ui.canvas.Pt.new(x + 74.2678 * s, y + 2.0425 * s), ui.canvas.Pt.new(x + 75.3361 * s, y + 1.6000 * s), ui.canvas.Pt.new(x + 76.4500 * s, y + 1.6000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 76.4500 * s, y + 1.6000 * s), ui.canvas.Pt.new(x + 91.6500 * s, y + 1.6000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 114.1500 * s, y + 1.6000 * s), ui.canvas.Pt.new(x + 98.7500 * s, y + 1.6000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 98.7500 * s, y + 1.6000 * s), ui.canvas.Pt.new(x + 98.7500 * s, y + 18.4000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 98.7500 * s, y + 18.4000 * s), ui.canvas.Pt.new(x + 114.1500 * s, y + 18.4000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 98.7500 * s, y + 10.0000 * s), ui.canvas.Pt.new(x + 112.1500 * s, y + 10.0000 * s), st)
+}
+pub fn icon_activity(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.line(ui.canvas.Pt.new(x + 22.0000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 19.5200 * s, y + 12.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 19.5200 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 18.6218 * s, y + 11.9981 * s), ui.canvas.Pt.new(x + 17.8325 * s, y + 12.5952 * s), ui.canvas.Pt.new(x + 17.5900 * s, y + 13.4600 * s), st)
+    c.line(ui.canvas.Pt.new(x + 17.5900 * s, y + 13.4600 * s), ui.canvas.Pt.new(x + 15.2400 * s, y + 21.8200 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 15.2400 * s, y + 21.8200 * s), ui.canvas.Pt.new(x + 15.2089 * s, y + 21.9267 * s), ui.canvas.Pt.new(x + 15.1111 * s, y + 22.0000 * s), ui.canvas.Pt.new(x + 15.0000 * s, y + 22.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 15.0000 * s, y + 22.0000 * s), ui.canvas.Pt.new(x + 14.8889 * s, y + 22.0000 * s), ui.canvas.Pt.new(x + 14.7911 * s, y + 21.9267 * s), ui.canvas.Pt.new(x + 14.7600 * s, y + 21.8200 * s), st)
+    c.line(ui.canvas.Pt.new(x + 14.7600 * s, y + 21.8200 * s), ui.canvas.Pt.new(x + 9.2400 * s, y + 2.1800 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 9.2400 * s, y + 2.1800 * s), ui.canvas.Pt.new(x + 9.2089 * s, y + 2.0733 * s), ui.canvas.Pt.new(x + 9.1111 * s, y + 2.0000 * s), ui.canvas.Pt.new(x + 9.0000 * s, y + 2.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 9.0000 * s, y + 2.0000 * s), ui.canvas.Pt.new(x + 8.8889 * s, y + 2.0000 * s), ui.canvas.Pt.new(x + 8.7911 * s, y + 2.0733 * s), ui.canvas.Pt.new(x + 8.7600 * s, y + 2.1800 * s), st)
+    c.line(ui.canvas.Pt.new(x + 8.7600 * s, y + 2.1800 * s), ui.canvas.Pt.new(x + 6.4100 * s, y + 10.5400 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 6.4100 * s, y + 10.5400 * s), ui.canvas.Pt.new(x + 6.1685 * s, y + 11.4013 * s), ui.canvas.Pt.new(x + 5.3845 * s, y + 11.9974 * s), ui.canvas.Pt.new(x + 4.4900 * s, y + 12.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 4.4900 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 2.0000 * s, y + 12.0000 * s), st)
+}
+pub fn icon_building_2(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 2.0 * s }
+    c.line(ui.canvas.Pt.new(x + 10.0000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 14.0000 * s, y + 12.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 10.0000 * s, y + 8.0000 * s), ui.canvas.Pt.new(x + 14.0000 * s, y + 8.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 14.0000 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 14.0000 * s, y + 18.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 14.0000 * s, y + 18.0000 * s), ui.canvas.Pt.new(x + 14.0000 * s, y + 16.8954 * s), ui.canvas.Pt.new(x + 13.1046 * s, y + 16.0000 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 16.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.0000 * s, y + 16.0000 * s), ui.canvas.Pt.new(x + 10.8954 * s, y + 16.0000 * s), ui.canvas.Pt.new(x + 10.0000 * s, y + 16.8954 * s), ui.canvas.Pt.new(x + 10.0000 * s, y + 18.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 10.0000 * s, y + 18.0000 * s), ui.canvas.Pt.new(x + 10.0000 * s, y + 21.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 6.0000 * s, y + 10.0000 * s), ui.canvas.Pt.new(x + 4.0000 * s, y + 10.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 4.0000 * s, y + 10.0000 * s), ui.canvas.Pt.new(x + 2.8954 * s, y + 10.0000 * s), ui.canvas.Pt.new(x + 2.0000 * s, y + 10.8954 * s), ui.canvas.Pt.new(x + 2.0000 * s, y + 12.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 2.0000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 2.0000 * s, y + 19.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 2.0000 * s, y + 19.0000 * s), ui.canvas.Pt.new(x + 2.0000 * s, y + 20.1046 * s), ui.canvas.Pt.new(x + 2.8954 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 4.0000 * s, y + 21.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 4.0000 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 20.0000 * s, y + 21.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 20.0000 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 21.1046 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 22.0000 * s, y + 20.1046 * s), ui.canvas.Pt.new(x + 22.0000 * s, y + 19.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 22.0000 * s, y + 19.0000 * s), ui.canvas.Pt.new(x + 22.0000 * s, y + 9.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 22.0000 * s, y + 9.0000 * s), ui.canvas.Pt.new(x + 22.0000 * s, y + 7.8954 * s), ui.canvas.Pt.new(x + 21.1046 * s, y + 7.0000 * s), ui.canvas.Pt.new(x + 20.0000 * s, y + 7.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 20.0000 * s, y + 7.0000 * s), ui.canvas.Pt.new(x + 18.0000 * s, y + 7.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 6.0000 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 6.0000 * s, y + 5.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 6.0000 * s, y + 5.0000 * s), ui.canvas.Pt.new(x + 6.0000 * s, y + 3.8954 * s), ui.canvas.Pt.new(x + 6.8954 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 8.0000 * s, y + 3.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 8.0000 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 16.0000 * s, y + 3.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 16.0000 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 17.1046 * s, y + 3.0000 * s), ui.canvas.Pt.new(x + 18.0000 * s, y + 3.8954 * s), ui.canvas.Pt.new(x + 18.0000 * s, y + 5.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 18.0000 * s, y + 5.0000 * s), ui.canvas.Pt.new(x + 18.0000 * s, y + 21.0000 * s), st)
+}
+
+/// lucide `rabbit` (the app's icon set), drawn from its own path data.
+pub fn icon_rabbit(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 1.75 * s }
+    c.cubic_bezier(ui.canvas.Pt.new(x + 13.0000 * s, y + 16.0000 * s), ui.canvas.Pt.new(x + 14.1838 * s, y + 15.9984 * s), ui.canvas.Pt.new(x + 15.2578 * s, y + 16.6931 * s), ui.canvas.Pt.new(x + 15.7417 * s, y + 17.7735 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 15.7417 * s, y + 17.7735 * s), ui.canvas.Pt.new(x + 16.2257 * s, y + 18.8538 * s), ui.canvas.Pt.new(x + 16.0292 * s, y + 20.1177 * s), ui.canvas.Pt.new(x + 15.2400 * s, y + 21.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 18.0000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 18.0100 * s, y + 12.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 18.0000 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 10.0000 * s, y + 21.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 10.0000 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 7.7909 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 6.0000 * s, y + 19.2091 * s), ui.canvas.Pt.new(x + 6.0000 * s, y + 17.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 6.0000 * s, y + 17.0000 * s), ui.canvas.Pt.new(x + 6.0000 * s, y + 13.1340 * s), ui.canvas.Pt.new(x + 9.1340 * s, y + 10.0000 * s), ui.canvas.Pt.new(x + 13.0000 * s, y + 10.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 13.0000 * s, y + 10.0000 * s), ui.canvas.Pt.new(x + 13.2000 * s, y + 10.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 13.2000 * s, y + 10.0000 * s), ui.canvas.Pt.new(x + 9.6000 * s, y + 6.4000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 9.6000 * s, y + 6.4000 * s), ui.canvas.Pt.new(x + 8.8268 * s, y + 5.6268 * s), ui.canvas.Pt.new(x + 8.8268 * s, y + 4.3732 * s), ui.canvas.Pt.new(x + 9.6000 * s, y + 3.6000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 9.6000 * s, y + 3.6000 * s), ui.canvas.Pt.new(x + 10.3732 * s, y + 2.8268 * s), ui.canvas.Pt.new(x + 11.6268 * s, y + 2.8268 * s), ui.canvas.Pt.new(x + 12.4000 * s, y + 3.6000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 12.4000 * s, y + 3.6000 * s), ui.canvas.Pt.new(x + 15.8000 * s, y + 7.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 15.8000 * s, y + 7.0000 * s), ui.canvas.Pt.new(x + 16.0000 * s, y + 7.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 16.0000 * s, y + 7.0000 * s), ui.canvas.Pt.new(x + 19.3000 * s, y + 7.0000 * s), ui.canvas.Pt.new(x + 22.0000 * s, y + 9.7000 * s), ui.canvas.Pt.new(x + 22.0000 * s, y + 13.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 22.0000 * s, y + 13.0000 * s), ui.canvas.Pt.new(x + 22.0000 * s, y + 14.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 22.0000 * s, y + 14.0000 * s), ui.canvas.Pt.new(x + 22.0000 * s, y + 15.1046 * s), ui.canvas.Pt.new(x + 21.1046 * s, y + 16.0000 * s), ui.canvas.Pt.new(x + 20.0000 * s, y + 16.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 20.0000 * s, y + 16.0000 * s), ui.canvas.Pt.new(x + 19.0000 * s, y + 16.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 19.0000 * s, y + 16.0000 * s), ui.canvas.Pt.new(x + 17.3431 * s, y + 16.0000 * s), ui.canvas.Pt.new(x + 16.0000 * s, y + 17.3431 * s), ui.canvas.Pt.new(x + 16.0000 * s, y + 19.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 20.0000 * s, y + 8.5400 * s), ui.canvas.Pt.new(x + 20.0000 * s, y + 4.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 20.0000 * s, y + 4.0000 * s), ui.canvas.Pt.new(x + 20.0000 * s, y + 2.8954 * s), ui.canvas.Pt.new(x + 19.1046 * s, y + 2.0000 * s), ui.canvas.Pt.new(x + 18.0000 * s, y + 2.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 18.0000 * s, y + 2.0000 * s), ui.canvas.Pt.new(x + 16.8954 * s, y + 2.0000 * s), ui.canvas.Pt.new(x + 16.0000 * s, y + 2.8954 * s), ui.canvas.Pt.new(x + 16.0000 * s, y + 4.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 16.0000 * s, y + 4.0000 * s), ui.canvas.Pt.new(x + 16.0000 * s, y + 7.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 7.6120 * s, y + 12.5240 * s), ui.canvas.Pt.new(x + 6.8295 * s, y + 11.1390 * s), ui.canvas.Pt.new(x + 5.1019 * s, y + 10.6057 * s), ui.canvas.Pt.new(x + 3.6748 * s, y + 11.3084 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 3.6748 * s, y + 11.3084 * s), ui.canvas.Pt.new(x + 2.2477 * s, y + 12.0111 * s), ui.canvas.Pt.new(x + 1.6172 * s, y + 13.7056 * s), ui.canvas.Pt.new(x + 2.2379 * s, y + 15.1703 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 2.2379 * s, y + 15.1703 * s), ui.canvas.Pt.new(x + 2.8585 * s, y + 16.6350 * s), ui.canvas.Pt.new(x + 4.5145 * s, y + 17.3606 * s), ui.canvas.Pt.new(x + 6.0120 * s, y + 16.8240 * s), st)
+}
+
+/// lucide `turtle` (the app's icon set), drawn from its own path data.
+pub fn icon_turtle(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 1.75 * s }
+    c.line(ui.canvas.Pt.new(x + 12.0000 * s, y + 10.0000 * s), ui.canvas.Pt.new(x + 14.0000 * s, y + 14.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 14.0000 * s, y + 14.0000 * s), ui.canvas.Pt.new(x + 14.0000 * s, y + 17.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 14.0000 * s, y + 17.0000 * s), ui.canvas.Pt.new(x + 14.0000 * s, y + 17.5523 * s), ui.canvas.Pt.new(x + 14.4477 * s, y + 18.0000 * s), ui.canvas.Pt.new(x + 15.0000 * s, y + 18.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 15.0000 * s, y + 18.0000 * s), ui.canvas.Pt.new(x + 17.0000 * s, y + 18.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 17.0000 * s, y + 18.0000 * s), ui.canvas.Pt.new(x + 17.5523 * s, y + 18.0000 * s), ui.canvas.Pt.new(x + 18.0000 * s, y + 17.5523 * s), ui.canvas.Pt.new(x + 18.0000 * s, y + 17.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 18.0000 * s, y + 17.0000 * s), ui.canvas.Pt.new(x + 18.0000 * s, y + 14.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 18.0000 * s, y + 14.0000 * s), ui.canvas.Pt.new(x + 18.0000 * s, y + 9.5817 * s), ui.canvas.Pt.new(x + 14.4183 * s, y + 6.0000 * s), ui.canvas.Pt.new(x + 10.0000 * s, y + 6.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 10.0000 * s, y + 6.0000 * s), ui.canvas.Pt.new(x + 5.5817 * s, y + 6.0000 * s), ui.canvas.Pt.new(x + 2.0000 * s, y + 9.5817 * s), ui.canvas.Pt.new(x + 2.0000 * s, y + 14.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 2.0000 * s, y + 14.0000 * s), ui.canvas.Pt.new(x + 2.0000 * s, y + 17.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 2.0000 * s, y + 17.0000 * s), ui.canvas.Pt.new(x + 2.0000 * s, y + 17.5523 * s), ui.canvas.Pt.new(x + 2.4477 * s, y + 18.0000 * s), ui.canvas.Pt.new(x + 3.0000 * s, y + 18.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 3.0000 * s, y + 18.0000 * s), ui.canvas.Pt.new(x + 5.0000 * s, y + 18.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 5.0000 * s, y + 18.0000 * s), ui.canvas.Pt.new(x + 5.5523 * s, y + 18.0000 * s), ui.canvas.Pt.new(x + 6.0000 * s, y + 17.5523 * s), ui.canvas.Pt.new(x + 6.0000 * s, y + 17.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 6.0000 * s, y + 17.0000 * s), ui.canvas.Pt.new(x + 6.0000 * s, y + 14.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 6.0000 * s, y + 14.0000 * s), ui.canvas.Pt.new(x + 8.0000 * s, y + 10.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 8.0000 * s, y + 10.0000 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 10.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 4.8200 * s, y + 7.9000 * s), ui.canvas.Pt.new(x + 8.0000 * s, y + 10.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 15.1800 * s, y + 7.9000 * s), ui.canvas.Pt.new(x + 12.0000 * s, y + 10.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 16.9300 * s, y + 10.0000 * s), ui.canvas.Pt.new(x + 20.0000 * s, y + 10.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 20.0000 * s, y + 10.0000 * s), ui.canvas.Pt.new(x + 21.1046 * s, y + 10.0000 * s), ui.canvas.Pt.new(x + 22.0000 * s, y + 10.8954 * s), ui.canvas.Pt.new(x + 22.0000 * s, y + 12.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 22.0000 * s, y + 12.0000 * s), ui.canvas.Pt.new(x + 22.0000 * s, y + 13.1046 * s), ui.canvas.Pt.new(x + 21.1046 * s, y + 14.0000 * s), ui.canvas.Pt.new(x + 20.0000 * s, y + 14.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 20.0000 * s, y + 14.0000 * s), ui.canvas.Pt.new(x + 2.0000 * s, y + 14.0000 * s), st)
+}
+
+/// lucide `home-chart` (the app's icon set), drawn from its own path data.
+pub fn icon_home_chart(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 1.6 * s }
+    c.cubic_bezier(ui.canvas.Pt.new(x + 3.0000 * s, y + 10.0000 * s), ui.canvas.Pt.new(x + 2.9999 * s, y + 9.4111 * s), ui.canvas.Pt.new(x + 3.2592 * s, y + 8.8521 * s), ui.canvas.Pt.new(x + 3.7090 * s, y + 8.4720 * s), st)
+    c.line(ui.canvas.Pt.new(x + 3.7090 * s, y + 8.4720 * s), ui.canvas.Pt.new(x + 10.7090 * s, y + 2.4730 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 10.7090 * s, y + 2.4730 * s), ui.canvas.Pt.new(x + 11.4544 * s, y + 1.8430 * s), ui.canvas.Pt.new(x + 12.5456 * s, y + 1.8430 * s), ui.canvas.Pt.new(x + 13.2910 * s, y + 2.4730 * s), st)
+    c.line(ui.canvas.Pt.new(x + 13.2910 * s, y + 2.4730 * s), ui.canvas.Pt.new(x + 20.2910 * s, y + 8.4720 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 20.2910 * s, y + 8.4720 * s), ui.canvas.Pt.new(x + 20.7408 * s, y + 8.8521 * s), ui.canvas.Pt.new(x + 21.0001 * s, y + 9.4111 * s), ui.canvas.Pt.new(x + 21.0000 * s, y + 10.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 21.0000 * s, y + 10.0000 * s), ui.canvas.Pt.new(x + 21.0000 * s, y + 19.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 21.0000 * s, y + 19.0000 * s), ui.canvas.Pt.new(x + 21.0000 * s, y + 20.1046 * s), ui.canvas.Pt.new(x + 20.1046 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 19.0000 * s, y + 21.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 19.0000 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 5.0000 * s, y + 21.0000 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 5.0000 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 3.8954 * s, y + 21.0000 * s), ui.canvas.Pt.new(x + 3.0000 * s, y + 20.1046 * s), ui.canvas.Pt.new(x + 3.0000 * s, y + 19.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 3.0000 * s, y + 19.0000 * s), ui.canvas.Pt.new(x + 3.0000 * s, y + 10.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 7.0000 * s, y + 16.0000 * s), ui.canvas.Pt.new(x + 10.0000 * s, y + 13.0000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 10.0000 * s, y + 13.0000 * s), ui.canvas.Pt.new(x + 12.5000 * s, y + 15.5000 * s), st)
+    c.line(ui.canvas.Pt.new(x + 12.5000 * s, y + 15.5000 * s), ui.canvas.Pt.new(x + 17.0000 * s, y + 11.0000 * s), st)
+}

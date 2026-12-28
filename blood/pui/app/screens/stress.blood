@@ -1,0 +1,237 @@
+namespace pulse_ui
+
+// The Pulse stress monitor, ported from src/screens/health/StressScreen.tsx and measured off
+// docs/screenshots/06-stress-monitor.png (402x874 pt at 3x).
+// Shared types (Rgb, ScreenMsg, ScreenState), the palette and the status_bar/tracked helpers
+// live in screens/shared.blood; this file carries only draw_stress.
+
+// The Pulse Stress Monitor, ported from src/screens/health/StressScreen.tsx and measured off
+/// docs/screenshots/06-stress-monitor.png (402x874 pt at 3x).
+pub fn draw_stress(s: ScreenState, mut v: ui.View<ScreenMsg>) {
+    let bgst = v.style(ui.Style { bg: .Some(Rgb.ui(BG)) })
+    let clockst = v.style(ui.Style { font: ui.Font.sized(16.0, ui.FACE_SEMIBOLD), color: .Some(Rgb.ui(FOREGROUND)) })
+    let whst = v.style(ui.Style { bg: .Some(Rgb.ui(FOREGROUND)) })
+    let islandst = v.style(ui.Style { bg: .Some(ui.Color.srgb(0u8, 0u8, 0u8, 1.0)), radius: 16.7 })
+    let batoutst = v.style(ui.Style { bg: .Some(ui.Color.srgb(255u8, 255u8, 255u8, 0.45)), radius: 3.4 })
+    let batfillst = v.style(ui.Style { bg: .Some(ui.Color.srgb(52u8, 199u8, 89u8, 1.0)), radius: 2.0 })
+    let titlest = tracked(mut v, 12.5, ui.FACE_BOLD, FOREGROUND)
+    let todayst = tracked(mut v, 12.5, ui.FACE_BOLD, FOREGROUND)
+    let highst = tracked(mut v, 13.0, ui.FACE_BOLD, Rgb { r: 255u8, g: 173u8, b: 30u8 })
+    let numst = v.style(ui.Style { font: ui.Font.sized(63.0, ui.FACE_USER), color: .Some(Rgb.ui(FOREGROUND)) })
+    let smallst = v.style(ui.Style { font: ui.Font.sized(11.0, ui.FACE_MEDIUM), color: .Some(Rgb.ui(MUTED)) })
+    let axst = v.style(ui.Style { font: ui.Font.sized(21.0, ui.FACE_MEDIUM), color: .Some(Rgb.ui(MUTED)) })
+    let cardst = v.style(ui.Style { bg: .Some(Rgb.ui(CARD)), radius: 20.0 })
+    let body_st = v.style(ui.Style { font: ui.Font { size_pt: 15.0, face: ui.FACE_MEDIUM, line_height: 20.0 }, color: .Some(Rgb.ui(Rgb { r: 230u8, g: 231u8, b: 231u8 })) })
+    let cardlab = tracked(mut v, 12.5, ui.FACE_BOLD, FOREGROUND)
+    let tickst = v.style(ui.Style { font: ui.Font.sized(11.0, ui.FACE_MEDIUM), color: .Some(Rgb.ui(Rgb { r: 138u8, g: 146u8, b: 152u8 })) })
+    let pfill = v.style(ui.Style { bg: .Some(ui.Color.srgb(34u8, 38u8, 51u8, 1.0)), radius: 30.0 })
+    let pgst = v.style(ui.Style { font: ui.Font.sized(17.0, ui.FACE_MEDIUM), color: .Some(ui.Color.srgb(0u8, 147u8, 231u8, 1.0)) })
+    let navst = v.style(ui.Style { font: ui.Font.sized(16.0, ui.FACE_REGULAR), color: .Some(Rgb.ui(Rgb { r: 169u8, g: 174u8, b: 179u8 })) })
+
+    v.col("root", ui.Box { w: .Fixed(402.0), h: .Fixed(874.0), style: bgst }) { mut v =>
+        v.stack("page", ui.Box { h: .Fill }) { mut v =>
+            v.col("bg0", ui.Box { h: .Fill, pad: ui.Insets { left: 0.0, top: 0.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("bgr0", ui.Box { w: .Fixed(402.0), h: .Fixed(147.0), style: v.style(ui.Style { bg: .Some(ui.Color.srgb(26u8, 33u8, 37u8, 1.0)) }) }) { mut v =>
+                }
+            }
+            v.col("bg1", ui.Box { h: .Fill, pad: ui.Insets { left: 0.0, top: 146.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("bgr1", ui.Box { w: .Fixed(402.0), h: .Fixed(147.0), style: v.style(ui.Style { bg: .Some(ui.Color.srgb(24u8, 31u8, 34u8, 1.0)) }) }) { mut v =>
+                }
+            }
+            v.col("bg2", ui.Box { h: .Fill, pad: ui.Insets { left: 0.0, top: 291.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("bgr2", ui.Box { w: .Fixed(402.0), h: .Fixed(147.0), style: v.style(ui.Style { bg: .Some(ui.Color.srgb(22u8, 28u8, 32u8, 1.0)) }) }) { mut v =>
+                }
+            }
+            v.col("bg3", ui.Box { h: .Fill, pad: ui.Insets { left: 0.0, top: 437.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("bgr3", ui.Box { w: .Fixed(402.0), h: .Fixed(147.0), style: v.style(ui.Style { bg: .Some(ui.Color.srgb(20u8, 26u8, 29u8, 1.0)) }) }) { mut v =>
+                }
+            }
+            v.col("bg4", ui.Box { h: .Fill, pad: ui.Insets { left: 0.0, top: 583.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("bgr4", ui.Box { w: .Fixed(402.0), h: .Fixed(147.0), style: v.style(ui.Style { bg: .Some(ui.Color.srgb(18u8, 23u8, 27u8, 1.0)) }) }) { mut v =>
+                }
+            }
+            v.col("bg5", ui.Box { h: .Fill, pad: ui.Insets { left: 0.0, top: 728.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("bgr5", ui.Box { w: .Fixed(402.0), h: .Fixed(147.0), style: v.style(ui.Style { bg: .Some(ui.Color.srgb(16u8, 21u8, 24u8, 1.0)) }) }) { mut v =>
+                }
+            }
+            status_bar(mut v, clockst, whst, islandst, batoutst, batfillst)
+            v.col("backslot", ui.Box { h: .Fill, pad: ui.Insets { left: 17.7, top: 71.7, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("backw", ui.Box { w: .Fixed(24.0), h: .Fixed(24.0) }) { mut v =>
+                    v.canvas_static("back", ui.Size { w: 24.0, h: 24.0 }) { mut c =>
+                        icon_chevron_left(mut c, 0.0, 0.0, 24.0, Rgb.ui(FOREGROUND))
+                    }
+                }
+            }
+            v.col("titleslot", ui.Box { h: .Fill, pad: ui.Insets { left: 141.3, top: 76.7, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.text("title", "STRESS MONITOR", titlest)
+            }
+            v.col("infoslot", ui.Box { h: .Fill, pad: ui.Insets { left: 360.9, top: 73.4, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("infow", ui.Box { w: .Fixed(22.0), h: .Fixed(22.0) }) { mut v =>
+                    v.canvas_static("info", ui.Size { w: 22.0, h: 22.0 }) { mut c =>
+                        icon_info(mut c, 0.0, 0.0, 22.0, Rgb.ui(MUTED))
+                    }
+                }
+            }
+            v.col("dclslot", ui.Box { h: .Fill, pad: ui.Insets { left: 115.0, top: 148.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("dclw", ui.Box { w: .Fixed(16.0), h: .Fixed(16.0) }) { mut v =>
+                    v.canvas_static("dcl", ui.Size { w: 16.0, h: 16.0 }) { mut c =>
+                        icon_chevron_left(mut c, 0.0, 0.0, 16.0, Rgb.ui(Rgb { r: 169u8, g: 174u8, b: 179u8 }))
+                    }
+                }
+            }
+            v.col("todayslot", ui.Box { h: .Fill, pad: ui.Insets { left: 177.3, top: 148.7, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.text("today", "TODAY", todayst)
+            }
+            v.col("dcrslot", ui.Box { h: .Fill, pad: ui.Insets { left: 271.0, top: 148.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("dcrw", ui.Box { w: .Fixed(16.0), h: .Fixed(16.0) }) { mut v =>
+                    v.canvas_static("dcr", ui.Size { w: 16.0, h: 16.0 }) { mut c =>
+                        icon_chevron_right(mut c, 0.0, 0.0, 16.0, Rgb.ui(Rgb { r: 169u8, g: 174u8, b: 179u8 }))
+                    }
+                }
+            }
+            v.col("gaugeslot", ui.Box { h: .Fill }) { mut v =>
+                v.row("gaugew", ui.Box { w: .Fixed(402.0), h: .Fixed(874.0) }) { mut v =>
+                    v.canvas_static("gauge", ui.Size { w: 402.0, h: 874.0 }) { mut c =>
+                        stress_gauge(mut c)
+                    }
+                }
+            }
+            v.col("tickslot", ui.Box { h: .Fill, pad: ui.Insets { left: 300.0, top: 340.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("tickw", ui.Box { w: .Fixed(28.0), h: .Fixed(40.0) }) { mut v =>
+                    v.canvas_static("tick", ui.Size { w: 28.0, h: 40.0 }) { mut c =>
+                        let st = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 255u8, 255u8, 1.0), width: 2.4 }
+                        c.line(ui.canvas.Pt.new(4.0, 8.0), ui.canvas.Pt.new(14.0, 30.0), st)
+                    }
+                }
+            }
+            v.col("numslot", ui.Box { h: .Fill, pad: ui.Insets { left: 153.0, top: 262.7, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.text("num", "100", numst)
+            }
+            v.col("highslot", ui.Box { h: .Fill, pad: ui.Insets { left: 184.0, top: 340.9, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.text("high", "HIGH", highst)
+            }
+            v.col("lastslot", ui.Box { h: .Fill, pad: ui.Insets { left: 160.0, top: 360.7, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.text("last", "Last updated 18:54", smallst)
+            }
+            v.col("lab0slot", ui.Box { h: .Fill, pad: ui.Insets { left: 91.0, top: 378.5, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.text("lab0", "0", axst)
+            }
+            v.col("lab1slot", ui.Box { h: .Fill, pad: ui.Insets { left: 296.0, top: 378.5, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.text("lab1", "100", axst)
+            }
+            v.col("insslot", ui.Box { h: .Fill, pad: ui.Insets { left: 16.0, top: 478.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("insw", ui.Box { w: .Fixed(370.0), h: .Fixed(100.0) }) { mut v =>
+                    v.col("inspad", ui.Box { h: .Fill, pad: ui.Insets { left: 18.0, top: 20.0, right: 12.0, bottom: 0.0 } }) { mut v =>
+                        let _ = v.text_box("insbody", "Most of your time was in low stress. Your longest high-stress stretch started at 11:12 and lasted 42 minutes.", .Fixed(330.0), .Hug, body_st)
+                    }
+                }
+            }
+            v.col("borderslot", ui.Box { h: .Fill, pad: ui.Insets { left: 16.0, top: 478.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("borderw", ui.Box { w: .Fixed(370.0), h: .Fixed(100.0) }) { mut v =>
+                    v.canvas_static("insborder", ui.Size { w: 370.0, h: 100.0 }) { mut c =>
+                        let st = ui.canvas.StrokeStyle { ink: Rgb.ui(INSIGHT_BORDER), width: 1.2 }
+                        let stl = ui.canvas.StrokeStyle { ink: ui.Color.srgb(75u8, 65u8, 140u8, 1.0), width: 1.2 }
+                        let str_ = ui.canvas.StrokeStyle { ink: ui.Color.srgb(52u8, 110u8, 140u8, 1.0), width: 1.2 }
+                        let stb = ui.canvas.StrokeStyle { ink: ui.Color.srgb(64u8, 88u8, 140u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(16.0, 0.6), ui.canvas.Pt.new(354.0, 0.6), st)
+                        c.line(ui.canvas.Pt.new(16.0, 99.4), ui.canvas.Pt.new(354.0, 99.4), stb)
+                        c.line(ui.canvas.Pt.new(0.6, 16.0), ui.canvas.Pt.new(0.6, 84.0), stl)
+                        c.line(ui.canvas.Pt.new(369.4, 16.0), ui.canvas.Pt.new(369.4, 84.0), str_)
+                        c.arc(ui.canvas.Pt.new(16.0, 16.0), 15.4, 3.1415927, 4.712389, stl)
+                        c.arc(ui.canvas.Pt.new(354.0, 16.0), 15.4, 4.712389, 6.2831855, str_)
+                        c.arc(ui.canvas.Pt.new(354.0, 84.0), 15.4, 0.0, 1.5707964, str_)
+                        c.arc(ui.canvas.Pt.new(16.0, 84.0), 15.4, 1.5707964, 3.1415927, stl)
+                    }
+                }
+            }
+            v.col("cardslot", ui.Box { h: .Fill, pad: ui.Insets { left: 16.0, top: 610.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("cardw", ui.Box { w: .Fixed(370.0), h: .Fixed(256.7), style: cardst }) { mut v =>
+                }
+            }
+            v.col("cardtitleslot", ui.Box { h: .Fill, pad: ui.Insets { left: 32.0, top: 633.7, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.text("cardtitle", "TODAY", cardlab)
+            }
+            v.col("cardinfoslot", ui.Box { h: .Fill, pad: ui.Insets { left: 354.7, top: 630.7, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("cardinfow", ui.Box { w: .Fixed(14.6), h: .Fixed(14.6) }) { mut v =>
+                    v.canvas_static("cardinfo", ui.Size { w: 14.6, h: 14.6 }) { mut c =>
+                        icon_info(mut c, 0.0, 0.0, 14.6, Rgb.ui(MUTED))
+                    }
+                }
+            }
+            v.col("y100", ui.Box { h: .Fill, pad: ui.Insets { left: 32.3, top: 671.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.text("y100t", "100", tickst)
+            }
+            v.col("y60", ui.Box { h: .Fill, pad: ui.Insets { left: 37.3, top: 732.4, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.text("y60t", "60", tickst)
+            }
+            v.col("y30", ui.Box { h: .Fill, pad: ui.Insets { left: 37.0, top: 778.7, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.text("y30t", "30", tickst)
+            }
+            v.col("y0", ui.Box { h: .Fill, pad: ui.Insets { left: 42.0, top: 818.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.text("y0t", "0", tickst)
+            }
+            v.col("x00", ui.Box { h: .Fill, pad: ui.Insets { left: 60.0, top: 826.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.text("x00t", "00:00", tickst)
+            }
+            v.col("x06", ui.Box { h: .Fill, pad: ui.Insets { left: 150.0, top: 826.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.text("x06t", "06:00", tickst)
+            }
+            v.col("x12", ui.Box { h: .Fill, pad: ui.Insets { left: 249.0, top: 826.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.text("x12t", "12:00", tickst)
+            }
+            v.col("x18", ui.Box { h: .Fill, pad: ui.Insets { left: 283.0, top: 826.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.text("x18t", "18:54", tickst)
+            }
+            v.col("plotslot0", ui.Box { h: .Fill }) { mut v =>
+                v.row("plotw0", ui.Box { w: .Fixed(402.0), h: .Fixed(874.0) }) { mut v =>
+                    v.canvas_static("plot0", ui.Size { w: 402.0, h: 874.0 }) { mut c =>
+                        sp_0(mut c)
+                    }
+                }
+            }
+            v.col("plotslot1", ui.Box { h: .Fill }) { mut v =>
+                v.row("plotw1", ui.Box { w: .Fixed(402.0), h: .Fixed(874.0) }) { mut v =>
+                    v.canvas_static("plot1", ui.Size { w: 402.0, h: 874.0 }) { mut c =>
+                        sp_1(mut c)
+                    }
+                }
+            }
+            v.col("plotslot2", ui.Box { h: .Fill }) { mut v =>
+                v.row("plotw2", ui.Box { w: .Fixed(402.0), h: .Fixed(874.0) }) { mut v =>
+                    v.canvas_static("plot2", ui.Size { w: 402.0, h: 874.0 }) { mut c =>
+                        sp_2(mut c)
+                    }
+                }
+            }
+            v.col("plotslot3", ui.Box { h: .Fill }) { mut v =>
+                v.row("plotw3", ui.Box { w: .Fixed(402.0), h: .Fixed(874.0) }) { mut v =>
+                    v.canvas_static("plot3", ui.Size { w: 402.0, h: 874.0 }) { mut c =>
+                        sp_3(mut c)
+                    }
+                }
+            }
+            v.col("plotslot4", ui.Box { h: .Fill }) { mut v =>
+                v.row("plotw4", ui.Box { w: .Fixed(402.0), h: .Fixed(874.0) }) { mut v =>
+                    v.canvas_static("plot4", ui.Size { w: 402.0, h: 874.0 }) { mut c =>
+                        sp_4(mut c)
+                    }
+                }
+            }
+            v.col("pslot", ui.Box { h: .Fill, pad: ui.Insets { left: 328.0, top: 785.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("pw", ui.Box { w: .Fixed(61.7), h: .Fixed(60.7), style: pfill }) { mut v =>
+                    v.stack("pstack", ui.Box { h: .Fill }) { mut v =>
+                        v.col("pgslot", ui.Box { h: .Fill, justify: .Center, align: .Center }) { mut v =>
+                            v.text("pglyph", "P", pgst)
+                        }
+                        v.col("prslot", ui.Box { h: .Fill, justify: .Center, align: .Center }) { mut v =>
+                            v.canvas_static("pring", ui.Size { w: 44.0, h: 44.0 }) { mut c =>
+                                let st = ui.canvas.StrokeStyle { ink: ui.Color.srgb(0u8, 147u8, 231u8, 1.0), width: 1.6 }
+                                c.arc(ui.canvas.Pt.new(22.0, 22.0), 20.0, 0.0, 6.2831855, st)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

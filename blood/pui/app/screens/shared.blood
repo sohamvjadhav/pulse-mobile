@@ -1,0 +1,231 @@
+namespace pulse_ui
+
+// Shared Pulse screen definitions: colour type and palette, screen message/state, page
+// constants, and the label/card/status-bar/top-bar helpers used by home and stress.
+// (Sleep/recovery/strain/pulse-age carry their own Sl* set in sleep.blood.)
+
+pub const PAGE_PAD: f32 = 16.0
+pub const CARD_GAP: f32 = 12.0
+
+@derive(Copy) pub struct Rgb { pub r: u8, pub g: u8, pub b: u8 }
+
+pub const BG_TOP: Rgb = Rgb { r: 29u8, g: 37u8, b: 41u8 }
+pub const BG_MID: Rgb = Rgb { r: 22u8, g: 28u8, b: 32u8 }
+pub const BG: Rgb = Rgb { r: 19u8, g: 25u8, b: 29u8 }
+pub const CARD: Rgb = Rgb { r: 39u8, g: 42u8, b: 45u8 }
+pub const CARD_HI: Rgb = Rgb { r: 40u8, g: 43u8, b: 46u8 }
+pub const FOREGROUND: Rgb = Rgb { r: 255u8, g: 255u8, b: 255u8 }
+pub const MUTED: Rgb = Rgb { r: 154u8, g: 163u8, b: 170u8 }
+pub const SLEEP: Rgb = Rgb { r: 123u8, g: 161u8, b: 187u8 }
+pub const RECOVERY: Rgb = Rgb { r: 21u8, g: 234u8, b: 5u8 }
+pub const STRAIN: Rgb = Rgb { r: 0u8, g: 147u8, b: 231u8 }
+pub const WARNING: Rgb = Rgb { r: 255u8, g: 167u8, b: 34u8 }
+pub const DIAL_TRACK: Rgb = Rgb { r: 53u8, g: 61u8, b: 63u8 }
+
+pub fn Rgb.ui(c: Rgb) -> ui.Color { ui.Color.srgb(c.r, c.g, c.b, 1.0) }
+
+pub struct Dial { pub key: str, pub value: str, pub label: str, pub ring: Rgb, pub pct: f32 }
+
+@derive(Copy, Eq) pub enum ScreenMsg { Noop }
+
+@derive(Copy) pub struct ScreenState {}
+
+priv fn label_style(mut v: ui.View<ScreenMsg>, size: f32, face: u8, c: Rgb) -> ui.StyleId {
+    v.style(ui.Style { font: ui.Font.sized(size, face), color: .Some(Rgb.ui(c)) })
+}
+
+priv fn card_style(mut v: ui.View<ScreenMsg>, fill: Rgb, radius: f32) -> ui.StyleId {
+    v.style(ui.Style { bg: .Some(Rgb.ui(fill)), radius: radius })
+}
+
+/// One ring dial: track arc, value arc, value text and label, as HomeScreen's ScoreDial.
+priv fn dial(mut v: ui.View<ScreenMsg>, key: str, d: Dial, cx: f32) {
+    let size = ui.Size { w: 88.0, h: 88.0 }
+    v.canvas_static(key, size) { mut c =>
+        let center = ui.canvas.Pt.new(44.0, 44.0)
+        let track = ui.canvas.StrokeStyle { ink: Rgb.ui(DIAL_TRACK), width: 5.3 }
+        let ink = ui.canvas.StrokeStyle { ink: Rgb.ui(d.ring), width: 5.3 }
+        let start = -1.5707964
+        let end = start + 6.2831855 * (d.pct / 100.0)
+        c.arc(center, 41.2, start, end, ink)
+        c.arc(center, 41.2, end, start + 6.2831855, track)
+    }
+}
+
+priv fn lerp3(r0: f32, g0: f32, b0: f32, r1: f32, g1: f32, b1: f32, t: f32) -> Rgb {
+    let tt = if t < 0.0 { 0.0 } else { if t > 1.0 { 1.0 } else { t } }
+    Rgb { r: (r0 + (r1 - r0) * tt).to_u8(), g: (g0 + (g1 - g0) * tt).to_u8(), b: (b0 + (b1 - b0) * tt).to_u8() }
+}
+
+/// The page ground, sampled down the reference's left margin at fourteen heights and joined linearly:
+/// (27,35,39) at the top to (14,18,20) at the bottom. It is not a straight ramp; it falls faster above
+/// the first card than below it.
+priv fn ground_at(y: f32) -> Rgb {
+    if y < 100.0 { return lerp3(27.0, 35.0, 39.0, 26.0, 33.0, 37.0, (y - 40.0) / 60.0) }
+    if y < 160.0 { return lerp3(26.0, 33.0, 37.0, 25.0, 31.0, 35.0, (y - 100.0) / 60.0) }
+    if y < 220.0 { return lerp3(25.0, 31.0, 35.0, 23.0, 29.0, 33.0, (y - 160.0) / 60.0) }
+    if y < 280.0 { return lerp3(23.0, 29.0, 33.0, 20.0, 26.0, 30.0, (y - 220.0) / 60.0) }
+    if y < 340.0 { return lerp3(20.0, 26.0, 30.0, 20.0, 26.0, 30.0, (y - 280.0) / 60.0) }
+    if y < 400.0 { return lerp3(20.0, 26.0, 30.0, 20.0, 26.0, 29.0, (y - 340.0) / 60.0) }
+    if y < 460.0 { return lerp3(20.0, 26.0, 29.0, 19.0, 25.0, 28.0, (y - 400.0) / 60.0) }
+    if y < 520.0 { return lerp3(19.0, 25.0, 28.0, 18.0, 23.0, 27.0, (y - 460.0) / 60.0) }
+    if y < 580.0 { return lerp3(18.0, 23.0, 27.0, 18.0, 23.0, 26.0, (y - 520.0) / 60.0) }
+    if y < 640.0 { return lerp3(18.0, 23.0, 26.0, 17.0, 23.0, 26.0, (y - 580.0) / 60.0) }
+    if y < 700.0 { return lerp3(17.0, 23.0, 26.0, 16.0, 22.0, 25.0, (y - 640.0) / 60.0) }
+    if y < 760.0 { return lerp3(16.0, 22.0, 25.0, 16.0, 21.0, 24.0, (y - 700.0) / 60.0) }
+    if y < 820.0 { return lerp3(16.0, 21.0, 24.0, 14.0, 18.0, 20.0, (y - 760.0) / 60.0) }
+    lerp3(14.0, 18.0, 20.0, 13.0, 17.0, 19.0, (y - 820.0) / 54.0)
+}
+
+/// A chevron pointing right, as two canvas strokes.
+priv fn chevron(mut v: ui.View<ScreenMsg>, key: str, ink: Rgb) {
+    v.canvas_static(key, ui.Size { w: 14.0, h: 14.0 }) { mut c =>
+        icon_chevron_right(mut c, 0.0, 0.0, 14.0, Rgb.ui(ink))
+    }
+}
+
+/// lucide `heart` from the app's own icon set, stroked thick so it reads as the filled heart the
+/// reference shows (the path data is the package's, not a hand-drawn shape).
+priv fn heart_solid(mut c: ui.canvas.Ctx, x: f32, y: f32, size: f32, ink: ui.Color) {
+    let s = size / 24.0
+    let st = ui.canvas.StrokeStyle { ink: ink, width: 6.5 * s }
+    c.cubic_bezier(ui.canvas.Pt.new(x + 19.0 * s, y + 14.0 * s), ui.canvas.Pt.new(x + 20.49 * s, y + 12.54 * s), ui.canvas.Pt.new(x + 22.0 * s, y + 10.79 * s), ui.canvas.Pt.new(x + 22.0 * s, y + 8.5 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 22.0 * s, y + 8.5 * s), ui.canvas.Pt.new(x + 22.0 * s, y + 5.4624 * s), ui.canvas.Pt.new(x + 19.5376 * s, y + 3.0 * s), ui.canvas.Pt.new(x + 16.5 * s, y + 3.0 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 16.5 * s, y + 3.0 * s), ui.canvas.Pt.new(x + 14.74 * s, y + 3.0 * s), ui.canvas.Pt.new(x + 13.5 * s, y + 3.5 * s), ui.canvas.Pt.new(x + 12.0 * s, y + 5.0 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 12.0 * s, y + 5.0 * s), ui.canvas.Pt.new(x + 10.5 * s, y + 3.5 * s), ui.canvas.Pt.new(x + 9.26 * s, y + 3.0 * s), ui.canvas.Pt.new(x + 7.5 * s, y + 3.0 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 7.5 * s, y + 3.0 * s), ui.canvas.Pt.new(x + 4.4624 * s, y + 3.0 * s), ui.canvas.Pt.new(x + 2.0 * s, y + 5.4624 * s), ui.canvas.Pt.new(x + 2.0 * s, y + 8.5 * s), st)
+    c.cubic_bezier(ui.canvas.Pt.new(x + 2.0 * s, y + 8.5 * s), ui.canvas.Pt.new(x + 2.0 * s, y + 10.8 * s), ui.canvas.Pt.new(x + 3.5 * s, y + 12.55 * s), ui.canvas.Pt.new(x + 5.0 * s, y + 14.0 * s), st)
+    c.line(ui.canvas.Pt.new(x + 5.0 * s, y + 14.0 * s), ui.canvas.Pt.new(x + 12.0 * s, y + 21.0 * s), st)
+    c.line(ui.canvas.Pt.new(x + 12.0 * s, y + 21.0 * s), ui.canvas.Pt.new(x + 19.0 * s, y + 14.0 * s), st)
+}
+
+/// The iOS status bar as the reference capture shows it: the clock, the island, the signal bars,
+/// the wifi arcs and the charging battery, each at the box measured off the screenshot.
+priv fn status_bar(mut v: ui.View<ScreenMsg>, t: ui.StyleId, white: ui.StyleId, island: ui.StyleId, batout: ui.StyleId, batfill: ui.StyleId) {
+    v.stack("statusbar", ui.Box { h: .Fill }) { mut v =>
+        v.col("islots", ui.Box { h: .Fill, pad: ui.Insets { left: 136.7, top: 10.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.row("island", ui.Box { w: .Fixed(126.7), h: .Fixed(33.3), style: island }) { mut v =>
+            }
+        }
+        v.col("tslots", ui.Box { h: .Fill, pad: ui.Insets { left: 55.0, top: 22.5, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.text("clock", "9:41", t)
+        }
+        // signal bars, bottoms all on 38.3
+        v.col("barslot", ui.Box { h: .Fill, pad: ui.Insets { left: 289.0, top: 26.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.row("bars", ui.Box { h: .Fixed(12.3), gap: 1.9, align: .End }) { mut v =>
+                v.col("b1", ui.Box { w: .Fixed(3.3), h: .Fixed(4.3), style: white }) { mut v => }
+                v.col("b2", ui.Box { w: .Fixed(3.3), h: .Fixed(6.6), style: white }) { mut v => }
+                v.col("b3", ui.Box { w: .Fixed(3.3), h: .Fixed(9.3), style: white }) { mut v => }
+                v.col("b4", ui.Box { w: .Fixed(3.3), h: .Fixed(12.3), style: white }) { mut v => }
+            }
+        }
+        v.col("wifislot", ui.Box { h: .Fill, pad: ui.Insets { left: 315.0, top: 26.3, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.row("wiw", ui.Box { w: .Fixed(17.0), h: .Fixed(12.0) }) { mut v =>
+                v.canvas_static("wifi", ui.Size { w: 17.0, h: 12.0 }) { mut c =>
+                    let st = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 255u8, 255u8, 1.0), width: 1.7 }
+                    let ctr = ui.canvas.Pt.new(8.5, 11.4)
+                    c.arc(ctr, 8.0, 3.60, 5.82, st)
+                    c.arc(ctr, 4.9, 3.52, 5.90, st)
+                    c.arc(ctr, 2.0, 3.30, 6.12, st)
+                }
+            }
+        }
+        v.col("batslot", ui.Box { h: .Fill, pad: ui.Insets { left: 340.0, top: 26.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.row("bat", ui.Box { w: .Fixed(25.0), h: .Fixed(12.7), style: batout }) { mut v =>
+                v.col("batpad", ui.Box { h: .Fill, pad: ui.Insets { left: 1.3, top: 1.3, right: 0.0, bottom: 0.0 } }) { mut v =>
+                    v.row("batfill", ui.Box { w: .Fixed(19.0), h: .Fixed(10.1), style: batfill }) { mut v =>
+                    }
+                }
+            }
+        }
+        v.col("nubslot", ui.Box { h: .Fill, pad: ui.Insets { left: 366.3, top: 30.6, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.row("nub", ui.Box { w: .Fixed(1.9), h: .Fixed(5.5), style: batout }) { mut v =>
+            }
+        }
+    }
+}
+
+/// The top bar, measured off the reference screenshot: the avatar's glyph, the streak pill, the
+/// date switcher with its two arrow ends, the sync age, the band and its dot, each at the
+/// reference's box. It floats over the scroll content, as the app's header does.
+priv fn top_bar(mut v: ui.View<ScreenMsg>, capm: ui.StyleId, white: ui.StyleId, pill: ui.StyleId, chip: ui.StyleId, streakn: ui.StyleId, today: ui.StyleId) {
+    let dateouter = v.style(ui.Style { bg: .Some(ui.Color.srgb(36u8, 43u8, 47u8, 1.0)), radius: 15.0 })
+    let agetext = v.style(ui.Style { font: ui.Font.sized(14.5, ui.FACE_TABULAR_MONO), color: .Some(Rgb.ui(MUTED)) })
+    v.stack("bar", ui.Box { h: .Fill }) { mut v =>
+        // avatar glyph: reference x 17.3..44.6, y 70.3..97.6
+        v.col("avatarslot", ui.Box { h: .Fill, pad: ui.Insets { left: 14.4, top: 67.5, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.row("avatarwrap", ui.Box { w: .Fixed(33.0), h: .Fixed(33.0) }) { mut v =>
+                v.canvas_static("avatar", ui.Size { w: 33.0, h: 33.0 }) { mut c =>
+                    icon_circle_user_round(mut c, 0.0, 0.0, 33.0, Rgb.ui(FOREGROUND))
+                }
+            }
+        }
+        // streak pill: reference x 43..102, y 70..98, ground 27,35,39
+        v.col("streakslot", ui.Box { h: .Fill, pad: ui.Insets { left: 43.0, top: 70.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.row("streak", ui.Box { w: .Fixed(59.0), h: .Fixed(28.0), style: chip, align: .Center }) { mut v =>
+                v.col("flamepad", ui.Box { w: .Fixed(15.5), h: .Fixed(28.0) }) { mut v =>
+                }
+                v.row("flamewrap", ui.Box { w: .Fixed(12.0), h: .Fixed(16.0) }) { mut v =>
+                    v.canvas_static("flame", ui.Size { w: 12.0, h: 16.0 }) { mut c =>
+                        icon_flame(mut c, 0.0, 0.0, 14.5, ui.Color.srgb(252u8, 99u8, 56u8, 1.0))
+                    }
+                }
+                v.row("numpad", ui.Box { w: .Fixed(7.6), h: .Fixed(28.0) }) { mut v =>
+                }
+                v.text("n", "23", streakn)
+            }
+        }
+        // date switcher: reference outer x 124..278, y 69..99; the TODAY segment x 165..236.7
+        v.col("dateslot", ui.Box { h: .Fill, pad: ui.Insets { left: 124.0, top: 69.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.stack("datepill", ui.Box { w: .Fixed(154.0), h: .Fixed(30.0), style: dateouter }) { mut v =>
+                v.col("segpos", ui.Box { h: .Fill, pad: ui.Insets { left: 41.0, top: 1.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                    v.row("seg", ui.Box { w: .Fixed(71.7), h: .Fixed(28.0), style: pill, justify: .Center, align: .Center }) { mut v =>
+                        v.text("d", "TODAY", today)
+                    }
+                }
+                v.col("lslot", ui.Box { h: .Fill, pad: ui.Insets { left: 10.0, top: 0.0, right: 0.0, bottom: 0.0 }, justify: .Center }) { mut v =>
+                    v.row("lw", ui.Box { w: .Fixed(8.0), h: .Fixed(12.0) }) { mut v =>
+                        v.canvas_static("l", ui.Size { w: 8.0, h: 12.0 }) { mut c =>
+                            let st = ui.canvas.StrokeStyle { ink: ui.Color.srgb(169u8, 174u8, 179u8, 1.0), width: 1.8 }
+                            c.line(ui.canvas.Pt.new(6.5, 1.0), ui.canvas.Pt.new(1.5, 6.0), st)
+                            c.line(ui.canvas.Pt.new(1.5, 6.0), ui.canvas.Pt.new(6.5, 11.0), st)
+                        }
+                    }
+                }
+                v.col("rslot", ui.Box { h: .Fill, pad: ui.Insets { left: 134.0, top: 0.0, right: 0.0, bottom: 0.0 }, justify: .Center }) { mut v =>
+                    v.row("rw", ui.Box { w: .Fixed(8.0), h: .Fixed(12.0) }) { mut v =>
+                        v.canvas_static("r", ui.Size { w: 8.0, h: 12.0 }) { mut c =>
+                            let st = ui.canvas.StrokeStyle { ink: ui.Color.srgb(169u8, 174u8, 179u8, 1.0), width: 1.8 }
+                            c.line(ui.canvas.Pt.new(1.5, 1.0), ui.canvas.Pt.new(6.5, 6.0), st)
+                            c.line(ui.canvas.Pt.new(6.5, 6.0), ui.canvas.Pt.new(1.5, 11.0), st)
+                        }
+                    }
+                }
+            }
+        }
+        // sync age: reference x 332.7..349
+        v.col("ageslot", ui.Box { h: .Fill, pad: ui.Insets { left: 320.7, top: 72.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.row("agew", ui.Box { w: .Fixed(29.0), h: .Fixed(22.0), justify: .End, align: .Center }) { mut v =>
+                v.text("m", "1m", agetext)
+            }
+        }
+        // the band and its dot: reference glyph x 365.3..378.6, dot 382..390 at y 68..76
+        v.col("bandslot", ui.Box { h: .Fill, pad: ui.Insets { left: 360.9, top: 73.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.stack("band", ui.Box { w: .Fixed(22.0), h: .Fixed(22.0) }) { mut v =>
+                v.canvas_static("bandi", ui.Size { w: 22.0, h: 22.0 }) { mut c =>
+                    icon_band(mut c, 0.0, 0.0, 22.0, Rgb.ui(FOREGROUND))
+                }
+                v.canvas_static("dot", ui.Size { w: 22.0, h: 22.0 }) { mut c =>
+                    let dot = ui.canvas.StrokeStyle { ink: ui.Color.srgb(0u8, 241u8, 159u8, 1.0), width: 8.0 }
+                    c.arc(ui.canvas.Pt.new(25.1, -1.0), 4.0, 0.0, 6.2831855, dot)
+                }
+            }
+        }
+    }
+}
+
+/// An uppercase label with the app's tracking (tracking-[0.1em] at 12 px is 1.2 pt).
+priv fn tracked(mut v: ui.View<ScreenMsg>, size: f32, face: u8, ink: Rgb) -> ui.StyleId {
+    v.style(ui.Style { font: ui.Font { size_pt: size, face: face, letter_spacing: size * 0.1 }, color: .Some(Rgb.ui(ink)) })
+}
+

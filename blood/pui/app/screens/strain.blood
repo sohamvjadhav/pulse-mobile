@@ -1,0 +1,193 @@
+namespace pulse_ui
+
+/// The Pulse strain screen, drawn from docs/screenshots/04-strain.png (402x874 pt at 3x). The card
+/// runs past the fold, so it is laid out to the bottom edge and clipped there by the screen.
+pub fn draw_strain(s: SleepState, mut v: ui.View<SleepMsg>) {
+    let today = sl_txt(mut v, 12.0, ui.FACE_BOLD, SL_FG, 1.05)
+    let lab = sl_txt(mut v, 12.0, ui.FACE_BOLD, SL_FG, 1.1)
+    let value = sl_txt(mut v, 20.0, SL_FACE_NUM_BOLD, SL_FG, 0.0)
+    // distance value/sub: the capture kerns "7." by about -1.7pt at 20pt (-1.0 at 12pt);
+    // Blood's metrics carry no kern pairs, so the pair is set with negative tracking here.
+    let valued = sl_txt(mut v, 20.0, SL_FACE_NUM_BOLD, SL_FG, -0.57)
+    let subd = sl_txt(mut v, 12.0, ui.FACE_MEDIUM, SL_MUTED, -0.34)
+    let unitst = sl_txt(mut v, 12.5, SL_FACE_NUM_BOLD, SL_FG2, 0.0)
+    let sub = sl_txt(mut v, 12.0, ui.FACE_MEDIUM, SL_MUTED, 0.0)
+    let dialval = sl_txt(mut v, 67.5, SL_FACE_NUM_BOLD, SL_FG, 0.0)
+    let dialpct = sl_txt(mut v, 37.0, SL_FACE_NUM_BOLD, SL_FG, 0.0)
+    let diallab = sl_txt(mut v, 12.0, ui.FACE_BOLD, SL_FG, 1.2)
+    let sbtime = v.style(ui.Style { font: ui.Font { size_pt: 17.0, face: ui.FACE_SEMIBOLD }, color: .Some(ui.Color.srgb(255u8, 255u8, 255u8, 1.0)) })
+    let sbwhite = v.style(ui.Style { bg: .Some(ui.Color.srgb(255u8, 255u8, 255u8, 1.0)) })
+    let island = v.style(ui.Style { bg: .Some(ui.Color.srgb(0u8, 0u8, 0u8, 1.0)), radius: 17.0 })
+    let batout = v.style(ui.Style { bg: .Some(ui.Color.srgb(120u8, 126u8, 130u8, 1.0)), radius: 4.0 })
+    let batfill = v.style(ui.Style { bg: .Some(ui.Color.srgb(52u8, 199u8, 89u8, 1.0)), radius: 2.4 })
+    let cardst = sl_fill(mut v, SL_CARD, 16.0)
+    let cardedge = sl_fill(mut v, SL_CARD_EDGE, 0.0)
+    let sepst = sl_fill(mut v, SL_BORDER, 0.0)
+    let notchst = v.style(ui.Style { bg: .Some(SlRgb.ui(SL_CARD)), radius: 3.0, rotation: 45.0 })
+    let pface = v.style(ui.Style { bg: .Some(ui.Color.srgb(31u8, 36u8, 54u8, 1.0)), radius: 22.0, border_w: 1.0, border: .Some(ui.Color.srgb(75u8, 77u8, 108u8, 1.0)) })
+    let ptext = v.style(ui.Style { font: ui.Font.sized(20.0, ui.FACE_BOLD), color: .Some(SlRgb.ui(SL_FG)) })
+    let blue = SlRgb { r: 0u8, g: 147u8, b: 231u8 }
+    let band = SlRgb { r: 90u8, g: 94u8, b: 97u8 }
+
+    v.stack("root", ui.Box { h: .Fill }) { mut v =>
+        v.col("ground", ui.Box { h: .Fill }) { mut v =>
+            for i in 0..44u64 {
+                let c = sl_ground_at(i.to_f32() * 20.0 + 10.0)
+                let bandst = v.style(ui.Style { bg: .Some(SlRgb.ui(c)) })
+                v.rect("g${i}", ui.Box { h: .Fixed(20.0), style: bandst })
+            }
+        }
+        v.stack("layer", ui.Box { h: .Fill }) { mut v =>
+            // summary card: x 16..386, from y 418 to past the fold
+            v.col("cardslot", ui.Box { h: .Fill, pad: ui.Insets { left: 16.0, top: 418.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("cardw", ui.Box { w: .Fixed(370.0), h: .Fixed(460.0), style: cardst }) { mut v => }
+            }
+            v.col("cardedge", ui.Box { h: .Fill, pad: ui.Insets { left: 16.0, top: 418.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("ew", ui.Box { w: .Fixed(370.0), h: .Fixed(1.0), style: cardedge }) { mut v => }
+            }
+            v.col("notchslot", ui.Box { h: .Fill, pad: ui.Insets { left: 193.0, top: 411.3, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("nw", ui.Box { w: .Fixed(16.0), h: .Fixed(16.0), style: notchst }) { mut v => }
+            }
+            // separators every 57 from 474
+            for i in 0..7u64 {
+                let y = 474.0 + i.to_f32() * 57.0
+                v.col("sep${i}", ui.Box { h: .Fill, pad: ui.Insets { left: 32.0, top: y, right: 0.0, bottom: 0.0 } }) { mut v =>
+                    v.row("sw", ui.Box { w: .Fixed(338.0), h: .Fixed(1.0), style: sepst }) { mut v => }
+                }
+            }
+            // row 1: STRAIN TARGET, its info circle and the target range
+            v.col("r0i", ui.Box { h: .Fill, pad: ui.Insets { left: 32.0, top: 437.8, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("w", ui.Box { w: .Fixed(20.0), h: .Fixed(20.0) }) { mut v =>
+                    v.canvas_static("ic", ui.Size { w: 20.0, h: 20.0 }) { mut c =>
+                        icon_flame(mut c, 0.0, 0.0, 20.0, SlRgb.ui(SL_MUTED))
+                    }
+                }
+            }
+            sl_caption(mut v, "r0l", "STRAIN TARGET", 440.8, 64.2, lab)
+            v.col("r0info", ui.Box { h: .Fill, pad: ui.Insets { left: 222.0, top: 439.7, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("iw", ui.Box { w: .Fixed(16.7), h: .Fixed(16.7) }) { mut v =>
+                    v.canvas_static("ii", ui.Size { w: 16.7, h: 16.7 }) { mut c =>
+                        icon_info(mut c, 0.0, 0.0, 16.7, ui.Color.srgb(132u8, 136u8, 140u8, 1.0))
+                    }
+                }
+            }
+            v.col("r0v", ui.Box { h: .Fill, pad: ui.Insets { left: 240.0, top: 435.8, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("vw", ui.Box { w: .Fixed(85.3), h: .Fixed(18.0), justify: .End }) { mut v =>
+                    v.text("n", "56 - 95%", value)
+                }
+            }
+            strain_row(mut v, "r1", 0u8, "HEART RATE ZONES 1-3", "0:48", "", "1:07", 1u8, 492.8, lab, value, unitst, sub)
+            strain_row(mut v, "r2", 0u8, "HEART RATE ZONES 4-5", "0:04", "", "0:05", 1u8, 549.8, lab, value, unitst, sub)
+            strain_row(mut v, "r3", 1u8, "STRENGTH ACTIVITY TIME", "0:00", "", "0:05", 1u8, 606.8, lab, value, unitst, sub)
+            strain_row(mut v, "r4", 2u8, "STEPS", "9,223", "", "9,805", 1u8, 663.8, lab, value, unitst, sub)
+            strain_row(mut v, "r5", 3u8, "DISTANCE", "7.46", "km", "7.99", 1u8, 720.8, lab, valued, unitst, subd)
+            strain_row(mut v, "r6", 4u8, "FLOORS", "2", "", "6", 2u8, 777.8, lab, value, unitst, sub)
+            strain_row(mut v, "r7", 5u8, "ACTIVE MINUTES", "0:45", "", "0:57", 3u8, 834.8, lab, value, unitst, sub)
+            // the floating coach button, over the card
+            v.col("pslot", ui.Box { h: .Fill, pad: ui.Insets { left: 330.0, top: 784.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("pw", ui.Box { w: .Fixed(58.0), h: .Fixed(62.0), style: pface, justify: .Center, align: .Center }) { mut v =>
+                    v.stack("pstack", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+                        v.row("pt", ui.Box { w: .Fill, h: .Fill, justify: .Center, align: .Center }) { mut v =>
+                            v.text("p", "P", ptext)
+                        }
+                        v.canvas_static("pring", ui.Size { w: 58.0, h: 62.0 }) { mut c =>
+                            let st = ui.canvas.StrokeStyle { ink: ui.Color.srgb(106u8, 126u8, 218u8, 1.0), width: 1.4 }
+                            c.arc(ui.canvas.Pt.new(29.0, 31.0), 15.0, 0.0, 6.2831855, st)
+                        }
+                    }
+                }
+            }
+            sl_header(mut v, today)
+            // hero ring: track, the 56-95% target band, the 44% fill, and the white tick at the band's centre
+            v.col("ringslot", ui.Box { h: .Fill, pad: ui.Insets { left: 75.0, top: 140.3, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("ringw", ui.Box { w: .Fixed(252.0), h: .Fixed(252.0) }) { mut v =>
+                    v.canvas_static("ring", ui.Size { w: 252.0, h: 252.0 }) { mut c =>
+                        let centre = ui.canvas.Pt.new(126.0, 126.0)
+                        let a0 = -1.5707964 + 0.0698132
+                        let full = 6.1435590
+                        let track = ui.canvas.StrokeStyle { ink: SlRgb.ui(SL_TRACK), width: 17.4 }
+                        let bandst = ui.canvas.StrokeStyle { ink: SlRgb.ui(band), width: 17.4 }
+                        let ink = ui.canvas.StrokeStyle { ink: SlRgb.ui(blue), width: 17.7 }
+                        let tick = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 255u8, 255u8, 1.0), width: 17.0 }
+                        c.arc(centre, 126.3, a0, a0 + full, track)
+                        c.arc(centre, 126.3, a0 + full * 0.568, a0 + full * 0.95, bandst)
+                        c.arc(centre, 126.3, a0, a0 + full * 0.44, ink)
+                        c.arc(centre, 126.3, a0 + full * 0.7545, a0 + full * 0.7645, tick)
+                    }
+                }
+            }
+            v.col("wmslot", ui.Box { h: .Fill, pad: ui.Insets { left: 166.0, top: 211.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("wmw", ui.Box { w: .Fixed(70.2), h: .Fixed(14.9) }) { mut v =>
+                    v.canvas_static("wm", ui.Size { w: 70.2, h: 14.9 }) { mut c =>
+                        icon_wordmark(mut c, 0.0, 0.0, 14.86, SlRgb.ui(SL_FG2))
+                    }
+                }
+            }
+            sl_caption(mut v, "d44", "44", 226.05, 146.6, dialval)
+            sl_caption(mut v, "dpct", "%", 256.6, 226.3, dialpct)
+            v.row("rl", ui.Box { h: .Fixed(20.0), pad: ui.Insets { left: 0.0, top: 310.3, right: 0.0, bottom: 0.0 }, justify: .Center }) { mut v =>
+                v.text("r", "STRAIN", diallab)
+            }
+        }
+        sl_status_bar(mut v, sbtime, sbwhite, island, batout, batfill)
+    }
+}
+
+/// One strain row: icon, label, value (with an optional unit), sub under it, mark, chevron.
+priv fn strain_row(mut v: ui.View<SleepMsg>, key: str, icon: u8, label: str, value: str, unit: str, subv: str, mark: u8, top: f32, capst: ui.StyleId, valst: ui.StyleId, unitst: ui.StyleId, subst: ui.StyleId) {
+    v.col("${key}i", ui.Box { h: .Fill, pad: ui.Insets { left: 32.0, top: top, right: 0.0, bottom: 0.0 } }) { mut v =>
+        v.row("w", ui.Box { w: .Fixed(20.0), h: .Fixed(20.0) }) { mut v =>
+            v.canvas_static("ic", ui.Size { w: 20.0, h: 20.0 }) { mut c =>
+                if icon == 0u8 { icon_heart_pulse(mut c, 0.0, 0.0, 20.0, SlRgb.ui(SL_MUTED)) }
+                if icon == 1u8 { icon_dumbbell(mut c, 0.0, 0.0, 20.0, SlRgb.ui(SL_MUTED)) }
+                if icon == 2u8 { icon_footprints(mut c, 0.0, 0.0, 20.0, SlRgb.ui(SL_MUTED)) }
+                if icon == 3u8 { icon_route(mut c, 0.0, 0.0, 20.0, SlRgb.ui(SL_MUTED)) }
+                if icon == 4u8 { icon_building_2(mut c, 0.0, 0.0, 20.0, SlRgb.ui(SL_MUTED)) }
+                if icon == 5u8 { icon_timer(mut c, 0.0, 0.0, 20.0, SlRgb.ui(SL_MUTED)) }
+            }
+        }
+    }
+    sl_caption(mut v, "${key}l", label, top + 3.0, 64.2, capst)
+    let vleft = if unit.len() > 0u64 { 248.3 } else { 270.3 }
+    v.col("${key}v", ui.Box { h: .Fill, pad: ui.Insets { left: vleft, top: top - 9.8, right: 0.0, bottom: 0.0 } }) { mut v =>
+        v.row("vw", ui.Box { w: .Fixed(55.0), h: .Fixed(18.0), justify: .End }) { mut v =>
+            v.text("n", value, valst)
+        }
+    }
+    if unit.len() > 0u64 {
+        v.col("${key}u", ui.Box { h: .Fill, pad: ui.Insets { left: 308.7, top: top - 2.3, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.text("u", unit, unitst)
+        }
+    }
+    v.col("${key}s", ui.Box { h: .Fill, pad: ui.Insets { left: 290.0, top: top + 15.5, right: 0.0, bottom: 0.0 } }) { mut v =>
+        v.row("sw", ui.Box { w: .Fixed(35.3), h: .Fixed(16.0), justify: .End }) { mut v =>
+            v.text("s", subv, subst)
+        }
+    }
+    if mark == 3u8 {
+        // no marker on this row
+    } else if mark == 1u8 {
+        v.col("${key}m", ui.Box { h: .Fill, pad: ui.Insets { left: 335.0, top: top - 0.8, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.row("mw", ui.Box { w: .Fixed(6.0), h: .Fixed(6.0), style: sl_fill(mut v, SlRgb { r: 169u8, g: 174u8, b: 179u8 }, 3.0) }) { mut v => }
+        }
+    } else {
+        v.col("${key}m", ui.Box { h: .Fill, pad: ui.Insets { left: 334.7, top: top - 0.8, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.row("mw", ui.Box { w: .Fixed(6.6), h: .Fixed(6.0) }) { mut v =>
+                v.canvas_static("mk", ui.Size { w: 6.6, h: 6.0 }) { mut c =>
+                    if mark == 0u8 {
+                        c.tri_solid(ui.canvas.Pt.new(0.0, 6.0), ui.canvas.Pt.new(6.6, 6.0), ui.canvas.Pt.new(3.3, 0.0), SlRgb.ui(SlRgb { r: 22u8, g: 236u8, b: 6u8 }), 0u32)
+                    } else {
+                        c.tri_solid(ui.canvas.Pt.new(0.0, 0.0), ui.canvas.Pt.new(6.6, 0.0), ui.canvas.Pt.new(3.3, 6.0), SlRgb.ui(SlRgb { r: 243u8, g: 159u8, b: 32u8 }), 0u32)
+                    }
+                }
+            }
+        }
+    }
+    v.col("${key}c", ui.Box { h: .Fill, pad: ui.Insets { left: 354.3, top: top + 2.5, right: 0.0, bottom: 0.0 } }) { mut v =>
+        v.row("cw", ui.Box { w: .Fixed(15.3), h: .Fixed(15.3) }) { mut v =>
+            v.canvas_static("ch", ui.Size { w: 15.3, h: 15.3 }) { mut c =>
+                icon_chevron_right(mut c, 0.0, 0.0, 15.3, SlRgb.ui(SL_MUTED))
+            }
+        }
+    }
+}

@@ -1,0 +1,31 @@
+Package {
+    name: "pulse_blood"
+    entry: "pulse_blood.main"
+    caps: [.Clock, .Env, .Fs, .Process, .Stdio]
+    deps: [
+        Dep { name: "pulse_ui", source: .Path { path: "../app" }, caps: [.Clock, .Env, .Fs, .Process, .Stdio] },
+        Dep { name: "ui", source: .Path { path: "../ui" }, allow_ffi: true },
+        Dep { name: "ui.android", source: .Path { path: "../ui/android" }, allow_ffi: true },
+    ]
+    ffi: Ffi {
+        symbols: [
+            "blood_android_open",
+            "blood_android_close",
+            "blood_android_event",
+            "blood_android_snapshot",
+        ]
+        common: Link {
+            c_sources: [
+                "android/host/native_activity.c",
+                "android/host/vulkan_android.c",
+                "android/host/vulkan_text_android.c",
+                "android/host/text_android.c",
+                "android/host/text_atlas_android.c",
+                "android/host/bootstrap_android.c",
+            ]
+            include_dirs: ["android", "."]
+            c_flags: ["-std=c23"]
+            libs: ["android", "log", "m", "dl"]
+        }
+    }
+}

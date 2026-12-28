@@ -1,0 +1,395 @@
+namespace pulse_ui
+
+/// The Pulse sleep screen, ported from src/screens/sleep/SleepScreen.tsx and drawn from
+/// docs/screenshots/02-sleep.png (402x874 pt at 3x). Every box, gap, radius, ground and cap
+/// height below is measured off that capture; the comment beside each block is the number.
+pub const SL_PAGE_PAD: f32 = 16.0
+
+@derive(Copy) pub struct SlRgb { pub r: u8, pub g: u8, pub b: u8 }
+
+/// The page ground, sampled at three heights off the capture: (29,37,41) at 0, (21,27,31) at
+/// 266, (16,21,24) at 862. Bands between them interpolate, as the app's gradient does.
+pub const SL_BG_TOP: SlRgb = SlRgb { r: 29u8, g: 37u8, b: 41u8 }
+pub const SL_BG_MID: SlRgb = SlRgb { r: 21u8, g: 27u8, b: 31u8 }
+pub const SL_BG: SlRgb = SlRgb { r: 16u8, g: 21u8, b: 24u8 }
+pub const SL_CARD_TOP: SlRgb = SlRgb { r: 39u8, g: 42u8, b: 45u8 }
+pub const SL_CARD: SlRgb = SlRgb { r: 37u8, g: 40u8, b: 43u8 }
+pub const SL_CARD_EDGE: SlRgb = SlRgb { r: 64u8, g: 67u8, b: 69u8 }
+pub const SL_BORDER: SlRgb = SlRgb { r: 60u8, g: 63u8, b: 66u8 }
+pub const SL_FG: SlRgb = SlRgb { r: 255u8, g: 255u8, b: 255u8 }
+pub const SL_FG2: SlRgb = SlRgb { r: 186u8, g: 186u8, b: 192u8 }
+pub const SL_MUTED: SlRgb = SlRgb { r: 169u8, g: 174u8, b: 179u8 }
+pub const SL_INSET: SlRgb = SlRgb { r: 17u8, g: 22u8, b: 25u8 }
+pub const SL_SLEEP: SlRgb = SlRgb { r: 123u8, g: 161u8, b: 187u8 }
+pub const SL_TRACK: SlRgb = SlRgb { r: 51u8, g: 56u8, b: 60u8 }
+pub const SL_OPTIMAL: SlRgb = SlRgb { r: 0u8, g: 241u8, b: 159u8 }
+pub const SL_WARNING: SlRgb = SlRgb { r: 255u8, g: 167u8, b: 34u8 }
+pub const SL_COACH: SlRgb = SlRgb { r: 112u8, g: 149u8, b: 254u8 }
+pub const SL_INSIGHT_FROM: SlRgb = SlRgb { r: 75u8, g: 65u8, b: 140u8 }
+pub const SL_INSIGHT_TO: SlRgb = SlRgb { r: 52u8, g: 110u8, b: 140u8 }
+pub const SL_INFORING: SlRgb = SlRgb { r: 173u8, g: 175u8, b: 177u8 }
+
+pub fn SlRgb.ui(c: SlRgb) -> ui.Color { ui.Color.srgb(c.r, c.g, c.b, 1.0) }
+
+/// `Barlow` bold: the app's font-numeric bold face (FACE_USER, mapped to Barlow-700).
+pub const SL_FACE_NUM_BOLD: u8 = 16u8
+
+priv fn sl_lerp_u8(a: u8, b: u8, t: f32) -> u8 {
+    (a.to_f32() + (b.to_f32() - a.to_f32()) * t).to_u8()
+}
+
+priv fn sl_lerp_rgb(a: SlRgb, b: SlRgb, t: f32) -> SlRgb {
+    SlRgb { r: sl_lerp_u8(a.r, b.r, t), g: sl_lerp_u8(a.g, b.g, t), b: sl_lerp_u8(a.b, b.b, t) }
+}
+
+/// The ground at a point: piecewise linear through the three sampled stops.
+pub fn sl_ground_at(y: f32) -> SlRgb {
+    if y < 266.0 { return sl_lerp_rgb(SL_BG_TOP, SL_BG_MID, y / 266.0) }
+    let t = (y - 266.0) / 596.0
+    let c = if t > 1.0 { 1.0 } else { t }
+    sl_lerp_rgb(SL_BG_MID, SL_BG, c)
+}
+
+@derive(Copy, Eq) pub enum SleepMsg { Noop }
+
+@derive(Copy) pub struct SleepState {}
+
+/// A text style: size, face, ink, optional tracking (the app's tracking-[0.1em]).
+priv fn sl_txt(mut v: ui.View<SleepMsg>, size: f32, face: u8, ink: SlRgb, track: f32) -> ui.StyleId {
+    v.style(ui.Style { font: ui.Font { size_pt: size, face: face, letter_spacing: track }, color: .Some(SlRgb.ui(ink)) })
+}
+
+priv fn sl_fill(mut v: ui.View<SleepMsg>, c: SlRgb, radius: f32) -> ui.StyleId {
+    v.style(ui.Style { bg: .Some(SlRgb.ui(c)), radius: radius })
+}
+
+/// One text run whose cap top sits at `top`: the run box starts `0.25 em` above the cap for
+/// Figtree (ascent 0.95, cap 0.70) and `0.30 em` for Barlow (ascent 1.0).
+priv fn sl_caption(mut v: ui.View<SleepMsg>, key: str, s: str, top: f32, left: f32, st: ui.StyleId) {
+    v.col(key, ui.Box { h: .Fill, pad: ui.Insets { left: left, top: top, right: 0.0, bottom: 0.0 } }) { mut v =>
+        v.text("t", s, st)
+    }
+}
+
+priv fn sl_caption_num(mut v: ui.View<SleepMsg>, key: str, s: str, top: f32, left: f32, st: ui.StyleId) {
+    v.col(key, ui.Box { h: .Fill, pad: ui.Insets { left: left, top: top, right: 0.0, bottom: 0.0 } }) { mut v =>
+        v.text("t", s, st)
+    }
+}
+
+/// The iOS status bar as the capture shows it (identical on Home).
+priv fn sl_status_bar(mut v: ui.View<SleepMsg>, t: ui.StyleId, white: ui.StyleId, island: ui.StyleId, batout: ui.StyleId, batfill: ui.StyleId) {
+    v.stack("statusbar", ui.Box { h: .Fill }) { mut v =>
+        v.col("islots", ui.Box { h: .Fill, pad: ui.Insets { left: 136.7, top: 10.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.row("island", ui.Box { w: .Fixed(126.7), h: .Fixed(33.3), style: island }) { mut v =>
+            }
+        }
+        v.col("tslots", ui.Box { h: .Fill, pad: ui.Insets { left: 55.0, top: 22.5, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.text("clock", "9:41", t)
+        }
+        v.col("barslot", ui.Box { h: .Fill, pad: ui.Insets { left: 289.0, top: 26.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.row("bars", ui.Box { h: .Fixed(12.3), gap: 1.9, align: .End }) { mut v =>
+                v.col("b1", ui.Box { w: .Fixed(3.3), h: .Fixed(4.3), style: white }) { mut v => }
+                v.col("b2", ui.Box { w: .Fixed(3.3), h: .Fixed(6.6), style: white }) { mut v => }
+                v.col("b3", ui.Box { w: .Fixed(3.3), h: .Fixed(9.3), style: white }) { mut v => }
+                v.col("b4", ui.Box { w: .Fixed(3.3), h: .Fixed(12.3), style: white }) { mut v => }
+            }
+        }
+        v.col("wifislot", ui.Box { h: .Fill, pad: ui.Insets { left: 315.0, top: 26.3, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.row("wiw", ui.Box { w: .Fixed(17.0), h: .Fixed(12.0) }) { mut v =>
+                v.canvas_static("wifi", ui.Size { w: 17.0, h: 12.0 }) { mut c =>
+                    let st = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 255u8, 255u8, 1.0), width: 1.7 }
+                    let ctr = ui.canvas.Pt.new(8.5, 11.4)
+                    c.arc(ctr, 8.0, 3.60, 5.82, st)
+                    c.arc(ctr, 4.9, 3.52, 5.90, st)
+                    c.arc(ctr, 2.0, 3.30, 6.12, st)
+                }
+            }
+        }
+        v.col("batslot", ui.Box { h: .Fill, pad: ui.Insets { left: 340.0, top: 26.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.row("bat", ui.Box { w: .Fixed(25.0), h: .Fixed(12.7), style: batout }) { mut v =>
+                v.col("batpad", ui.Box { h: .Fill, pad: ui.Insets { left: 1.3, top: 1.3, right: 0.0, bottom: 0.0 } }) { mut v =>
+                    v.row("batfill", ui.Box { w: .Fixed(19.0), h: .Fixed(10.1), style: batfill }) { mut v =>
+                    }
+                }
+            }
+        }
+        v.col("nubslot", ui.Box { h: .Fill, pad: ui.Insets { left: 366.3, top: 30.6, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.row("nub", ui.Box { w: .Fixed(1.9), h: .Fixed(5.5), style: batout }) { mut v =>
+            }
+        }
+    }
+}
+
+/// The detail sl_header: back chevron, the date switcher's TODAY, the info ring.
+priv fn sl_header(mut v: ui.View<SleepMsg>, today: ui.StyleId) {
+    v.stack("sl_header", ui.Box { h: .Fill }) { mut v =>
+        v.col("backslot", ui.Box { h: .Fill, pad: ui.Insets { left: 17.3, top: 71.3, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.row("backw", ui.Box { w: .Fixed(26.0), h: .Fixed(26.0) }) { mut v =>
+                v.canvas_static("back", ui.Size { w: 26.0, h: 26.0 }) { mut c =>
+                    icon_chevron_left(mut c, 0.0, 0.0, 26.0, SlRgb.ui(SL_FG))
+                }
+            }
+        }
+        // TODAY: ink x 177.3..222.7, cap y 79.7..88.7 (12 pt bold, 0.1 em)
+        v.row("todayslot", ui.Box { h: .Fixed(60.0), pad: ui.Insets { left: 0.0, top: 76.7, right: 0.0, bottom: 0.0 }, justify: .Center }) { mut v =>
+            v.text("today", "TODAY", today)
+        }
+        v.col("infoslot", ui.Box { h: .Fill, pad: ui.Insets { left: 360.0, top: 72.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.row("infow", ui.Box { w: .Fixed(24.0), h: .Fixed(24.0) }) { mut v =>
+                v.canvas_static("info", ui.Size { w: 24.0, h: 24.0 }) { mut c =>
+                    icon_info(mut c, 0.0, 0.0, 24.0, SlRgb.ui(SL_INFORING))
+                }
+            }
+        }
+    }
+}
+
+/// The hero ring: a 252 pt ring 17 pt thick, centre (126,126) inside its box at (75,140.3),
+/// a 4 deg..356 deg track and the sl_fill arc covering 90% of that sweep.
+priv fn sl_hero_ring(mut v: ui.View<SleepMsg>) {
+    v.col("ringslot", ui.Box { h: .Fill, pad: ui.Insets { left: 75.0, top: 140.3, right: 0.0, bottom: 0.0 } }) { mut v =>
+        v.row("ringw", ui.Box { w: .Fixed(252.0), h: .Fixed(252.0) }) { mut v =>
+            v.canvas_static("ring", ui.Size { w: 252.0, h: 252.0 }) { mut c =>
+                let centre = ui.canvas.Pt.new(126.0, 126.0)
+                let a0 = -1.5707964 + 0.0698132
+                let full = 6.1435590
+                let track = ui.canvas.StrokeStyle { ink: SlRgb.ui(SL_TRACK), width: 16.5 }
+                let ink = ui.canvas.StrokeStyle { ink: SlRgb.ui(SL_SLEEP), width: 17.0 }
+                c.arc(centre, 124.0, a0, a0 + full, track)
+                c.arc(centre, 126.0, a0, a0 + full * 0.9, ink)
+            }
+        }
+    }
+}
+
+/// One metric row of the summary card: icon, tracked label, three-segment band, value, chevron.
+priv fn sl_metric_row(mut v: ui.View<SleepMsg>, key: str, icon: u8, label: str, value: str, lit: u8, top: f32, capst: ui.StyleId, valst: ui.StyleId, pctst: ui.StyleId) {
+    // icon box 20x20 at x 32, ink y `top`
+    v.col("${key}i", ui.Box { h: .Fill, pad: ui.Insets { left: 32.0, top: top, right: 0.0, bottom: 0.0 } }) { mut v =>
+        v.row("w", ui.Box { w: .Fixed(20.0), h: .Fixed(20.0) }) { mut v =>
+            v.canvas_static("ic", ui.Size { w: 20.0, h: 20.0 }) { mut c =>
+                if icon == 0u8 { icon_hourglass(mut c, 0.0, 0.0, 20.0, SlRgb.ui(SL_MUTED)) }
+                if icon == 1u8 { icon_calendar_check(mut c, 0.0, 0.0, 20.0, SlRgb.ui(SL_MUTED)) }
+                if icon == 2u8 { icon_chart_column(mut c, 0.0, 0.0, 20.0, SlRgb.ui(SL_MUTED)) }
+            }
+        }
+    }
+    // label: ink x 65, cap y top+4.7
+    sl_caption(mut v, "${key}l", label, top + 2.9, 64.2, capst)
+    // band: three 16x4 segments at 239.7 / 259.7 / 279.7, y top+9
+    v.col("${key}b", ui.Box { h: .Fill, pad: ui.Insets { left: 239.7, top: top + 9.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+        v.row("bw", ui.Box { h: .Fixed(4.0), gap: 4.0 }) { mut v =>
+            let on = sl_fill(mut v, SL_OPTIMAL, 2.0)
+            let off = sl_fill(mut v, SL_TRACK, 2.0)
+            let s0 = if lit == 0u8 { on } else { off }
+            let s1 = if lit == 1u8 { on } else { off }
+            let s2 = if lit == 2u8 { on } else { off }
+            v.rect("s0", ui.Box { w: .Fixed(16.0), h: .Fixed(4.0), style: s0 })
+            v.rect("s1", ui.Box { w: .Fixed(16.0), h: .Fixed(4.0), style: s1 })
+            v.rect("s2", ui.Box { w: .Fixed(16.0), h: .Fixed(4.0), style: s2 })
+        }
+    }
+    // value: digits end at 332, cap y top+2.7; percent sign cap y top+7.7
+    v.col("${key}v", ui.Box { h: .Fill, pad: ui.Insets { left: 304.7, top: top - 1.6, right: 0.0, bottom: 0.0 } }) { mut v =>
+        v.row("vw", ui.Box { w: .Fixed(26.0), h: .Fixed(20.0), justify: .End }) { mut v =>
+            v.text("n", value, valst)
+        }
+    }
+    v.col("${key}p", ui.Box { h: .Fill, pad: ui.Insets { left: 331.6, top: top + 6.2, right: 0.0, bottom: 0.0 } }) { mut v =>
+        v.text("p", "%", pctst)
+    }
+    // chevron: ink x 355..366, y top+2..top+16
+    v.col("${key}c", ui.Box { h: .Fill, pad: ui.Insets { left: 352.0, top: top + 0.5, right: 0.0, bottom: 0.0 } }) { mut v =>
+        v.row("cw", ui.Box { w: .Fixed(18.0), h: .Fixed(18.0) }) { mut v =>
+            v.canvas_static("ch", ui.Size { w: 18.0, h: 18.0 }) { mut c =>
+                icon_chevron_right(mut c, 0.0, 0.0, 18.0, SlRgb.ui(SL_MUTED))
+            }
+        }
+    }
+}
+
+pub fn draw_sleep(s: SleepState, mut v: ui.View<SleepMsg>) {
+    let white = sl_txt(mut v, 16.0, ui.FACE_SEMIBOLD, SL_FG, 0.0)
+    let today = sl_txt(mut v, 12.0, ui.FACE_BOLD, SL_FG, 1.05)
+    let lab = sl_txt(mut v, 12.0, ui.FACE_BOLD, SL_FG, 1.1)
+    let value = sl_txt(mut v, 21.5, SL_FACE_NUM_BOLD, SL_FG, 0.0)
+    let pct = sl_txt(mut v, 11.0, SL_FACE_NUM_BOLD, SL_FG2, 0.0)
+    let wordmark = v.style(ui.Style { color: .Some(SlRgb.ui(SL_FG2)) })
+    let dialval = sl_txt(mut v, 67.5, SL_FACE_NUM_BOLD, SL_FG, 0.0)
+    let dialpct = sl_txt(mut v, 37.0, SL_FACE_NUM_BOLD, SL_FG, 0.0)
+    let diallab = sl_txt(mut v, 12.0, ui.FACE_BOLD, SL_FG, 1.2)
+    let legtxt = sl_txt(mut v, 12.0, ui.FACE_MEDIUM, SL_FG2, 0.0)
+    let body = sl_txt(mut v, 15.0, ui.FACE_REGULAR, SL_FG, 0.0)
+    let link = sl_txt(mut v, 13.0, ui.FACE_BOLD, SL_COACH, 0.55)
+    let aside = sl_txt(mut v, 14.0, ui.FACE_REGULAR, SL_FG, 0.0)
+    let sbtime = v.style(ui.Style { font: ui.Font { size_pt: 17.0, face: ui.FACE_SEMIBOLD }, color: .Some(ui.Color.srgb(255u8, 255u8, 255u8, 1.0)) })
+    let sbwhite = v.style(ui.Style { bg: .Some(ui.Color.srgb(255u8, 255u8, 255u8, 1.0)) })
+    let island = v.style(ui.Style { bg: .Some(ui.Color.srgb(0u8, 0u8, 0u8, 1.0)), radius: 17.0 })
+    let batout = v.style(ui.Style { bg: .Some(ui.Color.srgb(120u8, 126u8, 130u8, 1.0)), radius: 4.0 })
+    let batfill = v.style(ui.Style { bg: .Some(ui.Color.srgb(52u8, 199u8, 89u8, 1.0)), radius: 2.4 })
+    let cardst = sl_fill(mut v, SL_CARD, 16.0)
+    let cardedge = sl_fill(mut v, SL_CARD_EDGE, 0.0)
+    let sepst = sl_fill(mut v, SL_BORDER, 0.0)
+    let insetst = sl_fill(mut v, SL_INSET, 8.0)
+    let notchst = v.style(ui.Style { bg: .Some(SlRgb.ui(SL_CARD)), radius: 3.0, rotation: 45.0 })
+    let framest = v.style(ui.Style { bg: .Some(SlRgb.ui(SL_INSET)), radius: 16.0, border_w: 1.0, border: .Some(SlRgb.ui(SL_INSIGHT_FROM)) })
+    let pface = v.style(ui.Style { bg: .Some(ui.Color.srgb(31u8, 36u8, 54u8, 1.0)), radius: 22.0, border_w: 1.0, border: .Some(ui.Color.srgb(75u8, 78u8, 107u8, 1.0)) })
+    
+    let ptext = v.style(ui.Style { font: ui.Font.sized(22.0, ui.FACE_BOLD), color: .Some(SlRgb.ui(SL_FG)) })
+
+    v.stack("root", ui.Box { h: .Fill }) { mut v =>
+        // ground: 44 bands of 20 pt through the sampled stops
+        v.col("ground", ui.Box { h: .Fill }) { mut v =>
+            for i in 0..44u64 {
+                let c = sl_ground_at(i.to_f32() * 20.0 + 10.0)
+                let band = v.style(ui.Style { bg: .Some(SlRgb.ui(c)) })
+                v.rect("g${i}", ui.Box { h: .Fixed(20.0), style: band })
+            }
+        }
+        v.stack("layer", ui.Box { h: .Fill }) { mut v =>
+            // summary card: x 16..386, y 418..644
+            v.col("cardslot", ui.Box { h: .Fill, pad: ui.Insets { left: 16.0, top: 418.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("cardw", ui.Box { w: .Fixed(370.0), h: .Fixed(226.0), style: cardst }) { mut v =>
+                }
+            }
+            v.col("cardedge", ui.Box { h: .Fill, pad: ui.Insets { left: 16.0, top: 418.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("ew", ui.Box { w: .Fixed(370.0), h: .Fixed(1.0), style: cardedge }) { mut v => }
+            }
+            // notch: a 16 pt square turned 45 deg, apex at y 408, centred on x 201
+            v.col("notchslot", ui.Box { h: .Fill, pad: ui.Insets { left: 193.0, top: 411.3, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("nw", ui.Box { w: .Fixed(16.0), h: .Fixed(16.0), style: notchst }) { mut v => }
+            }
+            // separators: x 32..370 at y 478.5 and 535.5
+            v.col("sep1", ui.Box { h: .Fill, pad: ui.Insets { left: 32.0, top: 478.5, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("s1w", ui.Box { w: .Fixed(338.0), h: .Fixed(1.0), style: sepst }) { mut v => }
+            }
+            v.col("sep2", ui.Box { h: .Fill, pad: ui.Insets { left: 32.0, top: 535.5, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("s2w", ui.Box { w: .Fixed(338.0), h: .Fixed(1.0), style: sepst }) { mut v => }
+            }
+            // rows: icon top 439.8 / 496.8 / 553.8 (57 pitch)
+            sl_metric_row(mut v, "r1", 0u8, "HOURS VS. NEEDED", "93", 2u8, 439.8, lab, value, pct)
+            sl_metric_row(mut v, "r2", 1u8, "SLEEP CONSISTENCY", "95", 2u8, 496.8, lab, value, pct)
+            sl_metric_row(mut v, "r3", 2u8, "SLEEP EFFICIENCY", "95", 2u8, 553.8, lab, value, pct)
+            // legend: pill x 32..370, y 596..628
+            v.col("legslot", ui.Box { h: .Fill, pad: ui.Insets { left: 32.0, top: 596.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("legw", ui.Box { w: .Fixed(338.0), h: .Fixed(32.0), style: insetst }) { mut v => }
+            }
+            v.col("sw1", ui.Box { h: .Fill, pad: ui.Insets { left: 44.3, top: 609.7, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("w", ui.Box { w: .Fixed(16.0), h: .Fixed(4.0), style: sl_fill(mut v, SL_WARNING, 2.0) }) { mut v => }
+            }
+            sl_caption(mut v, "lt1", "Poor", 605.0, 67.0, legtxt)
+            v.col("sw2", ui.Box { h: .Fill, pad: ui.Insets { left: 107.7, top: 609.7, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("w", ui.Box { w: .Fixed(16.0), h: .Fixed(4.0), style: sl_fill(mut v, SL_FG2, 2.0) }) { mut v => }
+            }
+            sl_caption(mut v, "lt2", "Sufficient", 605.0, 130.0, legtxt)
+            v.col("sw3", ui.Box { h: .Fill, pad: ui.Insets { left: 199.0, top: 609.7, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("w", ui.Box { w: .Fixed(16.0), h: .Fixed(4.0), style: sl_fill(mut v, SL_OPTIMAL, 2.0) }) { mut v => }
+            }
+            sl_caption(mut v, "lt3", "Optimal", 605.0, 220.3, legtxt)
+            // insight card: x 16..386, y 676..800, 1 pt gradient hairline, inset ground
+            v.col("insightslot", ui.Box { h: .Fill, pad: ui.Insets { left: 16.0, top: 676.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("iw", ui.Box { w: .Fixed(370.0), h: .Fixed(124.0), style: framest }) { mut v => }
+            }
+            // the hairline's colour runs purple -> blue: eight 46 pt segments over the top and bottom edges
+            v.col("framerun", ui.Box { h: .Fill, pad: ui.Insets { left: 16.0, top: 676.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("fw", ui.Box { w: .Fixed(370.0), h: .Fixed(124.0) }) { mut v =>
+                    v.row("top", ui.Box { h: .Fixed(1.0), gap: 0.0 }) { mut v =>
+                        for i in 0..8u64 {
+                            let t = (i.to_f32() + 0.5) / 8.0
+                            let st = sl_fill(mut v, sl_lerp_rgb(SL_INSIGHT_FROM, SL_INSIGHT_TO, t), 0.0)
+                            v.rect("ts${i}", ui.Box { w: .Fixed(46.25), h: .Fixed(1.0), style: st })
+                        }
+                    }
+                }
+            }
+            // the bottom edge of the same hairline, and the right edge in its blue end
+            v.col("frameb", ui.Box { h: .Fill, pad: ui.Insets { left: 16.0, top: 799.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("bw", ui.Box { w: .Fixed(370.0), h: .Fixed(1.0), gap: 0.0 }) { mut v =>
+                    for i in 0..8u64 {
+                        let t2 = (i.to_f32() + 0.5) / 8.0
+                        let st = sl_fill(mut v, sl_lerp_rgb(SL_INSIGHT_FROM, SL_INSIGHT_TO, t2), 0.0)
+                        v.rect("bs${i}", ui.Box { w: .Fixed(46.25), h: .Fixed(1.0), style: st })
+                    }
+                }
+            }
+            v.col("framer", ui.Box { h: .Fill, pad: ui.Insets { left: 385.0, top: 676.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("rw", ui.Box { w: .Fixed(1.0), h: .Fixed(124.0), style: sl_fill(mut v, SL_INSIGHT_TO, 0.0) }) { mut v => }
+            }
+            sl_caption(mut v, "body1", "Your sleep was optimal. Consistency is the easiest", 695.1, 33.0, body)
+            sl_caption(mut v, "body2", "win: you went to bed 74 minutes earlier than", 717.1, 33.0, body)
+            sl_caption(mut v, "body3", "usual.", 739.1, 33.0, body)
+            // the link and its arrow share one row, so the arrow follows the text wherever it ends
+            v.col("linkslot", ui.Box { h: .Fill, pad: ui.Insets { left: 32.6, top: 767.05, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("lrow", ui.Box { h: .Fixed(16.0), gap: 6.0, align: .Center }) { mut v =>
+                    v.text("lt", "EXPLORE YOUR SLEEP INSIGHTS", link)
+                    v.row("aw", ui.Box { w: .Fixed(14.0), h: .Fixed(14.0) }) { mut v =>
+                        v.canvas_static("ar", ui.Size { w: 14.0, h: 14.0 }) { mut c =>
+                            icon_arrow_right(mut c, 0.0, 0.0, 14.0, SlRgb.ui(SL_COACH))
+                        }
+                    }
+                }
+            }
+            // last night's sleep: the next card's top edge at y 832
+            v.col("lastslot", ui.Box { h: .Fill, pad: ui.Insets { left: 16.0, top: 832.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("lw", ui.Box { w: .Fixed(370.0), h: .Fixed(42.0), style: cardst }) { mut v => }
+            }
+            v.col("lastedge", ui.Box { h: .Fill, pad: ui.Insets { left: 16.0, top: 832.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("lew", ui.Box { w: .Fixed(370.0), h: .Fixed(1.0), style: cardedge }) { mut v => }
+            }
+            sl_caption(mut v, "lasttitle", "LAST NIGHT'S SLEEP", 852.7, 32.4, lab)
+            v.col("asideslot", ui.Box { h: .Fill, pad: ui.Insets { left: 232.0, top: 851.8, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("aw", ui.Box { w: .Fixed(108.0), h: .Fixed(20.0), justify: .End }) { mut v =>
+                    v.text("a", "vs. prior 30 days", aside)
+                }
+            }
+            v.col("lastinfoslot", ui.Box { h: .Fill, pad: ui.Insets { left: 355.0, top: 849.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("liw", ui.Box { w: .Fixed(14.0), h: .Fixed(14.0) }) { mut v =>
+                    v.canvas_static("li", ui.Size { w: 14.0, h: 14.0 }) { mut c =>
+                        icon_info(mut c, 0.0, 0.0, 14.0, ui.Color.srgb(132u8, 136u8, 140u8, 1.0))
+                    }
+                }
+            }
+            // the floating coach button: 58x60 at x 330..388, y 785..845
+            v.col("pslot", ui.Box { h: .Fill, pad: ui.Insets { left: 330.0, top: 784.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("pw", ui.Box { w: .Fixed(58.0), h: .Fixed(60.0), style: pface, justify: .Center, align: .Center }) { mut v =>
+                    v.stack("pstack", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+                        v.row("pt", ui.Box { w: .Fill, h: .Fill, justify: .Center, align: .Center }) { mut v =>
+                            v.text("p", "P", ptext)
+                        }
+                        v.canvas_static("pring", ui.Size { w: 58.0, h: 60.0 }) { mut c =>
+                            let st = ui.canvas.StrokeStyle { ink: ui.Color.srgb(106u8, 126u8, 218u8, 1.0), width: 1.4 }
+                            c.arc(ui.canvas.Pt.new(29.0, 30.0), 15.0, 0.0, 6.2831855, st)
+                        }
+                    }
+                }
+            }
+            sl_header(mut v, today)
+            // hero ring and its centre type
+            sl_hero_ring(mut v)
+            v.col("wmslot", ui.Box { h: .Fill, pad: ui.Insets { left: 166.0, top: 194.3, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("wmw", ui.Box { w: .Fixed(70.2), h: .Fixed(14.9) }) { mut v =>
+                    v.canvas_static("wm", ui.Size { w: 70.2, h: 14.9 }) { mut c =>
+                        icon_wordmark(mut c, 0.0, 0.0, 14.86, SlRgb.ui(SL_FG2))
+                    }
+                }
+            }
+            sl_caption_num(mut v, "d90", "90", 209.05, 147.9, dialval)
+            sl_caption_num(mut v, "dpct", "%", 239.9, 222.0, dialpct)
+            v.row("sl1", ui.Box { h: .Fixed(20.0), pad: ui.Insets { left: 0.0, top: 293.7, right: 0.0, bottom: 0.0 }, justify: .Center }) { mut v =>
+                v.text("s1", "SLEEP", diallab)
+            }
+            v.row("sl2", ui.Box { h: .Fixed(20.0), pad: ui.Insets { left: 0.0, top: 305.7, right: 0.0, bottom: 0.0 }, justify: .Center }) { mut v =>
+                v.text("s2", "PERFORMANCE", diallab)
+            }
+            v.col("dotslot", ui.Box { h: .Fill, pad: ui.Insets { left: 167.0, top: 334.7, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("dw", ui.Box { h: .Fixed(4.0), gap: 4.0 }) { mut v =>
+                    v.rect("d1", ui.Box { w: .Fixed(20.0), h: .Fixed(4.0), style: sl_fill(mut v, SL_TRACK, 2.0) })
+                    v.rect("d2", ui.Box { w: .Fixed(20.0), h: .Fixed(4.0), style: sl_fill(mut v, SL_TRACK, 2.0) })
+                    v.rect("d3", ui.Box { w: .Fixed(20.0), h: .Fixed(4.0), style: sl_fill(mut v, SL_OPTIMAL, 2.0) })
+                }
+            }
+        }
+        sl_status_bar(mut v, sbtime, sbwhite, island, batout, batfill)
+    }
+}

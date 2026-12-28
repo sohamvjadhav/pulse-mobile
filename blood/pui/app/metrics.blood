@@ -1,0 +1,131 @@
+namespace pulse_ui
+
+/// Real font metrics for the app's own typefaces: Figtree for text and Barlow for numbers, the
+/// same files the app ships (modules/pulse-widgets/android/src/main/res/font). One table per face,
+/// advances in 1/1000 em, so a run measures as the app's shaper measures it instead of at a fixed
+/// advance per character.
+@derive(std.Json)
+pub struct FaceMetrics { pub asc: f32, pub desc: f32, pub adv: Vec<f32> }
+
+@derive(std.Json)
+pub struct MetricsFile {
+    pub sans_400: FaceMetrics
+    pub sans_500: FaceMetrics
+    pub sans_600: FaceMetrics
+    pub sans_700: FaceMetrics
+    pub num_500: FaceMetrics
+    pub num_600: FaceMetrics
+    pub num_700: FaceMetrics
+}
+
+pub struct Metrics { file: MetricsFile }
+
+pub fn Metrics.blank() -> Metrics {
+    Metrics { file: MetricsFile { sans_400: zero_face(), sans_500: zero_face(), sans_600: zero_face(), sans_700: zero_face(), num_500: zero_face(), num_600: zero_face(), num_700: zero_face() } }
+}
+
+priv fn zero_face() -> FaceMetrics { FaceMetrics { asc: 0.0, desc: 0.0, adv: [] } }
+
+pub fn Metrics.load(path: str) -> Metrics needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let raw = std.sys.Fs.read_text(path)?
+    Metrics { file: std.json.decode<MetricsFile>(raw)? }
+}
+
+/// The advances of the face this font asks for. No copy: the layout calls this with a zero
+/// heap budget, so it hands back a view of the table.
+priv fn Metrics.advs(m: Metrics, font: ui.Font) -> [f32] {
+    if font.face == ui.FACE_BOLD { return m.file.sans_700.adv.view_of() }
+    if font.face == ui.FACE_SEMIBOLD { return m.file.sans_600.adv.view_of() }
+    if font.face == ui.FACE_MEDIUM { return m.file.sans_500.adv.view_of() }
+    if font.face == ui.FACE_MONO { return m.file.num_500.adv.view_of() }
+    if font.face == ui.FACE_USER { return m.file.num_700.adv.view_of() }
+    if font.face == ui.FACE_TABULAR_MONO { return m.file.num_600.adv.view_of() }
+    m.file.sans_400.adv.view_of()
+}
+
+priv fn Metrics.asc(m: Metrics, font: ui.Font) -> f32 {
+    if font.face == ui.FACE_BOLD { return m.file.sans_700.asc }
+    if font.face == ui.FACE_SEMIBOLD { return m.file.sans_600.asc }
+    if font.face == ui.FACE_MEDIUM { return m.file.sans_500.asc }
+    if font.face == ui.FACE_MONO { return m.file.num_500.asc }
+    if font.face == ui.FACE_USER { return m.file.num_700.asc }
+    if font.face == ui.FACE_TABULAR_MONO { return m.file.num_600.asc }
+    m.file.sans_400.asc
+}
+
+priv fn Metrics.desc(m: Metrics, font: ui.Font) -> f32 {
+    if font.face == ui.FACE_BOLD { return m.file.sans_700.desc }
+    if font.face == ui.FACE_SEMIBOLD { return m.file.sans_600.desc }
+    if font.face == ui.FACE_MEDIUM { return m.file.sans_500.desc }
+    if font.face == ui.FACE_MONO { return m.file.num_500.desc }
+    if font.face == ui.FACE_USER { return m.file.num_700.desc }
+    if font.face == ui.FACE_TABULAR_MONO { return m.file.num_600.desc }
+    m.file.sans_400.desc
+}
+
+priv fn Metrics.span_width(m: Metrics, font: ui.Font, bytes: Vec<u8>, at: u32, len: u32) -> f32 {
+    let adv = m.advs(font)
+    let size = font.effective_pt()
+    let n = bytes.len()
+    let from = if at.to_u64() <= n { at.to_u64() } else { n }
+    let raw_to = from + len.to_u64()
+    let to = if raw_to <= n { raw_to } else { n }
+    let units: f32 = 0.0
+    let i = from
+    while i < to {
+        let b = bytes[i]
+        let cp = if b < 128u8 { b.to_u64() } else { 63u64 }
+        if cp < adv.len() { units = units + adv[cp] }
+        i = i + 1u64
+    }
+    // the app's labels are tracked (tracking-[0.1em] on every uppercase label): the shaper adds
+    // the spacing to each glyph's advance, so the run measures that much wider
+    let glyphs = (to - from).to_f32()
+    units * size / 1000.0 + glyphs * font.letter_spacing
+}
+
+priv fn Metrics.block(m: Metrics, font: ui.Font, width: f32, lines: u64) -> ui.engine.GlyphMetrics {
+    let size = font.effective_pt()
+    let pitch = if font.line_height > 0.0 { font.line_height } else { (m.asc(font) + m.desc(font)) * size / 1000.0 }
+    let h = if lines > 1u64 { pitch * lines.to_f32() } else { pitch }
+    ui.engine.GlyphMetrics { w: width, h: h, base: m.asc(font) * size / 1000.0, cap: 0.72 * size }
+}
+
+impl ui.engine.TextSystem for Metrics {
+    fn line(m: Metrics, font: ui.Font, bytes: Vec<u8>, at: u32, len: u32) -> ui.engine.GlyphMetrics {
+        let w = m.span_width(font, bytes, at, len)
+        let gm = m.block(font, w, 1u64)
+        font.set_lines(gm, 1u64)
+    }
+    fn wrap(m: Metrics, font: ui.Font, bytes: Vec<u8>, at: u32, len: u32, width: f32) -> ui.engine.GlyphMetrics {
+        let n = bytes.len()
+        let from = if at.to_u64() <= n { at.to_u64() } else { n }
+        let raw_to = from + len.to_u64()
+        let to = if raw_to <= n { raw_to } else { n }
+        let limit = if width > 0.0 { width } else { m.span_width(font, bytes, at, len) }
+        let widest: f32 = 0.0
+        let lines: u64 = 1u64
+        let line_start = from
+        let last_space = from
+        let i = from
+        while i < to {
+            if bytes[i] == 32u8 { last_space = i }
+            let w = m.span_width(font, bytes, (line_start).to_u32(), (i - line_start + 1u64).to_u32())
+            if w > limit && last_space > line_start {
+                let broken = m.span_width(font, bytes, line_start.to_u32(), (last_space - line_start).to_u32())
+                if broken > widest { widest = broken }
+                lines = lines + 1u64
+                line_start = last_space + 1u64
+            }
+            i = i + 1u64
+        }
+        let tail = m.span_width(font, bytes, line_start.to_u32(), (to - line_start).to_u32())
+        if tail > widest { widest = tail }
+        let gm = m.block(font, widest, lines)
+        font.set_lines(gm, lines)
+    }
+    fn empty(m: Metrics, font: ui.Font) -> ui.engine.GlyphMetrics {
+        let gm = m.block(font, 0.0, 1u64)
+        font.set_lines(gm, 1u64)
+    }
+}

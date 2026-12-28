@@ -95,7 +95,7 @@
       [
         "./plugins/withBloodNativeActivity.js",
         {
-          "packageDir": "../pulse-blood-handoff/merged/pui/android_app",
+          "packageDir": "./blood/pui/android_app",
           "ndkVersion": "29.0.14206865"
         }
       ],

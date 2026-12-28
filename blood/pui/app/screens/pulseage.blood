@@ -1,0 +1,479 @@
+namespace pulse_ui
+
+priv fn pa_orb_at(r: f32) -> SlRgb {
+    if r < 57f32 { return SlRgb { r: 2u8, g: 4u8, b: 4u8 } }
+    if r < 58f32 {
+        let t: f32 = (r - 56f32) / 2f32
+        return SlRgb { r: (2.0f32 + t * -1.0f32).to_u8(), g: (4.0f32 + t * 0.0f32).to_u8(), b: (4.0f32 + t * -1.0f32).to_u8() }
+    }
+    if r < 60f32 {
+        let t: f32 = (r - 58f32) / 2f32
+        return SlRgb { r: (1.0f32 + t * 1.0f32).to_u8(), g: (4.0f32 + t * 1.0f32).to_u8(), b: (3.0f32 + t * 1.0f32).to_u8() }
+    }
+    if r < 62f32 {
+        let t: f32 = (r - 60f32) / 2f32
+        return SlRgb { r: (2.0f32 + t * 1.0f32).to_u8(), g: (5.0f32 + t * 3.0f32).to_u8(), b: (4.0f32 + t * 3.0f32).to_u8() }
+    }
+    if r < 64f32 {
+        let t: f32 = (r - 62f32) / 2f32
+        return SlRgb { r: (3.0f32 + t * 0.0f32).to_u8(), g: (8.0f32 + t * 3.0f32).to_u8(), b: (7.0f32 + t * 2.0f32).to_u8() }
+    }
+    if r < 66f32 {
+        let t: f32 = (r - 64f32) / 2f32
+        return SlRgb { r: (3.0f32 + t * 1.0f32).to_u8(), g: (11.0f32 + t * 2.0f32).to_u8(), b: (9.0f32 + t * 2.0f32).to_u8() }
+    }
+    if r < 68f32 {
+        let t: f32 = (r - 66f32) / 2f32
+        return SlRgb { r: (4.0f32 + t * 1.0f32).to_u8(), g: (13.0f32 + t * 3.0f32).to_u8(), b: (11.0f32 + t * 2.0f32).to_u8() }
+    }
+    if r < 70f32 {
+        let t: f32 = (r - 68f32) / 2f32
+        return SlRgb { r: (5.0f32 + t * 1.0f32).to_u8(), g: (16.0f32 + t * 3.0f32).to_u8(), b: (13.0f32 + t * 2.0f32).to_u8() }
+    }
+    if r < 72f32 {
+        let t: f32 = (r - 70f32) / 2f32
+        return SlRgb { r: (6.0f32 + t * 1.0f32).to_u8(), g: (19.0f32 + t * 3.0f32).to_u8(), b: (15.0f32 + t * 3.0f32).to_u8() }
+    }
+    if r < 74f32 {
+        let t: f32 = (r - 72f32) / 2f32
+        return SlRgb { r: (7.0f32 + t * 1.0f32).to_u8(), g: (22.0f32 + t * 3.0f32).to_u8(), b: (18.0f32 + t * 2.0f32).to_u8() }
+    }
+    if r < 76f32 {
+        let t: f32 = (r - 74f32) / 2f32
+        return SlRgb { r: (8.0f32 + t * 1.0f32).to_u8(), g: (25.0f32 + t * 3.0f32).to_u8(), b: (20.0f32 + t * 2.0f32).to_u8() }
+    }
+    if r < 78f32 {
+        let t: f32 = (r - 76f32) / 2f32
+        return SlRgb { r: (9.0f32 + t * 1.0f32).to_u8(), g: (28.0f32 + t * 2.0f32).to_u8(), b: (22.0f32 + t * 3.0f32).to_u8() }
+    }
+    if r < 80f32 {
+        let t: f32 = (r - 78f32) / 2f32
+        return SlRgb { r: (10.0f32 + t * 1.0f32).to_u8(), g: (30.0f32 + t * 3.0f32).to_u8(), b: (25.0f32 + t * 2.0f32).to_u8() }
+    }
+    if r < 82f32 {
+        let t: f32 = (r - 80f32) / 2f32
+        return SlRgb { r: (11.0f32 + t * 1.0f32).to_u8(), g: (33.0f32 + t * 3.0f32).to_u8(), b: (27.0f32 + t * 2.0f32).to_u8() }
+    }
+    if r < 84f32 {
+        let t: f32 = (r - 82f32) / 2f32
+        return SlRgb { r: (12.0f32 + t * 1.0f32).to_u8(), g: (36.0f32 + t * 3.0f32).to_u8(), b: (29.0f32 + t * 3.0f32).to_u8() }
+    }
+    if r < 86f32 {
+        let t: f32 = (r - 84f32) / 2f32
+        return SlRgb { r: (13.0f32 + t * 1.0f32).to_u8(), g: (39.0f32 + t * 4.0f32).to_u8(), b: (32.0f32 + t * 3.0f32).to_u8() }
+    }
+    if r < 88f32 {
+        let t: f32 = (r - 86f32) / 2f32
+        return SlRgb { r: (14.0f32 + t * 1.0f32).to_u8(), g: (43.0f32 + t * 5.0f32).to_u8(), b: (35.0f32 + t * 3.0f32).to_u8() }
+    }
+    if r < 90f32 {
+        let t: f32 = (r - 88f32) / 2f32
+        return SlRgb { r: (15.0f32 + t * 2.0f32).to_u8(), g: (48.0f32 + t * 4.0f32).to_u8(), b: (38.0f32 + t * 4.0f32).to_u8() }
+    }
+    if r < 92f32 {
+        let t: f32 = (r - 90f32) / 2f32
+        return SlRgb { r: (17.0f32 + t * 1.0f32).to_u8(), g: (52.0f32 + t * 4.0f32).to_u8(), b: (42.0f32 + t * 3.0f32).to_u8() }
+    }
+    if r < 94f32 {
+        let t: f32 = (r - 92f32) / 2f32
+        return SlRgb { r: (18.0f32 + t * 1.0f32).to_u8(), g: (56.0f32 + t * 4.0f32).to_u8(), b: (45.0f32 + t * 3.0f32).to_u8() }
+    }
+    if r < 96f32 {
+        let t: f32 = (r - 94f32) / 2f32
+        return SlRgb { r: (19.0f32 + t * 2.0f32).to_u8(), g: (60.0f32 + t * 4.0f32).to_u8(), b: (48.0f32 + t * 4.0f32).to_u8() }
+    }
+    if r < 98f32 {
+        let t: f32 = (r - 96f32) / 2f32
+        return SlRgb { r: (21.0f32 + t * 1.0f32).to_u8(), g: (64.0f32 + t * 5.0f32).to_u8(), b: (52.0f32 + t * 3.0f32).to_u8() }
+    }
+    if r < 100f32 {
+        let t: f32 = (r - 98f32) / 2f32
+        return SlRgb { r: (22.0f32 + t * 1.0f32).to_u8(), g: (69.0f32 + t * 4.0f32).to_u8(), b: (55.0f32 + t * 3.0f32).to_u8() }
+    }
+    if r < 102f32 {
+        let t: f32 = (r - 100f32) / 2f32
+        return SlRgb { r: (23.0f32 + t * 2.0f32).to_u8(), g: (73.0f32 + t * 4.0f32).to_u8(), b: (58.0f32 + t * 4.0f32).to_u8() }
+    }
+    if r < 104f32 {
+        let t: f32 = (r - 102f32) / 2f32
+        return SlRgb { r: (25.0f32 + t * 1.0f32).to_u8(), g: (77.0f32 + t * 4.0f32).to_u8(), b: (62.0f32 + t * 3.0f32).to_u8() }
+    }
+    if r < 106f32 {
+        let t: f32 = (r - 104f32) / 2f32
+        return SlRgb { r: (26.0f32 + t * 1.0f32).to_u8(), g: (81.0f32 + t * 5.0f32).to_u8(), b: (65.0f32 + t * 4.0f32).to_u8() }
+    }
+    if r < 108f32 {
+        let t: f32 = (r - 106f32) / 2f32
+        return SlRgb { r: (27.0f32 + t * 1.0f32).to_u8(), g: (86.0f32 + t * 3.0f32).to_u8(), b: (69.0f32 + t * 3.0f32).to_u8() }
+    }
+    if r < 110f32 {
+        let t: f32 = (r - 108f32) / 2f32
+        return SlRgb { r: (28.0f32 + t * 2.0f32).to_u8(), g: (89.0f32 + t * 4.0f32).to_u8(), b: (72.0f32 + t * 2.0f32).to_u8() }
+    }
+    if r < 112f32 {
+        let t: f32 = (r - 110f32) / 2f32
+        return SlRgb { r: (30.0f32 + t * 1.0f32).to_u8(), g: (93.0f32 + t * 3.0f32).to_u8(), b: (74.0f32 + t * 3.0f32).to_u8() }
+    }
+    if r < 114f32 {
+        let t: f32 = (r - 112f32) / 2f32
+        return SlRgb { r: (31.0f32 + t * 1.0f32).to_u8(), g: (96.0f32 + t * 5.0f32).to_u8(), b: (77.0f32 + t * 4.0f32).to_u8() }
+    }
+    if r < 116f32 {
+        let t: f32 = (r - 114f32) / 2f32
+        return SlRgb { r: (32.0f32 + t * 2.0f32).to_u8(), g: (101.0f32 + t * 7.0f32).to_u8(), b: (81.0f32 + t * 5.0f32).to_u8() }
+    }
+    if r < 118f32 {
+        let t: f32 = (r - 116f32) / 2f32
+        return SlRgb { r: (34.0f32 + t * 2.0f32).to_u8(), g: (108.0f32 + t * 4.0f32).to_u8(), b: (86.0f32 + t * 4.0f32).to_u8() }
+    }
+    if r < 120f32 {
+        let t: f32 = (r - 118f32) / 2f32
+        return SlRgb { r: (36.0f32 + t * 2.0f32).to_u8(), g: (112.0f32 + t * 4.0f32).to_u8(), b: (90.0f32 + t * 4.0f32).to_u8() }
+    }
+    if r < 122f32 {
+        let t: f32 = (r - 120f32) / 2f32
+        return SlRgb { r: (38.0f32 + t * 2.0f32).to_u8(), g: (116.0f32 + t * 11.0f32).to_u8(), b: (94.0f32 + t * 9.0f32).to_u8() }
+    }
+    if r < 124f32 {
+        let t: f32 = (r - 122f32) / 2f32
+        return SlRgb { r: (40.0f32 + t * 2.0f32).to_u8(), g: (127.0f32 + t * 5.0f32).to_u8(), b: (103.0f32 + t * 3.0f32).to_u8() }
+    }
+    if r < 126f32 {
+        let t: f32 = (r - 124f32) / 2f32
+        return SlRgb { r: (42.0f32 + t * 4.0f32).to_u8(), g: (132.0f32 + t * 13.0f32).to_u8(), b: (106.0f32 + t * 10.0f32).to_u8() }
+    }
+    if r < 128f32 {
+        let t: f32 = (r - 126f32) / 2f32
+        return SlRgb { r: (46.0f32 + t * 2.0f32).to_u8(), g: (145.0f32 + t * 4.0f32).to_u8(), b: (116.0f32 + t * 4.0f32).to_u8() }
+    }
+    if r < 130f32 {
+        let t: f32 = (r - 128f32) / 2f32
+        return SlRgb { r: (48.0f32 + t * 1.0f32).to_u8(), g: (149.0f32 + t * 1.0f32).to_u8(), b: (120.0f32 + t * 1.0f32).to_u8() }
+    }
+    if r < 132f32 {
+        let t: f32 = (r - 130f32) / 2f32
+        return SlRgb { r: (49.0f32 + t * -3.0f32).to_u8(), g: (150.0f32 + t * -9.0f32).to_u8(), b: (121.0f32 + t * -7.0f32).to_u8() }
+    }
+    if r < 133f32 {
+        let t: f32 = (r - 132f32) / 1f32
+        return SlRgb { r: (46.0f32 + t * -4.0f32).to_u8(), g: (141.0f32 + t * -42.0f32).to_u8(), b: (114.0f32 + t * -28.0f32).to_u8() }
+    }
+    if r < 134f32 {
+        let t: f32 = (r - 133f32) / 1f32
+        return SlRgb { r: (42.0f32 + t * -19.0f32).to_u8(), g: (99.0f32 + t * -50.0f32).to_u8(), b: (86.0f32 + t * -41.0f32).to_u8() }
+    }
+    if r < 136f32 {
+        let t: f32 = (r - 134f32) / 2f32
+        return SlRgb { r: (23.0f32 + t * 0.0f32).to_u8(), g: (49.0f32 + t * -2.0f32).to_u8(), b: (45.0f32 + t * -1.0f32).to_u8() }
+    }
+    if r < 138f32 {
+        let t: f32 = (r - 136f32) / 2f32
+        return SlRgb { r: (23.0f32 + t * -1.0f32).to_u8(), g: (47.0f32 + t * -2.0f32).to_u8(), b: (44.0f32 + t * -2.0f32).to_u8() }
+    }
+    if r < 140f32 {
+        let t: f32 = (r - 138f32) / 2f32
+        return SlRgb { r: (22.0f32 + t * 0.0f32).to_u8(), g: (45.0f32 + t * -2.0f32).to_u8(), b: (42.0f32 + t * -2.0f32).to_u8() }
+    }
+    if r < 142f32 {
+        let t: f32 = (r - 140f32) / 2f32
+        return SlRgb { r: (22.0f32 + t * -1.0f32).to_u8(), g: (43.0f32 + t * -2.0f32).to_u8(), b: (40.0f32 + t * -1.0f32).to_u8() }
+    }
+    if r < 144f32 {
+        let t: f32 = (r - 142f32) / 2f32
+        return SlRgb { r: (21.0f32 + t * 0.0f32).to_u8(), g: (41.0f32 + t * -2.0f32).to_u8(), b: (39.0f32 + t * -1.0f32).to_u8() }
+    }
+    if r < 146f32 {
+        let t: f32 = (r - 144f32) / 2f32
+        return SlRgb { r: (21.0f32 + t * -1.0f32).to_u8(), g: (39.0f32 + t * -2.0f32).to_u8(), b: (38.0f32 + t * -2.0f32).to_u8() }
+    }
+    if r < 148f32 {
+        let t: f32 = (r - 146f32) / 2f32
+        return SlRgb { r: (20.0f32 + t * 0.0f32).to_u8(), g: (37.0f32 + t * -2.0f32).to_u8(), b: (36.0f32 + t * -2.0f32).to_u8() }
+    }
+    if r < 150f32 {
+        let t: f32 = (r - 148f32) / 2f32
+        return SlRgb { r: (20.0f32 + t * -1.0f32).to_u8(), g: (35.0f32 + t * -2.0f32).to_u8(), b: (34.0f32 + t * -1.0f32).to_u8() }
+    }
+    if r < 152f32 {
+        let t: f32 = (r - 150f32) / 2f32
+        return SlRgb { r: (19.0f32 + t * -1.0f32).to_u8(), g: (33.0f32 + t * -2.0f32).to_u8(), b: (33.0f32 + t * -1.0f32).to_u8() }
+    }
+    if r < 156f32 {
+        let t: f32 = (r - 152f32) / 4f32
+        return SlRgb { r: (18.0f32 + t * 0.0f32).to_u8(), g: (31.0f32 + t * -2.0f32).to_u8(), b: (32.0f32 + t * -2.0f32).to_u8() }
+    }
+    if r < 160f32 {
+        let t: f32 = (r - 156f32) / 4f32
+        return SlRgb { r: (18.0f32 + t * 0.0f32).to_u8(), g: (29.0f32 + t * -1.0f32).to_u8(), b: (30.0f32 + t * -1.0f32).to_u8() }
+    }
+    if r < 168f32 {
+        let t: f32 = (r - 160f32) / 8f32
+        return SlRgb { r: (18.0f32 + t * -1.0f32).to_u8(), g: (28.0f32 + t * -3.0f32).to_u8(), b: (29.0f32 + t * -2.0f32).to_u8() }
+    }
+    if r < 176f32 {
+        let t: f32 = (r - 168f32) / 8f32
+        return SlRgb { r: (17.0f32 + t * 0.0f32).to_u8(), g: (25.0f32 + t * -2.0f32).to_u8(), b: (27.0f32 + t * -1.0f32).to_u8() }
+    }
+    if r < 184f32 {
+        let t: f32 = (r - 176f32) / 8f32
+        return SlRgb { r: (17.0f32 + t * -1.0f32).to_u8(), g: (23.0f32 + t * -2.0f32).to_u8(), b: (26.0f32 + t * -2.0f32).to_u8() }
+    }
+    SlRgb { r: 16u8, g: 21u8, b: 24u8 }
+}
+
+priv fn pa_mote_density(r: f32) -> f32 {
+    if r < 70.0 { return 1.0 }
+    if r < 80.0 { return 0.79 }
+    if r < 90.0 { return 0.29 }
+    if r < 100.0 { return 0.30 }
+    if r < 110.0 { return 0.33 }
+    if r < 120.0 { return 0.39 }
+    0.60
+}
+
+priv fn pa_mote_r(k: f32) -> f32 {
+    if k < 0.195 { return 60.0 + 10.0 * (k / 0.195) }
+    if k < 0.374 { return 70.0 + 10.0 * ((k - 0.195) / 0.179) }
+    if k < 0.448 { return 80.0 + 10.0 * ((k - 0.374) / 0.074) }
+    if k < 0.533 { return 90.0 + 10.0 * ((k - 0.448) / 0.085) }
+    if k < 0.637 { return 100.0 + 10.0 * ((k - 0.533) / 0.104) }
+    if k < 0.775 { return 110.0 + 10.0 * ((k - 0.637) / 0.138) }
+    120.0 + 10.0 * ((k - 0.775) / 0.225)
+}
+
+// Orb motes, 45 per canvas: the orb rings already spend ~205 strokes of the ~270/canvas
+// cap, so the mote field (180 grains) is split across four canvases at the same origin.
+priv fn pa_motes(mut c: ui.canvas.Ctx, start: u64) {
+    let i0 = start
+    while i0 < start + 45u64 {
+        let f1 = (i0.to_f32() * 0.7548776662) % 1.0
+        let f3 = (i0.to_f32() * 0.3183098862) % 1.0
+        let rad = pa_mote_r(f1)
+        let a = i0.to_f32() * 2.3999632 + f3 * 0.9
+        let px = 150.0 + rad * a.cos()
+        let py = 150.0 + rad * a.sin()
+        let sz = 0.9 + 1.7 * f3
+        let bright = if f3 > 0.82 { 235u8 } else if f3 > 0.45 { 165u8 } else { 110u8 }
+        let disc = ui.canvas.StrokeStyle { ink: ui.Color.srgb(bright, 245u8, 220u8, 0.72), width: sz }
+        c.arc(ui.canvas.Pt.new(px, py), sz * 0.5, 0.0, 6.2831855, disc)
+        i0 = i0 + 1u64
+    }
+}
+
+priv fn pa_orb(mut v: ui.View<SleepMsg>) {
+    v.col("orbslot", ui.Box { h: .Fill, pad: ui.Insets { left: 51.0, top: 204.7, right: 0.0, bottom: 0.0 } }) { mut v =>
+        v.row("orbw", ui.Box { w: .Fixed(300.0), h: .Fixed(300.0) }) { mut v =>
+            v.canvas_static("orb", ui.Size { w: 300.0, h: 300.0 }) { mut c =>
+                let centre = ui.canvas.Pt.new(150.0, 150.0)
+                let r: f32 = 1.0
+                while r < 62.0 {
+                    let st = ui.canvas.StrokeStyle { ink: SlRgb.ui(pa_orb_at(r)), width: 2.6 }
+                    c.arc(centre, r, 0.0, 6.2831855, st)
+                    r = r + 2.0
+                }
+                let g: f32 = 62.0
+                while g < 149.0 {
+                    let st = ui.canvas.StrokeStyle { ink: SlRgb.ui(pa_orb_at(g)), width: 1.0 }
+                    c.arc(centre, g, 0.0, 6.2831855, st)
+                    g = g + 0.5
+                }
+                pa_motes(mut c, 0u64)
+            }
+        }
+    }
+    v.col("motes1", ui.Box { h: .Fill, pad: ui.Insets { left: 51.0, top: 204.7, right: 0.0, bottom: 0.0 } }) { mut v =>
+        v.row("mw1", ui.Box { w: .Fixed(300.0), h: .Fixed(300.0) }) { mut v =>
+            v.canvas_static("m1", ui.Size { w: 300.0, h: 300.0 }) { mut c =>
+                pa_motes(mut c, 45u64)
+            }
+        }
+    }
+    v.col("motes2", ui.Box { h: .Fill, pad: ui.Insets { left: 51.0, top: 204.7, right: 0.0, bottom: 0.0 } }) { mut v =>
+        v.row("mw2", ui.Box { w: .Fixed(300.0), h: .Fixed(300.0) }) { mut v =>
+            v.canvas_static("m2", ui.Size { w: 300.0, h: 300.0 }) { mut c =>
+                pa_motes(mut c, 90u64)
+            }
+        }
+    }
+    v.col("motes3", ui.Box { h: .Fill, pad: ui.Insets { left: 51.0, top: 204.7, right: 0.0, bottom: 0.0 } }) { mut v =>
+        v.row("mw3", ui.Box { w: .Fixed(300.0), h: .Fixed(300.0) }) { mut v =>
+            v.canvas_static("m3", ui.Size { w: 300.0, h: 300.0 }) { mut c =>
+                pa_motes(mut c, 135u64)
+            }
+        }
+    }
+}
+
+/// The Pulse Age screen (Healthspan), drawn from docs/screenshots/05-pulse-age.png (402x874 pt at
+/// 3x). The hero orb is its own pass; this file lays the page out around it.
+pub fn draw_pulseage(s: SleepState, mut v: ui.View<SleepMsg>) {
+    let hspan = sl_txt(mut v, 12.0, ui.FACE_BOLD, SL_FG, 0.9)
+    let nextup = sl_txt(mut v, 11.0, ui.FACE_BOLD, SL_FG2, 0.9)
+    let weekl = sl_txt(mut v, 13.0, ui.FACE_BOLD, SL_FG, 0.62)
+    let cap12 = sl_txt(mut v, 12.0, ui.FACE_BOLD, SL_FG, 0.9)
+    let agel = sl_txt(mut v, 12.0, ui.FACE_MEDIUM, SL_FG2, 0.0)
+    let rowl = sl_txt(mut v, 15.0, ui.FACE_REGULAR, SL_FG2, 0.0)
+    let valbig = sl_txt(mut v, 22.0, SL_FACE_NUM_BOLD, SL_FG, 0.0)
+    let valx = sl_txt(mut v, 14.0, SL_FACE_NUM_BOLD, SL_FG, 0.0)
+    let axis = sl_txt(mut v, 11.0, ui.FACE_MEDIUM, SL_FG2, 0.0)
+    let pcap = sl_txt(mut v, 11.8, ui.FACE_MEDIUM, SL_FG2, 0.0)
+    let ititle = sl_txt(mut v, 16.0, ui.FACE_SEMIBOLD, SL_FG, 0.0)
+    let pabig = sl_txt(mut v, 39.0, SL_FACE_NUM_BOLD, SL_FG, 0.0)
+    let palab = sl_txt(mut v, 14.3, ui.FACE_BOLD, SL_FG2, 1.1)
+    let pagreen = sl_txt(mut v, 13.5, ui.FACE_MEDIUM, SlRgb { r: 0u8, g: 241u8, b: 159u8 }, 0.0)
+    let ibody = v.style(ui.Style { font: ui.Font { size_pt: 15.0, face: ui.FACE_REGULAR, line_height: 22.0 }, color: .Some(SlRgb.ui(SL_FG)) })
+    let sbtime = v.style(ui.Style { font: ui.Font { size_pt: 17.0, face: ui.FACE_SEMIBOLD }, color: .Some(ui.Color.srgb(255u8, 255u8, 255u8, 1.0)) })
+    let sbwhite = v.style(ui.Style { bg: .Some(ui.Color.srgb(255u8, 255u8, 255u8, 1.0)) })
+    let island = v.style(ui.Style { bg: .Some(ui.Color.srgb(0u8, 0u8, 0u8, 1.0)), radius: 17.0 })
+    let batout = v.style(ui.Style { bg: .Some(ui.Color.srgb(120u8, 126u8, 130u8, 1.0)), radius: 4.0 })
+    let batfill = v.style(ui.Style { bg: .Some(ui.Color.srgb(52u8, 199u8, 89u8, 1.0)), radius: 2.4 })
+    let pface = v.style(ui.Style { bg: .Some(ui.Color.srgb(31u8, 36u8, 54u8, 1.0)), radius: 22.0, border_w: 1.0, border: .Some(ui.Color.srgb(75u8, 77u8, 108u8, 1.0)) })
+    let ptext = v.style(ui.Style { font: ui.Font.sized(20.0, ui.FACE_BOLD), color: .Some(SlRgb.ui(SL_FG)) })
+    let cardst = sl_fill(mut v, SlRgb { r: 37u8, g: 40u8, b: 43u8 }, 16.0)
+    let insst = v.style(ui.Style { bg: .Some(SlRgb.ui(SlRgb { r: 17u8, g: 22u8, b: 25u8 })), radius: 16.0, border_w: 1.0, border: .Some(ui.Color.srgb(64u8, 87u8, 140u8, 1.0)) })
+    let tickst = v.style(ui.Style { bg: .Some(SlRgb.ui(SL_TRACK)) })
+    let tallst = v.style(ui.Style { bg: .Some(ui.Color.srgb(255u8, 255u8, 255u8, 1.0)) })
+
+    v.stack("root", ui.Box { h: .Fill }) { mut v =>
+        v.col("ground", ui.Box { h: .Fill, style: sl_fill(mut v, SL_BG, 0.0) }) { mut v => }
+
+        // hero orb slot: the glow and its type are drawn by draw_pa_orb
+        pa_orb(mut v)
+        v.row("pa31", ui.Box { h: .Fixed(40.0), pad: ui.Insets { left: 0.0, top: 306.0, right: 0.0, bottom: 0.0 }, justify: .Center }) { mut v =>
+            v.text("a", "31.8", pabig)
+        }
+        v.row("palab", ui.Box { h: .Fixed(20.0), pad: ui.Insets { left: 0.0, top: 364.0, right: 0.0, bottom: 0.0 }, justify: .Center }) { mut v =>
+            v.text("l", "PULSE AGE", palab)
+        }
+        v.row("pagr", ui.Box { h: .Fixed(20.0), pad: ui.Insets { left: 0.0, top: 392.0, right: 0.0, bottom: 0.0 }, justify: .Center }) { mut v =>
+            v.text("g", "5.0 years younger", pagreen)
+        }
+
+        // header: back chevron, HEALTHSPAN, info
+        v.col("hback", ui.Box { h: .Fill, pad: ui.Insets { left: 22.0, top: 74.7, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.row("bw", ui.Box { w: .Fixed(18.0), h: .Fixed(18.0) }) { mut v =>
+                v.canvas_static("bc", ui.Size { w: 18.0, h: 18.0 }) { mut c =>
+                    icon_chevron_left(mut c, 0.0, 0.0, 18.0, SlRgb.ui(SL_FG))
+                }
+            }
+        }
+        v.row("hspan", ui.Box { h: .Fixed(20.0), pad: ui.Insets { left: 0.0, top: 76.7, right: 0.0, bottom: 0.0 }, justify: .Center }) { mut v =>
+            v.text("h", "HEALTHSPAN", hspan)
+        }
+        v.col("hinfo", ui.Box { h: .Fill, pad: ui.Insets { left: 361.0, top: 73.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.row("iw", ui.Box { w: .Fixed(22.0), h: .Fixed(22.0) }) { mut v =>
+                v.canvas_static("ic", ui.Size { w: 22.0, h: 22.0 }) { mut c =>
+                    icon_info(mut c, 0.0, 0.0, 22.0, ui.Color.srgb(132u8, 136u8, 140u8, 1.0))
+                }
+            }
+        }
+        v.row("nup", ui.Box { h: .Fixed(16.0), pad: ui.Insets { left: 0.0, top: 95.55, right: 0.0, bottom: 0.0 }, justify: .Center }) { mut v =>
+            v.text("n", "NEXT UPDATE IN 3 DAYS", nextup)
+        }
+
+        // week switcher
+        v.col("wkl", ui.Box { h: .Fill, pad: ui.Insets { left: 110.0, top: 154.05, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.row("lw", ui.Box { w: .Fixed(14.0), h: .Fixed(16.0) }) { mut v =>
+                v.canvas_static("lc", ui.Size { w: 14.0, h: 16.0 }) { mut c =>
+                    icon_chevron_left(mut c, 0.0, 0.0, 14.0, SlRgb.ui(SL_FG2))
+                }
+            }
+        }
+        v.row("wkw", ui.Box { h: .Fixed(20.0), pad: ui.Insets { left: 0.0, top: 156.05, right: 0.0, bottom: 0.0 }, justify: .Center }) { mut v =>
+            v.text("w", "OCT 12 - OCT 18", weekl)
+        }
+        v.col("wkr", ui.Box { h: .Fill, pad: ui.Insets { left: 279.0, top: 154.05, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.row("rw", ui.Box { w: .Fixed(14.0), h: .Fixed(16.0) }) { mut v =>
+                v.canvas_static("rc", ui.Size { w: 14.0, h: 16.0 }) { mut c =>
+                    icon_chevron_right(mut c, 0.0, 0.0, 14.0, SlRgb.ui(SL_FG2))
+                }
+            }
+        }
+
+        // your age caption under the orb
+        v.row("yage", ui.Box { h: .Fixed(20.0), pad: ui.Insets { left: 0.0, top: 517.7, right: 0.0, bottom: 0.0 }, justify: .Center }) { mut v =>
+            v.text("y", "Your age: 36.8", agel)
+        }
+
+        // pace of aging card: x 16..386, y 559..737.7
+        v.col("pcard", ui.Box { h: .Fill, pad: ui.Insets { left: 16.0, top: 559.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.row("pcw", ui.Box { w: .Fixed(370.0), h: .Fixed(178.7), style: cardst }) { mut v => }
+        }
+        sl_caption(mut v, "pcl", "PACE OF AGING", 578.7, 33.0, cap12)
+        v.col("pinfo", ui.Box { h: .Fill, pad: ui.Insets { left: 353.7, top: 577.7, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.row("iw", ui.Box { w: .Fixed(16.7), h: .Fixed(16.7) }) { mut v =>
+                v.canvas_static("ic", ui.Size { w: 16.7, h: 16.7 }) { mut c =>
+                    icon_info(mut c, 0.0, 0.0, 16.7, ui.Color.srgb(132u8, 136u8, 140u8, 1.0))
+                }
+            }
+        }
+        v.col("pcarL", ui.Box { h: .Fill, pad: ui.Insets { left: 32.0, top: 615.5, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.row("cw", ui.Box { w: .Fixed(16.0), h: .Fixed(16.0) }) { mut v =>
+                v.canvas_static("cc", ui.Size { w: 16.0, h: 16.0 }) { mut c =>
+                    icon_turtle(mut c, 0.0, 0.0, 16.0, SlRgb.ui(SL_FG2))
+                }
+            }
+        }
+        sl_caption(mut v, "pslow", "Slow", 614.95, 54.0, rowl)
+        sl_caption(mut v, "pfast", "Fast", 614.95, 319.4, rowl)
+        v.col("pcarR", ui.Box { h: .Fill, pad: ui.Insets { left: 354.0, top: 615.5, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.row("cw", ui.Box { w: .Fixed(16.0), h: .Fixed(16.0) }) { mut v =>
+                v.canvas_static("cc", ui.Size { w: 16.0, h: 16.0 }) { mut c =>
+                    icon_rabbit(mut c, 0.0, 0.0, 16.0, SlRgb.ui(SL_FG2))
+                }
+            }
+        }
+        sl_caption(mut v, "pv", "0.9", 610.7, 170.3, valbig)
+        sl_caption(mut v, "px", "x", 616.7, 199.4, valx)
+
+        // ruler: 48 ticks, first centre 33.0, pitch 7.149; three tall white ticks at 21..23
+        for i in 0..48u64 {
+            let cxi = 33.0 + i.to_f32() * 7.149
+            let tall = i >= 21u64 && i <= 23u64
+            let tw = if tall { 3.0 } else { 2.0 }
+            let th = if tall { 32.0 } else { 20.0 }
+            let ty = if tall { 642.0 } else { 653.5 }
+            let st = if tall { tallst } else { tickst }
+            v.col("tk${i}", ui.Box { h: .Fill, pad: ui.Insets { left: cxi - tw * 0.5, top: ty, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("tw", ui.Box { w: .Fixed(tw), h: .Fixed(th), style: st }) { mut v => }
+            }
+        }
+        sl_caption(mut v, "axl", "-1.0x", 679.95, 32.7, axis)
+        v.row("axc", ui.Box { h: .Fixed(16.0), pad: ui.Insets { left: 0.0, top: 679.95, right: 0.0, bottom: 0.0 }, justify: .Center }) { mut v =>
+            v.text("ac", "1.0x", axis)
+        }
+        sl_caption(mut v, "axr", "3.0x", 679.95, 350.0, axis)
+        sl_caption(mut v, "pcap", "Compares your last 30 days with your 6-month Pulse Age.", 706.6, 33.0, pcap)
+
+        // insight card, cut by the fold
+        v.col("icard", ui.Box { h: .Fill, pad: ui.Insets { left: 16.0, top: 770.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.row("icw", ui.Box { w: .Fixed(370.0), h: .Fixed(140.0), style: insst }) { mut v => }
+        }
+        sl_caption(mut v, "itl", "Aging slower", 787.0, 33.0, ititle)
+        // Two boxes: at 336pt wide the first line with "your" measures 334.3 and the second
+        // line 334.8, so no single text_box width reproduces the capture's break after "of"
+        // (the app's wrap counts the trailing space). Break verified against the capture.
+        v.col("ibslot", ui.Box { h: .Fill, pad: ui.Insets { left: 33.0, top: 819.3, right: 0.0, bottom: 0.0 } }) { mut v =>
+            let _ = v.text_box("ib1", "Your Pace of Aging is 0.9x: your Pulse Age of", .Fixed(336.0), .Hug, ibody)
+        }
+        v.col("ibslot2", ui.Box { h: .Fill, pad: ui.Insets { left: 33.0, top: 841.3, right: 0.0, bottom: 0.0 } }) { mut v =>
+            let _ = v.text_box("ib2", "your age. Your biggest boost is sleep consistency, worth 1.7 years. Hours of sleep adds the most, 0.5 years.", .Fixed(336.0), .Hug, ibody)
+        }
+
+        v.col("pslot", ui.Box { h: .Fill, pad: ui.Insets { left: 330.0, top: 784.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.row("pw", ui.Box { w: .Fixed(58.0), h: .Fixed(62.0), style: pface, justify: .Center, align: .Center }) { mut v =>
+                v.stack("pstack", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+                    v.row("pt", ui.Box { w: .Fill, h: .Fill, justify: .Center, align: .Center }) { mut v =>
+                        v.text("p", "P", ptext)
+                    }
+                    v.canvas_static("pring", ui.Size { w: 58.0, h: 62.0 }) { mut c =>
+                        let st = ui.canvas.StrokeStyle { ink: ui.Color.srgb(106u8, 126u8, 218u8, 1.0), width: 1.4 }
+                        c.arc(ui.canvas.Pt.new(29.0, 31.0), 15.0, 0.0, 6.2831855, st)
+                    }
+                }
+            }
+        }
+
+        sl_status_bar(mut v, sbtime, sbwhite, island, batout, batfill)
+    }
+}

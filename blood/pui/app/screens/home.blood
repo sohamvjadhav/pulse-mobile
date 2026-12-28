@@ -1,0 +1,671 @@
+namespace pulse_ui
+
+/// The Pulse home screen, ported from src/screens/home/HomeScreen.tsx. Geometry measured from
+/// docs/screenshots/01-home.png (402x874 pt at 3x): page pad 16, cards 370 wide, 12 between.
+pub fn draw_home(s: ScreenState, mut v: ui.View<ScreenMsg>) {
+    let root = v.style(ui.Style { pad: ui.Insets.xy(PAGE_PAD, 0.0) })
+    let card = card_style(mut v, CARD, 18.0)
+    let card_hi = card_style(mut v, CARD_HI, 18.0)
+    let white = label_style(mut v, 16.0, ui.FACE_SEMIBOLD, FOREGROUND)
+    let muted = label_style(mut v, 15.0, ui.FACE_REGULAR, MUTED)
+    let big = label_style(mut v, 36.0, ui.FACE_BOLD, FOREGROUND)
+    let cap = tracked(mut v, 12.0, ui.FACE_BOLD, FOREGROUND)
+    let capm = tracked(mut v, 12.0, ui.FACE_BOLD, MUTED)
+    let small = label_style(mut v, 12.0, ui.FACE_MEDIUM, MUTED)
+    let lab12 = tracked(mut v, 12.0, ui.FACE_BOLD, FOREGROUND)
+    let bpm = label_style(mut v, 14.0, ui.FACE_REGULAR, MUTED)
+    let intitle = label_style(mut v, 16.0, ui.FACE_MEDIUM, FOREGROUND)
+    let streakn = label_style(mut v, 13.5, ui.FACE_BOLD, FOREGROUND)
+    let today = tracked(mut v, 11.5, ui.FACE_BOLD, FOREGROUND)
+    let dial_val = v.style(ui.Style { font: ui.Font { size_pt: 26.0, face: ui.FACE_USER }, color: .Some(Rgb.ui(FOREGROUND)) })
+    let dial_pct = v.style(ui.Style { font: ui.Font { size_pt: 14.0, face: ui.FACE_USER }, color: .Some(Rgb.ui(FOREGROUND)) })
+    let dial_lab = label_style(mut v, 12.0, ui.FACE_BOLD, FOREGROUND)
+    let mark = v.style(ui.Style { font: ui.Font { size_pt: 22.5, face: ui.FACE_MEDIUM }, color: .Some(ui.Color.srgb(168u8, 169u8, 174u8, 1.0)) })
+    let pill = v.style(ui.Style { bg: .Some(ui.Color.srgb(52u8, 59u8, 62u8, 1.0)), radius: 14.0 })
+    let chip = v.style(ui.Style { bg: .Some(ui.Color.srgb(27u8, 35u8, 39u8, 1.0)), radius: 14.0 })
+    let tab = v.style(ui.Style { bg: .Some(ui.Color.srgb(32u8, 37u8, 41u8, 1.0)), radius: 26.0 })
+    let taboff = v.style(ui.Style { bg: .None })
+    // a transparent 75pt shell: it draws nothing, but it makes the scrim inside it a floating surface,
+    // so the bar paints after the banner text instead of under it
+    let barshell = v.style(ui.Style { bg: .Some(ui.Color.srgb(0u8, 0u8, 0u8, 0.01)), radius: 26.0 })
+    let dateouter = v.style(ui.Style { bg: .Some(ui.Color.srgb(36u8, 43u8, 47u8, 1.0)), radius: 15.0 })
+    let agetext = v.style(ui.Style { font: ui.Font.sized(14.5, ui.FACE_TABULAR_MONO), color: .Some(Rgb.ui(MUTED)) })
+    let tabon = v.style(ui.Style { bg: .Some(ui.Color.srgb(51u8, 56u8, 59u8, 1.0)), radius: 15.0 })
+    let tablab = v.style(ui.Style { font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD), color: .Some(Rgb.ui(MUTED)) })
+    let tablab_on = v.style(ui.Style { font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD), color: .Some(Rgb.ui(FOREGROUND)) })
+    let overlay = v.style(ui.Style { bg: .None })
+    let pbutton = v.style(ui.Style { bg: .Some(ui.Color.srgb(31u8, 36u8, 50u8, 1.0)), radius: 22.0 })
+    let ptext = v.style(ui.Style { font: ui.Font.sized(14.0, ui.FACE_BOLD), color: .Some(ui.Color.srgb(255u8, 255u8, 255u8, 1.0)) })
+    let bstrip = v.style(ui.Style { bg: .Some(ui.Color.srgb(32u8, 35u8, 37u8, 1.0)) })
+    let morebar = v.style(ui.Style { bg: .Some(Rgb.ui(MUTED)), radius: 1.1 })
+    let last30 = tracked(mut v, 9.7, ui.FACE_BOLD, MUTED)
+    let bact = tracked(mut v, 12.0, ui.FACE_BOLD, MUTED)
+    let amber = v.style(ui.Style { bg: .Some(Rgb.ui(CARD)), radius: 18.0, border_w: 1.0, border: .Some(Rgb.ui(WARNING)) })
+    let amberbadge = v.style(ui.Style { bg: .Some(ui.Color.srgb(69u8, 58u8, 41u8, 1.0)), radius: 8.0 })
+    let ambertxt = v.style(ui.Style { font: ui.Font { size_pt: 12.0, face: ui.FACE_BOLD, letter_spacing: 0.6 }, color: .Some(ui.Color.srgb(247u8, 162u8, 34u8, 1.0)) })
+    let ambernum = v.style(ui.Style { font: ui.Font.sized(16.0, ui.FACE_BOLD), color: .Some(ui.Color.srgb(247u8, 162u8, 34u8, 1.0)) })
+    let sbtime = v.style(ui.Style { font: ui.Font { size_pt: 17.0, face: ui.FACE_SEMIBOLD }, color: .Some(ui.Color.srgb(255u8, 255u8, 255u8, 1.0)) })
+    let sbwhite = v.style(ui.Style { bg: .Some(ui.Color.srgb(255u8, 255u8, 255u8, 1.0)) })
+    let island = v.style(ui.Style { bg: .Some(ui.Color.srgb(0u8, 0u8, 0u8, 1.0)), radius: 17.0 })
+    let batout = v.style(ui.Style { bg: .Some(ui.Color.srgb(120u8, 126u8, 130u8, 1.0)), radius: 4.0 })
+    let batfill = v.style(ui.Style { bg: .Some(ui.Color.srgb(52u8, 199u8, 89u8, 1.0)), radius: 2.4 })
+    let insbadge = v.style(ui.Style { bg: .Some(ui.Color.srgb(55u8, 58u8, 61u8, 1.0)), radius: 15.0 })
+    v.stack("root", ui.Box { h: .Fill }) { mut v =>
+        // the page ground: a vertical gradient from BG_TOP at the top to BG at the bottom
+        v.col("ground", ui.Box { h: .Fill }) { mut v =>
+            for i in 0..40u64 {
+                let c = ground_at((i.to_f32() + 0.5) * 21.85)
+                let band = v.style(ui.Style { bg: .Some(Rgb.ui(c)) })
+                v.rect("b${i}", ui.Box { h: .Fixed(22.0), style: band })
+            }
+        }
+        v.col("content", ui.Box { h: .Fill, style: root }) { mut v =>
+            v.rect("status", ui.Box { h: .Fixed(104.0) })
+            v.rect("gap0", ui.Box { h: .Fixed(20.7) })
+            v.row("mark", ui.Box { h: .Fixed(40.3), justify: .Center, align: .Start, gap: 3.85 }) { mut v =>
+                v.text("w0", "P", mark)
+                v.text("w1", "U", mark)
+                v.text("w2", "L", mark)
+                v.text("w3", "S", mark)
+                v.text("w4", "E", mark)
+            }
+            v.col("dialsblock", ui.Box { h: .Fixed(105.0) }) { mut v =>
+                // one canvas for all three rings: three separate canvases inside stacks dropped
+                // the first ring's strokes whatever its keys, order or colour
+                v.stack("dialstack", ui.Box { h: .Fixed(88.0) }) { mut v =>
+                    v.row("vals", ui.Box { h: .Fill, align: .Center, pad: ui.Insets.xy(17.5, 0.0), gap: 35.3 }) { mut v =>
+                        v.row("v1", ui.Box { w: .Fixed(88.0), justify: .Center, align: .End }) { mut v =>
+                            v.text("n1", "90", dial_val)
+                            v.text("p1", "%", dial_pct)
+                        }
+                        v.row("v2", ui.Box { w: .Fixed(88.0), justify: .Center, align: .End }) { mut v =>
+                            v.text("n2", "94", dial_val)
+                            v.text("p2", "%", dial_pct)
+                        }
+                        v.row("v3", ui.Box { w: .Fixed(88.0), justify: .Center, align: .End }) { mut v =>
+                            v.text("n3", "44", dial_val)
+                            v.text("p3", "%", dial_pct)
+                        }
+                    }
+                    v.canvas_static("rings", ui.Size { w: 370.0, h: 88.0 }) { mut c =>
+                        let cx: [f32; 3] = [61.5, 184.8, 308.1]
+                        let pct: [f32; 3] = [0.9, 0.94, 0.44]
+                        let cols: [Rgb; 3] = [SLEEP, RECOVERY, STRAIN]
+                        for i in 0..3u64 {
+                            let center = ui.canvas.Pt.new(cx[i], 44.0)
+                            let track = ui.canvas.StrokeStyle { ink: Rgb.ui(DIAL_TRACK), width: 5.3 }
+                            let ink = ui.canvas.StrokeStyle { ink: Rgb.ui(cols[i]), width: 5.3 }
+                            let a0 = -1.5707964
+                            let a1 = a0 + 6.2831855 * pct[i]
+                            c.arc(center, 43.85, 0.0, 6.2831855, track)
+                            c.arc(center, 43.85, a0, a1, ink)
+                        }
+                    }
+                }
+                v.row("labels", ui.Box { h: .Fixed(23.7), pad: ui.Insets { left: 17.5, top: 6.7, right: 17.5, bottom: 0.0 }, gap: 35.3 }) { mut v =>
+                    v.row("l1", ui.Box { w: .Fixed(88.0), justify: .Center, gap: 2.0, align: .Center }) { mut v =>
+                        v.text("t1", "SLEEP", dial_lab)
+                        v.row("c1w", ui.Box { w: .Fixed(10.0), h: .Fixed(12.0) }) { mut v =>
+                            v.canvas_static("c1", ui.Size { w: 10.0, h: 12.0 }) { mut c =>
+                                icon_chevron_right(mut c, 0.0, 0.0, 12.0, Rgb.ui(FOREGROUND))
+                            }
+                        }
+                    }
+                    v.row("l2", ui.Box { w: .Fixed(88.0), justify: .Center, gap: 2.0, align: .Center }) { mut v =>
+                        v.text("t2", "RECOVERY", dial_lab)
+                        v.row("c2w", ui.Box { w: .Fixed(10.0), h: .Fixed(12.0) }) { mut v =>
+                            v.canvas_static("c2", ui.Size { w: 10.0, h: 12.0 }) { mut c =>
+                                icon_chevron_right(mut c, 0.0, 0.0, 12.0, Rgb.ui(FOREGROUND))
+                            }
+                        }
+                    }
+                    v.row("l3", ui.Box { w: .Fixed(88.0), justify: .Center, gap: 2.0, align: .Center }) { mut v =>
+                        v.text("t3", "STRAIN", dial_lab)
+                        v.row("c3w", ui.Box { w: .Fixed(10.0), h: .Fixed(12.0) }) { mut v =>
+                            v.canvas_static("c3", ui.Size { w: 10.0, h: 12.0 }) { mut c =>
+                                icon_chevron_right(mut c, 0.0, 0.0, 12.0, Rgb.ui(FOREGROUND))
+                            }
+                        }
+                    }
+                }
+            }
+            v.rect("gap1", ui.Box { h: .Fixed(33.0) })
+            v.col("hr", ui.Box { h: .Fixed(128.0), pad: ui.Insets { left: 16.0, top: 20.0, right: 16.0, bottom: 14.0 }, justify: .SpaceBetween, style: card }) { mut v =>
+                v.row("hrk", ui.Box { h: .Fixed(16.0), justify: .SpaceBetween }) { mut v =>
+                    v.text("k", "HEART RATE", cap)
+                    chevron(mut v, "c", MUTED)
+                }
+                v.row("hrn", ui.Box { h: .Fixed(46.0), gap: 1.0, align: .End }) { mut v =>
+                    v.col("heartpad", ui.Box { pad: ui.Insets { left: 1.7, top: 0.0, right: 0.0, bottom: 8.0 } }) { mut v =>
+                        v.row("heartwrap", ui.Box { w: .Fixed(18.0), h: .Fixed(18.0) }) { mut v =>
+                            v.canvas_static("heart", ui.Size { w: 20.0, h: 20.0 }) { mut c =>
+                                heart_solid(mut c, 0.0, 0.0, 17.5, ui.Color.srgb(255u8, 40u8, 64u8, 1.0))
+                            }
+                        }
+                    }
+                    v.col("hrvpad", ui.Box { w: .Fixed(60.0), pad: ui.Insets { left: 0.0, top: 8.4, right: 0.0, bottom: 0.0 } }) { mut v =>
+                        v.text("hrv", "149", big)
+                    }
+                    v.col("bpmpad", ui.Box { pad: ui.Insets { left: 5.0, top: 0.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                        v.text("hru", "bpm", bpm)
+                    }
+                    v.space()
+                    v.canvas_static("spark", ui.Size { w: 190.0, h: 40.0 }) { mut c =>
+                        // the reference's series: flat, then the rise that ends at the mint tip
+                        let ink = ui.canvas.StrokeStyle { ink: Rgb.ui(RECOVERY), width: 1.4 }
+                        let grey = ui.canvas.StrokeStyle { ink: ui.Color.srgb(150u8, 154u8, 159u8, 1.0), width: 1.4 }
+                        c.line(ui.canvas.Pt.new(0.0, 34.0), ui.canvas.Pt.new(60.0, 33.6), grey)
+                        c.line(ui.canvas.Pt.new(60.0, 33.6), ui.canvas.Pt.new(100.0, 33.0), grey)
+                        c.line(ui.canvas.Pt.new(100.0, 33.0), ui.canvas.Pt.new(127.0, 33.4), grey)
+                        c.line(ui.canvas.Pt.new(127.0, 33.4), ui.canvas.Pt.new(140.0, 31.0), ink)
+                        c.line(ui.canvas.Pt.new(140.0, 31.0), ui.canvas.Pt.new(152.0, 24.0), ink)
+                        c.line(ui.canvas.Pt.new(152.0, 24.0), ui.canvas.Pt.new(163.0, 20.0), ink)
+                        c.line(ui.canvas.Pt.new(163.0, 20.0), ui.canvas.Pt.new(178.0, 9.0), ink)
+                        c.line(ui.canvas.Pt.new(178.0, 9.0), ui.canvas.Pt.new(190.0, 4.0), ink)
+                    }
+                }
+                v.row("hrf", ui.Box { h: .Fixed(16.0), justify: .SpaceBetween }) { mut v =>
+                    v.row("hrtw", ui.Box { h: .Fill, gap: 3.0, align: .Center }) { mut v =>
+                        v.canvas_static("syncdots", ui.Size { w: 5.0, h: 5.0 }) { mut c =>
+                            let st = ui.canvas.StrokeStyle { ink: ui.Color.srgb(0u8, 122u8, 255u8, 1.0), width: 5.0 }
+                            c.arc(ui.canvas.Pt.new(2.5, 2.5), 2.4, 0.0, 6.2831855, st)
+                        }
+                        v.text("hrt", "2 minutes ago", small)
+                    }
+                    v.text("hrl", "LAST 30 MIN", last30)
+                }
+            }
+            v.rect("gap2", ui.Box { h: .Fixed(24.0) })
+            v.row("monitors", ui.Box { h: .Fixed(100.0), gap: 12.0 }) { mut v =>
+                v.col("hm", ui.Box { h: .Fill, pad: ui.Insets { left: 14.0, top: 18.0, right: 14.0, bottom: 18.0 }, justify: .SpaceBetween, style: card }) { mut v =>
+                    v.row("hmk", ui.Box { h: .Fixed(16.0), justify: .SpaceBetween }) { mut v =>
+                        v.text("k", "HEALTH MONITOR", cap)
+                        chevron(mut v, "c", MUTED)
+                    }
+                    v.row("hmvr", ui.Box { h: .Fixed(28.0), gap: 12.7, align: .Center }) { mut v =>
+                        v.row("hmb", ui.Box { w: .Fixed(24.0), h: .Fixed(24.0), style: amberbadge, justify: .Center, align: .Center }) { mut v =>
+                            v.canvas_static("hmt", ui.Size { w: 24.0, h: 24.0 }) { mut c =>
+                                icon_triangle_alert(mut c, 4.5, 4.5, 15.0, ui.Color.srgb(247u8, 162u8, 34u8, 1.0))
+                            }
+                        }
+                        v.col("hmc", ui.Box { h: .Fixed(28.0), justify: .Center, gap: 1.0 }) { mut v =>
+                            v.text("hmv", "OUT OF RANGE", ambertxt)
+                            v.text("hms", "3/4 Metrics", small)
+                        }
+                    }
+                }
+                v.col("sm", ui.Box { h: .Fill, pad: ui.Insets { left: 14.0, top: 18.0, right: 14.0, bottom: 18.0 }, justify: .SpaceBetween, style: card }) { mut v =>
+                    v.row("smk", ui.Box { h: .Fixed(16.0), justify: .SpaceBetween }) { mut v =>
+                        v.text("k", "STRESS MONITOR", cap)
+                        chevron(mut v, "c", MUTED)
+                    }
+                    v.row("smvr", ui.Box { h: .Fixed(28.0), gap: 8.0, align: .Center }) { mut v =>
+                        v.row("smb", ui.Box { w: .Fixed(36.0), h: .Fixed(26.0), style: amberbadge, justify: .Center, align: .Center }) { mut v =>
+                            v.text("smn", "100", ambernum)
+                        }
+                        v.col("smc", ui.Box { h: .Fixed(28.0), justify: .Center, gap: 1.0 }) { mut v =>
+                            v.text("smv", "HIGH", ambertxt)
+                            v.text("sms", "18:54", small)
+                        }
+                    }
+                }
+            }
+            v.rect("gap3", ui.Box { h: .Fixed(24.0) })
+            v.stack("insight", ui.Box { h: .Fixed(132.0), style: card_hi }) { mut v =>
+                v.col("insbody", ui.Box { h: .Fill, pad: ui.Insets { left: 16.0, top: 21.0, right: 16.0, bottom: 16.0 }, gap: 6.0 }) { mut v =>
+                    v.text("it", "Room for more strain", intitle)
+                    v.text_box("ib", "Your target today is 56 - 95%. You are at 44%, so about 20 minutes of moderate activity would put you in range.", .Fixed(300.0), .Hug, muted)
+                }
+                v.col("badgepos", ui.Box { h: .Fill, align: .End, justify: .Start, pad: ui.Insets.xy(0.7, 1.0) }) { mut v =>
+                    v.col("badge", ui.Box { w: .Fixed(31.0), h: .Fixed(53.0), style: insbadge, align: .Center, justify: .Start, gap: 1.0, pad: ui.Insets.xy(0.0, 7.0) }) { mut v =>
+                        v.row("ckw", ui.Box { w: .Fixed(16.0), h: .Fixed(16.0) }) { mut v =>
+                            v.canvas_static("ck", ui.Size { w: 16.0, h: 16.0 }) { mut c =>
+                                icon_check(mut c, 0.0, 0.0, 16.0, Rgb.ui(FOREGROUND))
+                            }
+                        }
+                        v.text("bn", "3", muted)
+                    }
+                }
+            }
+            v.rect("gap4", ui.Box { h: .Fixed(25.0) })
+            // banner, measured: box x 12..390, y 736..866; warning glyph x 34.7 y 749 17x17;
+            // title x 64 y 745; body x 64 y 776.7 wrapping at 314; action x 64 y 848.7
+            v.row("bannerrow", ui.Box { h: .Fixed(130.0), justify: .Center }) { mut v =>
+                v.stack("banner", ui.Box { w: .Fixed(378.0), h: .Fixed(130.0), style: amber }) { mut v =>
+                    v.col("warnslot", ui.Box { h: .Fill, pad: ui.Insets { left: 22.7, top: 13.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                        v.row("warnw", ui.Box { w: .Fixed(17.0), h: .Fixed(17.0) }) { mut v =>
+                            v.canvas_static("warn", ui.Size { w: 17.0, h: 17.0 }) { mut c =>
+                                icon_triangle_alert(mut c, 0.0, 0.0, 17.0, Rgb.ui(WARNING))
+                            }
+                        }
+                    }
+                    v.col("tslot", ui.Box { h: .Fill, pad: ui.Insets { left: 52.0, top: 10.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                        v.text("bt", "1 vital outside your normal range", white)
+                    }
+                    v.col("bslot", ui.Box { h: .Fill, pad: ui.Insets { left: 52.0, top: 37.1, right: 12.0, bottom: 0.0 } }) { mut v =>
+                        v.text_box("bb", "Respiratory rate is outside your usual range. This can be an early sign of illness or heavy strain.", .Fill, .Hug, muted)
+                    }
+                    v.col("aslot", ui.Box { h: .Fill, pad: ui.Insets { left: 52.0, top: 109.7, right: 0.0, bottom: 0.0 } }) { mut v =>
+                        v.text("bv", "VIEW HEALTH MONITOR >", bact)
+                    }
+                }
+            }
+            v.rect("tabspace", ui.Box { h: .Fixed(89.0) })
+        }
+        // the content card below the banner, whose top edge shows under it in the reference
+        v.col("bottomstrip", ui.Box { h: .Fill, pad: ui.Insets { left: 12.0, top: 866.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+            v.row("bs", ui.Box { w: .Fixed(378.0), h: .Fill, style: bstrip }) { mut v => }
+        }
+        top_bar(mut v, capm, white, pill, chip, streakn, today)
+        status_bar(mut v, sbtime, sbwhite, island, batout, batfill)
+        v.col("tabsoverlay", ui.Box { h: .Fill, justify: .End, pad: ui.Insets.xy(12.7, 31.0), style: overlay }) { mut v =>
+            // the bar's ground: the reference's vertical scrim, 770 to 845, drawn row by row so the
+            // rounded ends follow the corner radius instead of a flat quad
+            v.col("barslot", ui.Box { h: .Fill, pad: ui.Insets { left: 0.0, top: 739.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("barw", ui.Box { w: .Fixed(307.7), h: .Fixed(75.0), style: barshell }) { mut v =>
+                    v.canvas_static("bar", ui.Size { w: 307.7, h: 75.0 }) { mut c =>
+                        let gb0 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(38u8, 42u8, 48u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(20.9, 0.5), ui.canvas.Pt.new(278.8, 0.5), gb0)
+                        let gb1 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(38u8, 42u8, 48u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(17.3, 1.5), ui.canvas.Pt.new(282.4, 1.5), gb1)
+                        let gb2 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(38u8, 42u8, 48u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(14.9, 2.5), ui.canvas.Pt.new(284.8, 2.5), gb2)
+                        let gb3 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(38u8, 42u8, 48u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(13.0, 3.5), ui.canvas.Pt.new(286.7, 3.5), gb3)
+                        let gb4 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(37u8, 41u8, 47u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(11.4, 4.5), ui.canvas.Pt.new(288.3, 4.5), gb4)
+                        let gb5 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(37u8, 41u8, 47u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(10.0, 5.5), ui.canvas.Pt.new(289.7, 5.5), gb5)
+                        let gb6 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(37u8, 41u8, 47u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(8.8, 6.5), ui.canvas.Pt.new(290.9, 6.5), gb6)
+                        let gb7 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(37u8, 41u8, 47u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(7.7, 7.5), ui.canvas.Pt.new(292.0, 7.5), gb7)
+                        let gb8 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(37u8, 41u8, 47u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(6.8, 8.5), ui.canvas.Pt.new(292.9, 8.5), gb8)
+                        let gb9 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(37u8, 41u8, 47u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(5.9, 9.5), ui.canvas.Pt.new(293.8, 9.5), gb9)
+                        let gb10 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(37u8, 41u8, 47u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(5.1, 10.5), ui.canvas.Pt.new(294.6, 10.5), gb10)
+                        let gb11 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(37u8, 41u8, 47u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(4.4, 11.5), ui.canvas.Pt.new(295.3, 11.5), gb11)
+                        let gb12 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(36u8, 40u8, 46u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(3.8, 12.5), ui.canvas.Pt.new(295.9, 12.5), gb12)
+                        let gb13 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(36u8, 40u8, 46u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(3.2, 13.5), ui.canvas.Pt.new(296.5, 13.5), gb13)
+                        let gb14 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(36u8, 40u8, 46u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(2.7, 14.5), ui.canvas.Pt.new(297.0, 14.5), gb14)
+                        let gb15 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(36u8, 40u8, 46u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(2.2, 15.5), ui.canvas.Pt.new(297.5, 15.5), gb15)
+                        let gb16 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(36u8, 40u8, 46u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(1.8, 16.5), ui.canvas.Pt.new(297.9, 16.5), gb16)
+                        let gb17 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(36u8, 40u8, 46u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(1.4, 17.5), ui.canvas.Pt.new(298.3, 17.5), gb17)
+                        let gb18 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(35u8, 39u8, 45u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(1.1, 18.5), ui.canvas.Pt.new(298.6, 18.5), gb18)
+                        let gb19 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(35u8, 39u8, 45u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.8, 19.5), ui.canvas.Pt.new(298.9, 19.5), gb19)
+                        let gb20 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(35u8, 39u8, 45u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.6, 20.5), ui.canvas.Pt.new(299.1, 20.5), gb20)
+                        let gb21 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(35u8, 39u8, 45u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.4, 21.5), ui.canvas.Pt.new(299.3, 21.5), gb21)
+                        let gb22 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(35u8, 39u8, 45u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.2, 22.5), ui.canvas.Pt.new(299.5, 22.5), gb22)
+                        let gb23 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(34u8, 38u8, 44u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.1, 23.5), ui.canvas.Pt.new(299.6, 23.5), gb23)
+                        let gb24 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(34u8, 38u8, 44u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 24.5), ui.canvas.Pt.new(299.7, 24.5), gb24)
+                        let gb25 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(34u8, 38u8, 44u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 25.5), ui.canvas.Pt.new(299.7, 25.5), gb25)
+                        let gb26 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(34u8, 38u8, 44u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 26.5), ui.canvas.Pt.new(299.7, 26.5), gb26)
+                        let gb27 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(34u8, 38u8, 44u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 27.5), ui.canvas.Pt.new(299.7, 27.5), gb27)
+                        let gb28 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(34u8, 38u8, 44u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 28.5), ui.canvas.Pt.new(299.7, 28.5), gb28)
+                        let gb29 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(34u8, 38u8, 44u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 29.5), ui.canvas.Pt.new(299.7, 29.5), gb29)
+                        let gb30 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(33u8, 37u8, 43u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 30.5), ui.canvas.Pt.new(299.7, 30.5), gb30)
+                        let gb31 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(33u8, 37u8, 43u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 31.5), ui.canvas.Pt.new(299.7, 31.5), gb31)
+                        let gb32 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(33u8, 37u8, 43u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 32.5), ui.canvas.Pt.new(299.7, 32.5), gb32)
+                        let gb33 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(33u8, 37u8, 43u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 33.5), ui.canvas.Pt.new(299.7, 33.5), gb33)
+                        let gb34 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(33u8, 37u8, 43u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 34.5), ui.canvas.Pt.new(299.7, 34.5), gb34)
+                        let gb35 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(33u8, 37u8, 43u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 35.5), ui.canvas.Pt.new(299.7, 35.5), gb35)
+                        let gb36 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(32u8, 37u8, 42u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 36.5), ui.canvas.Pt.new(299.7, 36.5), gb36)
+                        let gb37 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(32u8, 36u8, 42u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 37.5), ui.canvas.Pt.new(299.7, 37.5), gb37)
+                        let gb38 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(32u8, 36u8, 42u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 38.5), ui.canvas.Pt.new(299.7, 38.5), gb38)
+                        let gb39 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(31u8, 36u8, 41u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 39.5), ui.canvas.Pt.new(299.7, 39.5), gb39)
+                        let gb40 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(31u8, 35u8, 41u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 40.5), ui.canvas.Pt.new(299.7, 40.5), gb40)
+                        let gb41 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(30u8, 35u8, 40u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 41.5), ui.canvas.Pt.new(299.7, 41.5), gb41)
+                        let gb42 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(30u8, 35u8, 40u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 42.5), ui.canvas.Pt.new(299.7, 42.5), gb42)
+                        let gb43 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(30u8, 34u8, 40u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 43.5), ui.canvas.Pt.new(299.7, 43.5), gb43)
+                        let gb44 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(29u8, 34u8, 39u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 44.5), ui.canvas.Pt.new(299.7, 44.5), gb44)
+                        let gb45 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(29u8, 34u8, 39u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 45.5), ui.canvas.Pt.new(299.7, 45.5), gb45)
+                        let gb46 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(29u8, 34u8, 39u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 46.5), ui.canvas.Pt.new(299.7, 46.5), gb46)
+                        let gb47 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(28u8, 34u8, 38u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 47.5), ui.canvas.Pt.new(299.7, 47.5), gb47)
+                        let gb48 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(28u8, 33u8, 38u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 48.5), ui.canvas.Pt.new(299.7, 48.5), gb48)
+                        let gb49 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(28u8, 33u8, 38u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 49.5), ui.canvas.Pt.new(299.7, 49.5), gb49)
+                        let gb50 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(28u8, 33u8, 37u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 50.5), ui.canvas.Pt.new(299.7, 50.5), gb50)
+                        let gb51 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(28u8, 33u8, 37u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.1, 51.5), ui.canvas.Pt.new(299.6, 51.5), gb51)
+                        let gb52 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(28u8, 32u8, 37u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.2, 52.5), ui.canvas.Pt.new(299.5, 52.5), gb52)
+                        let gb53 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(27u8, 32u8, 36u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.4, 53.5), ui.canvas.Pt.new(299.3, 53.5), gb53)
+                        let gb54 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(27u8, 32u8, 36u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.6, 54.5), ui.canvas.Pt.new(299.1, 54.5), gb54)
+                        let gb55 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(27u8, 32u8, 36u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.8, 55.5), ui.canvas.Pt.new(298.9, 55.5), gb55)
+                        let gb56 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(27u8, 32u8, 36u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(1.1, 56.5), ui.canvas.Pt.new(298.6, 56.5), gb56)
+                        let gb57 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(26u8, 32u8, 36u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(1.4, 57.5), ui.canvas.Pt.new(298.3, 57.5), gb57)
+                        let gb58 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(26u8, 31u8, 35u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(1.8, 58.5), ui.canvas.Pt.new(297.9, 58.5), gb58)
+                        let gb59 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(26u8, 31u8, 35u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(2.2, 59.5), ui.canvas.Pt.new(297.5, 59.5), gb59)
+                        let gb60 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(26u8, 31u8, 35u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(2.7, 60.5), ui.canvas.Pt.new(297.0, 60.5), gb60)
+                        let gb61 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(26u8, 31u8, 35u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(3.2, 61.5), ui.canvas.Pt.new(296.5, 61.5), gb61)
+                        let gb62 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(26u8, 30u8, 34u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(3.8, 62.5), ui.canvas.Pt.new(295.9, 62.5), gb62)
+                        let gb63 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(25u8, 30u8, 34u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(4.4, 63.5), ui.canvas.Pt.new(295.3, 63.5), gb63)
+                        let gb64 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(25u8, 30u8, 34u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(5.1, 64.5), ui.canvas.Pt.new(294.6, 64.5), gb64)
+                        let gb65 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(25u8, 30u8, 34u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(5.9, 65.5), ui.canvas.Pt.new(293.8, 65.5), gb65)
+                        let gb66 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(25u8, 30u8, 34u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(6.8, 66.5), ui.canvas.Pt.new(292.9, 66.5), gb66)
+                        let gb67 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(25u8, 29u8, 34u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(7.7, 67.5), ui.canvas.Pt.new(292.0, 67.5), gb67)
+                        let gb68 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(25u8, 29u8, 34u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(8.8, 68.5), ui.canvas.Pt.new(290.9, 68.5), gb68)
+                        let gb69 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(24u8, 29u8, 33u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(10.0, 69.5), ui.canvas.Pt.new(289.7, 69.5), gb69)
+                        let gb70 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(24u8, 29u8, 33u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(11.4, 70.5), ui.canvas.Pt.new(288.3, 70.5), gb70)
+                        let gb71 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(24u8, 28u8, 33u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(13.0, 71.5), ui.canvas.Pt.new(286.7, 71.5), gb71)
+                        let gb72 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(24u8, 28u8, 33u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(14.9, 72.5), ui.canvas.Pt.new(284.8, 72.5), gb72)
+                        let gb73 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(24u8, 28u8, 33u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(17.3, 73.5), ui.canvas.Pt.new(282.4, 73.5), gb73)
+                        let gb74 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(24u8, 28u8, 33u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(20.9, 74.5), ui.canvas.Pt.new(278.8, 74.5), gb74)
+                    }
+                }
+            }
+            v.row("footerrow", ui.Box { h: .Fixed(58.0), justify: .Center }) { mut v =>
+                v.row("footer", ui.Box { w: .Fixed(378.0), h: .Fill, gap: 8.0 }) { mut v =>
+                    v.row("tabs", ui.Box { w: .Fixed(308.0), h: .Fixed(58.0), style: taboff, justify: .Start, align: .Center, gap: 0.0, pad: ui.Insets { left: 4.0, top: 0.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                        v.col("t1", ui.Box { w: .Fixed(75.0), h: .Fixed(54.0), align: .Center, justify: .Center, gap: 2.0, pad: ui.Insets { left: 0.0, top: 0.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                          v.stack("t1s", ui.Box { w: .Fixed(75.0), h: .Fixed(54.0) }) { mut v =>
+                            v.canvas_static("lens", ui.Size { w: 75.0, h: 54.0 }) { mut c =>
+                        let lp0 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(40u8, 44u8, 49u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(13.8, 0.5), ui.canvas.Pt.new(61.2, 0.5), lp0)
+                        let lp1 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(40u8, 44u8, 50u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(10.8, 1.5), ui.canvas.Pt.new(64.2, 1.5), lp1)
+                        let lp2 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(41u8, 45u8, 51u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(8.8, 2.5), ui.canvas.Pt.new(66.2, 2.5), lp2)
+                        let lp3 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(41u8, 45u8, 51u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(7.3, 3.5), ui.canvas.Pt.new(67.7, 3.5), lp3)
+                        let lp4 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 46u8, 52u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(6.1, 4.5), ui.canvas.Pt.new(68.9, 4.5), lp4)
+                        let lp5 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 45u8, 51u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(5.0, 5.5), ui.canvas.Pt.new(70.0, 5.5), lp5)
+                        let lp6 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 46u8, 52u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(4.2, 6.5), ui.canvas.Pt.new(70.8, 6.5), lp6)
+                        let lp7 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(43u8, 47u8, 52u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(3.4, 7.5), ui.canvas.Pt.new(71.6, 7.5), lp7)
+                        let lp8 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(43u8, 47u8, 53u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(2.7, 8.5), ui.canvas.Pt.new(72.3, 8.5), lp8)
+                        let lp9 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(44u8, 48u8, 53u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(2.1, 9.5), ui.canvas.Pt.new(72.9, 9.5), lp9)
+                        let lp10 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(44u8, 48u8, 54u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(1.6, 10.5), ui.canvas.Pt.new(73.4, 10.5), lp10)
+                        let lp11 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(45u8, 49u8, 55u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(1.2, 11.5), ui.canvas.Pt.new(73.8, 11.5), lp11)
+                        let lp12 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(45u8, 48u8, 54u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.9, 12.5), ui.canvas.Pt.new(74.1, 12.5), lp12)
+                        let lp13 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(45u8, 49u8, 55u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.6, 13.5), ui.canvas.Pt.new(74.4, 13.5), lp13)
+                        let lp14 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(46u8, 50u8, 55u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.3, 14.5), ui.canvas.Pt.new(74.7, 14.5), lp14)
+                        let lp15 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(46u8, 50u8, 56u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.2, 15.5), ui.canvas.Pt.new(74.8, 15.5), lp15)
+                        let lp16 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(47u8, 51u8, 56u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.1, 16.5), ui.canvas.Pt.new(74.9, 16.5), lp16)
+                        let lp17 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(48u8, 51u8, 57u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 17.5), ui.canvas.Pt.new(75.0, 17.5), lp17)
+                        let lp18 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(47u8, 52u8, 56u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 18.5), ui.canvas.Pt.new(75.0, 18.5), lp18)
+                        let lp19 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(48u8, 51u8, 57u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 19.5), ui.canvas.Pt.new(75.0, 19.5), lp19)
+                        let lp20 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(48u8, 52u8, 58u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 20.5), ui.canvas.Pt.new(75.0, 20.5), lp20)
+                        let lp21 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(48u8, 53u8, 57u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 21.5), ui.canvas.Pt.new(75.0, 21.5), lp21)
+                        let lp22 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(49u8, 52u8, 58u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 22.5), ui.canvas.Pt.new(75.0, 22.5), lp22)
+                        let lp23 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(48u8, 53u8, 57u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 23.5), ui.canvas.Pt.new(75.0, 23.5), lp23)
+                        let lp24 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(49u8, 53u8, 58u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 24.5), ui.canvas.Pt.new(75.0, 24.5), lp24)
+                        let lp25 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(49u8, 53u8, 59u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 25.5), ui.canvas.Pt.new(75.0, 25.5), lp25)
+                        let lp26 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(49u8, 54u8, 58u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 26.5), ui.canvas.Pt.new(75.0, 26.5), lp26)
+                        let lp27 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(50u8, 54u8, 59u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 27.5), ui.canvas.Pt.new(75.0, 27.5), lp27)
+                        let lp28 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(50u8, 55u8, 59u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 28.5), ui.canvas.Pt.new(75.0, 28.5), lp28)
+                        let lp29 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(50u8, 55u8, 59u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 29.5), ui.canvas.Pt.new(75.0, 29.5), lp29)
+                        let lp30 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(50u8, 55u8, 59u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 30.5), ui.canvas.Pt.new(75.0, 30.5), lp30)
+                        let lp31 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(51u8, 56u8, 60u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 31.5), ui.canvas.Pt.new(75.0, 31.5), lp31)
+                        let lp32 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(52u8, 56u8, 60u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 32.5), ui.canvas.Pt.new(75.0, 32.5), lp32)
+                        let lp33 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(52u8, 57u8, 60u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 33.5), ui.canvas.Pt.new(75.0, 33.5), lp33)
+                        let lp34 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(53u8, 56u8, 61u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 34.5), ui.canvas.Pt.new(75.0, 34.5), lp34)
+                        let lp35 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(53u8, 57u8, 61u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 35.5), ui.canvas.Pt.new(75.0, 35.5), lp35)
+                        let lp36 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(53u8, 58u8, 61u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.0, 36.5), ui.canvas.Pt.new(75.0, 36.5), lp36)
+                        let lp37 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(54u8, 58u8, 62u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.1, 37.5), ui.canvas.Pt.new(74.9, 37.5), lp37)
+                        let lp38 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(54u8, 59u8, 62u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.2, 38.5), ui.canvas.Pt.new(74.8, 38.5), lp38)
+                        let lp39 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(54u8, 59u8, 63u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.3, 39.5), ui.canvas.Pt.new(74.7, 39.5), lp39)
+                        let lp40 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(55u8, 59u8, 62u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.6, 40.5), ui.canvas.Pt.new(74.4, 40.5), lp40)
+                        let lp41 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(55u8, 60u8, 63u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(0.9, 41.5), ui.canvas.Pt.new(74.1, 41.5), lp41)
+                        let lp42 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(56u8, 60u8, 64u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(1.2, 42.5), ui.canvas.Pt.new(73.8, 42.5), lp42)
+                        let lp43 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(56u8, 61u8, 64u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(1.6, 43.5), ui.canvas.Pt.new(73.4, 43.5), lp43)
+                        let lp44 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(57u8, 60u8, 64u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(2.1, 44.5), ui.canvas.Pt.new(72.9, 44.5), lp44)
+                        let lp45 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(57u8, 61u8, 64u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(2.7, 45.5), ui.canvas.Pt.new(72.3, 45.5), lp45)
+                        let lp46 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(57u8, 62u8, 65u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(3.4, 46.5), ui.canvas.Pt.new(71.6, 46.5), lp46)
+                        let lp47 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(58u8, 62u8, 66u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(4.2, 47.5), ui.canvas.Pt.new(70.8, 47.5), lp47)
+                        let lp48 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(59u8, 63u8, 66u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(5.0, 48.5), ui.canvas.Pt.new(70.0, 48.5), lp48)
+                        let lp49 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(59u8, 63u8, 67u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(6.1, 49.5), ui.canvas.Pt.new(68.9, 49.5), lp49)
+                        let lp50 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(60u8, 63u8, 67u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(7.3, 50.5), ui.canvas.Pt.new(67.7, 50.5), lp50)
+                        let lp51 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(59u8, 64u8, 67u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(8.8, 51.5), ui.canvas.Pt.new(66.2, 51.5), lp51)
+                        let lp52 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(60u8, 64u8, 68u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(10.8, 52.5), ui.canvas.Pt.new(64.2, 52.5), lp52)
+                        let lp53 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(61u8, 64u8, 68u8, 1.0), width: 1.2 }
+                        c.line(ui.canvas.Pt.new(13.8, 53.5), ui.canvas.Pt.new(61.2, 53.5), lp53)
+                            }
+                            v.col("t1c", ui.Box { w: .Fixed(75.0), h: .Fixed(54.0), align: .Center, justify: .Center, gap: 2.0 }) { mut v =>
+                            v.row("i1w", ui.Box { w: .Fill, h: .Fixed(26.0), justify: .Center }) { mut v =>
+                                v.canvas_static("i1", ui.Size { w: 26.0, h: 26.0 }) { mut c =>
+                                    icon_home_chart(mut c, 0.0, 0.0, 26.0, Rgb.ui(FOREGROUND))
+                                }
+                            }
+                            v.row("l1w", ui.Box { h: .Fixed(13.0), justify: .Center }) { mut v =>
+                                v.text("l1", "Home", tablab_on)
+                            }
+                            }
+                          }
+                        }
+                        v.col("t2", ui.Box { w: .Fixed(75.0), h: .Fixed(54.0), align: .Center, justify: .Center, gap: 2.0, pad: ui.Insets { left: 0.0, top: 0.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                            v.row("i2w", ui.Box { w: .Fill, h: .Fixed(26.0), justify: .Center }) { mut v =>
+                                v.canvas_static("i2", ui.Size { w: 26.0, h: 26.0 }) { mut c =>
+                                    icon_heart_pulse_thin(mut c, 0.0, 0.0, 26.0, Rgb.ui(MUTED))
+                                }
+                            }
+                            v.row("l2w", ui.Box { h: .Fixed(13.0), justify: .Center }) { mut v =>
+                                v.text("l2", "Health", tablab)
+                            }
+                        }
+                        v.col("t3", ui.Box { w: .Fixed(75.0), h: .Fixed(54.0), align: .Center, justify: .Center, gap: 2.0, pad: ui.Insets { left: 0.0, top: 0.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                            v.row("i3w", ui.Box { w: .Fill, h: .Fixed(26.0), justify: .Center }) { mut v =>
+                                v.canvas_static("i3", ui.Size { w: 26.0, h: 26.0 }) { mut c =>
+                                    icon_notebook_pen_thin(mut c, 0.0, 0.0, 26.0, Rgb.ui(MUTED))
+                                }
+                            }
+                            v.row("l3w", ui.Box { h: .Fixed(13.0), justify: .Center }) { mut v =>
+                                v.text("l3", "Journal", tablab)
+                            }
+                        }
+                        v.col("t4", ui.Box { w: .Fixed(75.0), h: .Fixed(54.0), align: .Center, justify: .Center, gap: 2.0, pad: ui.Insets { left: 0.0, top: 0.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                            v.row("i4w", ui.Box { w: .Fill, h: .Fixed(26.0), justify: .Center }) { mut v =>
+                                v.col("morebars", ui.Box { w: .Fixed(24.0), h: .Fixed(24.0), justify: .Center, align: .Center, gap: 3.1 }) { mut v =>
+                                    v.row("m1", ui.Box { w: .Fixed(19.0), h: .Fixed(2.2), style: morebar }) { mut v => }
+                                    v.row("m2", ui.Box { w: .Fixed(19.0), h: .Fixed(2.2), style: morebar }) { mut v => }
+                                    v.row("m3", ui.Box { w: .Fixed(19.0), h: .Fixed(2.2), style: morebar }) { mut v => }
+                                }
+                            }
+                            v.row("l4w", ui.Box { h: .Fixed(13.0), justify: .Center }) { mut v =>
+                                v.text("l4", "More", tablab)
+                            }
+                        }
+                    }
+                    v.stack("fab", ui.Box { w: .Fixed(61.7), h: .Fixed(60.7), style: pbutton }) { mut v =>
+                        v.canvas_static("pring", ui.Size { w: 61.7, h: 60.7 }) { mut c =>
+                            let st = ui.canvas.StrokeStyle { ink: ui.Color.srgb(96u8, 120u8, 232u8, 1.0), width: 1.6 }
+                            c.arc(ui.canvas.Pt.new(30.85, 30.35), 17.5, 0.0, 6.2831855, st)
+                        }
+                        v.row("prow", ui.Box { w: .Fill, h: .Fill, justify: .Center, align: .Center, pad: ui.Insets { left: 0.0, top: 2.8, right: 0.0, bottom: 0.0 } }) { mut v =>
+                            v.text("p", "P", ptext)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+
+/// The app's DeltaMark: a filled 8px triangle (up or down), or a 6px dot when flat.
+priv fn sl_delta(mut v: ui.View<ScreenMsg>, key: str, dir: i64, tone: Rgb) {
+    v.canvas_static(key, ui.Size { w: 8.0, h: 8.0 }) { mut c =>
+        let ink = ui.canvas.StrokeStyle { ink: Rgb.ui(tone), width: 1.0 }
+        if dir == 0 {
+            c.arc(ui.canvas.Pt.new(4.0, 4.0), 3.0, 0.0, 6.2831855, ui.canvas.StrokeStyle { ink: Rgb.ui(tone), width: 6.0 })
+        } else if dir > 0 {
+            for i in 0..8u64 {
+                let t = i.to_f32()
+                c.line(ui.canvas.Pt.new(4.0 - t * 0.5, 8.0 - t), ui.canvas.Pt.new(4.0 + t * 0.5, 8.0 - t), ink)
+            }
+        } else {
+            for i in 0..8u64 {
+                let t = i.to_f32()
+                c.line(ui.canvas.Pt.new(4.0 - t * 0.5, t), ui.canvas.Pt.new(4.0 + t * 0.5, t), ink)
+            }
+        }
+    }
+}
+
+/// One recovery row: icon, tracked label, the value with its delta mark, and the prior average under it.
+priv fn rv_row(mut v: ui.View<ScreenMsg>, key: str, top: f32, kind: u64, dir: i64, dink: Rgb, label: str, value: str, prior: str, lab: ui.StyleId, num: ui.StyleId, small: ui.StyleId) {
+    let segdim = v.style(ui.Style { bg: .Some(ui.Color.srgb(51u8, 54u8, 57u8, 1.0)), radius: 2.0 })
+    v.col("rslot", ui.Box { h: .Fill, pad: ui.Insets { left: 0.0, top: top, right: 0.0, bottom: 0.0 } }) { mut v =>
+        v.row("rrow", ui.Box { h: .Fixed(26.0), align: .Center }) { mut v =>
+            v.col("icpad", ui.Box { w: .Fixed(48.7), pad: ui.Insets { left: 17.0, top: 0.0, right: 0.0, bottom: 0.0 }, justify: .Center }) { mut v =>
+                v.row("icw", ui.Box { w: .Fixed(18.0), h: .Fixed(18.0) }) { mut v =>
+                    v.canvas_static("ic", ui.Size { w: 18.0, h: 18.0 }) { mut c =>
+                        if kind == 1u64 {
+                            icon_heart_pulse(mut c, 0.0, 0.0, 18.0, Rgb.ui(MUTED))
+                        } else if kind == 2u64 {
+                            icon_heart(mut c, 0.0, 0.0, 18.0, Rgb.ui(MUTED))
+                        } else if kind == 3u64 {
+                            icon_wind(mut c, 0.0, 0.0, 18.0, Rgb.ui(MUTED))
+                        } else if kind == 5u64 {
+                            icon_droplet(mut c, 0.0, 0.0, 18.0, Rgb.ui(MUTED))
+                        } else if kind == 7u64 {
+                            icon_dumbbell(mut c, 0.0, 0.0, 18.0, Rgb.ui(MUTED))
+                        } else if kind == 8u64 {
+                            icon_footprints(mut c, 0.0, 0.0, 18.0, Rgb.ui(MUTED))
+                        } else if kind == 9u64 {
+                            icon_route(mut c, 0.0, 0.0, 18.0, Rgb.ui(MUTED))
+                        } else if kind == 10u64 {
+                            icon_layers(mut c, 0.0, 0.0, 18.0, Rgb.ui(MUTED))
+                        } else if kind == 11u64 {
+                            icon_timer(mut c, 0.0, 0.0, 18.0, Rgb.ui(MUTED))
+                        } else {
+                            icon_moon(mut c, 0.0, 0.0, 18.0, Rgb.ui(MUTED))
+                        }
+                    }
+                }
+            }
+            v.text("lab", label, lab)
+            v.space()
+            v.col("valpad", ui.Box { w: .Fixed(74.0), justify: .Center, align: .Start, gap: 1.0, pad: ui.Insets { left: 0.0, top: 0.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("vr", ui.Box { gap: 3.0, align: .Center }) { mut v =>
+                    v.text("val", value, num)
+                    v.row("dltw", ui.Box { w: .Fixed(8.0), h: .Fixed(8.0) }) { mut v =>
+                        sl_delta(mut v, "dlt", dir, dink)
+                    }
+                }
+                v.row("prw", ui.Box { pad: ui.Insets { left: 8.0, top: 0.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                    v.text("pri", prior, small)
+                }
+            }
+            v.col("chevpad", ui.Box { w: .Fixed(40.7), pad: ui.Insets { left: 20.7, top: 0.0, right: 0.0, bottom: 0.0 }, justify: .Center }) { mut v =>
+                v.row("chevw", ui.Box { w: .Fixed(7.0), h: .Fixed(11.0) }) { mut v =>
+                    v.canvas_static("chv", ui.Size { w: 7.0, h: 11.0 }) { mut c =>
+                        icon_chevron_right(mut c, 0.0, 0.0, 12.0, Rgb.ui(MUTED))
+                    }
+                }
+            }
+        }
+    }
+}

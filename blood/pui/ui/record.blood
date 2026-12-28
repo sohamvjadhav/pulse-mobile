@@ -1,0 +1,236 @@
+namespace ui
+
+/// A headless shell that keeps the last frame's GPU encoding, so a test can rasterize what the
+/// real shell would draw. `json` serializes quads, text runs, strokes and triangles.
+pub struct RecShell {
+    theme: ui.tokens.Theme = ui.tokens.Theme.Dark
+    fb: ui.engine.FrameBuffers = ui.engine.FrameBuffers.new()
+    text: Vec<u8> = []
+    frames: u64 = 0u64
+    vw: f32 = 0.0
+    vh: f32 = 0.0
+}
+
+pub fn RecShell.new(theme: ui.tokens.Theme, vw: f32, vh: f32) -> ui.RecShell {
+    ui.RecShell { theme: theme, vw: vw, vh: vh }
+}
+
+impl ui.engine.Backend for ui.RecShell {
+    fn present(mut sh: ui.RecShell, decl: ui.engine.Decl, shown: ui.engine.Shown, out: ui.engine.Projected, kind: ui.engine.FrameKind) {
+        ui.engine.encode_gpu(decl, shown, sh.theme, mut sh.fb)
+        sh.text.clear()
+        let n = decl.bytes.len()
+        for i in 0..n { sh.text.push(decl.bytes[i]) }
+        sh.frames = sh.frames + 1u64
+    }
+    fn access(mut sh: ui.RecShell, a: ui.engine.Access) {}
+    fn fullscreen(mut sh: ui.RecShell) {}
+    fn projects_paint() -> bool { false }
+}
+
+priv fn jnum(mut out: std.bytes.Bytes, v: f32) {
+    out.push_str(std.text.show(v))
+}
+
+priv fn jrect(mut out: std.bytes.Bytes, r: simd<f32, 4>) {
+    let a = std.simd.f32x4.to_array(r)
+    out.push_byte(91u8)
+    jnum(mut out, a[0])
+    out.push_byte(44u8)
+    jnum(mut out, a[1])
+    out.push_byte(44u8)
+    jnum(mut out, a[2])
+    out.push_byte(44u8)
+    jnum(mut out, a[3])
+    out.push_byte(93u8)
+}
+
+priv fn jf16(mut out: std.bytes.Bytes, v: f16) {
+    jnum(mut out, v.to_f32())
+}
+
+priv fn jink(mut out: std.bytes.Bytes, c: simd<f16, 4>) {
+    let a = std.simd.f16x4.to_array(c)
+    out.push_byte(91u8)
+    jf16(mut out, a[0])
+    out.push_byte(44u8)
+    jf16(mut out, a[1])
+    out.push_byte(44u8)
+    jf16(mut out, a[2])
+    out.push_byte(44u8)
+    jf16(mut out, a[3])
+    out.push_byte(93u8)
+}
+
+priv fn jstr(mut out: std.bytes.Bytes, b: [u8], at: u32, len: u32) {
+    out.push_byte(34u8)
+    let from = at.to_u64()
+    let to = from + len.to_u64()
+    let i = from
+    while i < to && i < b.len() {
+        let c = b[i]
+        if c == 34u8 || c == 92u8 {
+            out.push_byte(92u8)
+            out.push_byte(c)
+        } else if c < 32u8 {
+            out.push_byte(32u8)
+        } else {
+            out.push_byte(c)
+        }
+        i = i + 1u64
+    }
+    out.push_byte(34u8)
+}
+
+priv fn ju64(mut out: std.bytes.Bytes, v: u64) {
+    let s = ""
+    std.text.push_u64(mut s, v)
+    out.push_str(s)
+}
+
+/// The last frame as JSON: the frame size, then quads, runs, strokes and triangles in draw order.
+pub fn RecShell.json(sh: ui.RecShell) -> Vec<u8> {
+    let out = std.bytes.Bytes.new()
+    out.push_str("{\"w\":")
+    jnum(mut out, sh.vw)
+    out.push_str(",\"h\":")
+    jnum(mut out, sh.vh)
+    out.push_str(",\"frames\":")
+    ju64(mut out, sh.frames)
+    out.push_str(",\"quads\":[")
+    let q = 0u64
+    for qi in 0..sh.fb.quads.len() {
+        let inst = sh.fb.quads[qi]
+        if q > 0u64 { out.push_byte(44u8) }
+        q = q + 1u64
+        out.push_str("{\"rect\":")
+        jrect(mut out, inst.rect)
+        out.push_str(",\"clip\":")
+        jrect(mut out, inst.clip)
+        out.push_str(",\"kind\":")
+        ju64(mut out, inst.kind.to_u64())
+        out.push_str(",\"flags\":")
+        ju64(mut out, inst.flags.to_u64())
+        out.push_str(",\"radii\":[")
+        jf16(mut out, std.simd.f16x4.lane(inst.radii, 0u64))
+        out.push_byte(44u8)
+        jf16(mut out, std.simd.f16x4.lane(inst.radii, 1u64))
+        out.push_byte(44u8)
+        jf16(mut out, std.simd.f16x4.lane(inst.radii, 2u64))
+        out.push_byte(44u8)
+        jf16(mut out, std.simd.f16x4.lane(inst.radii, 3u64))
+        out.push_str("],\"border\":[")
+        jf16(mut out, std.simd.f16x4.lane(inst.border, 0u64))
+        out.push_byte(44u8)
+        jf16(mut out, std.simd.f16x4.lane(inst.border, 1u64))
+        out.push_byte(44u8)
+        jf16(mut out, std.simd.f16x4.lane(inst.border, 2u64))
+        out.push_byte(44u8)
+        jf16(mut out, std.simd.f16x4.lane(inst.border, 3u64))
+        out.push_str("],\"fill\":")
+        jink(mut out, inst.fill)
+        out.push_str(",\"ink2\":")
+        jink(mut out, inst.second_ink)
+        out.push_str(",\"shadow\":[")
+        jf16(mut out, std.simd.f16x4.lane(inst.shadow, 0u64))
+        out.push_byte(44u8)
+        jf16(mut out, std.simd.f16x4.lane(inst.shadow, 1u64))
+        out.push_byte(44u8)
+        jf16(mut out, std.simd.f16x4.lane(inst.shadow, 2u64))
+        out.push_byte(44u8)
+        jf16(mut out, std.simd.f16x4.lane(inst.shadow, 3u64))
+        out.push_byte(93u8)
+        out.push_byte(125u8)
+    }
+    out.push_str("],\"runs\":[")
+    let r = 0u64
+    for ri in 0..sh.fb.runs.len() {
+        let run = sh.fb.runs[ri]
+        if r > 0u64 { out.push_byte(44u8) }
+        r = r + 1u64
+        out.push_str("{\"rect\":")
+        jrect(mut out, run.rect)
+        out.push_str(",\"clip\":")
+        jrect(mut out, run.clip)
+        out.push_str(",\"size\":")
+        jnum(mut out, run.size_milli.to_f32() / 64.0)
+        out.push_str(",\"face\":")
+        ju64(mut out, run.face.to_u64())
+        out.push_str(",\"align\":")
+        ju64(mut out, run.align.to_u64())
+        out.push_str(",\"rgba\":[")
+        ju64(mut out, run.rgba[0].to_u64())
+        out.push_byte(44u8)
+        ju64(mut out, run.rgba[1].to_u64())
+        out.push_byte(44u8)
+        ju64(mut out, run.rgba[2].to_u64())
+        out.push_byte(44u8)
+        ju64(mut out, run.rgba[3].to_u64())
+        out.push_str("],\"text\":")
+        jstr(mut out, sh.text.view_of(), run.byte_off, run.byte_len)
+        out.push_byte(125u8)
+    }
+
+    out.push_str("],\"strokes\":[")
+    let st = 0u64
+    for si in 0..sh.fb.strokes.len() {
+        let k = sh.fb.strokes[si]
+        if st > 0u64 { out.push_byte(44u8) }
+        st = st + 1u64
+        let ctrl = std.simd.f32x4.to_array(k.ctrl)
+        let endw = std.simd.f32x4.to_array(k.end_w)
+        let arc = std.simd.f16x4.to_array(k.arc)
+        let meta = std.simd.u32x4.to_array(k.meta)
+        out.push_str("{\"p0\":[")
+        jnum(mut out, ctrl[0])
+        out.push_byte(44u8)
+        jnum(mut out, ctrl[1])
+        out.push_str("],\"ctrl\":[")
+        jnum(mut out, ctrl[2])
+        out.push_byte(44u8)
+        jnum(mut out, ctrl[3])
+        out.push_str("],\"p1\":[")
+        jnum(mut out, endw[0])
+        out.push_byte(44u8)
+        jnum(mut out, endw[1])
+        out.push_str("],\"w\":")
+        jnum(mut out, endw[2])
+        out.push_str(",\"ink\":")
+        jink(mut out, k.ink)
+        out.push_str(",\"kind\":")
+        ju64(mut out, meta[3].to_u64())
+        out.push_str(",\"arc\":[")
+        jf16(mut out, arc[0])
+        out.push_byte(44u8)
+        jf16(mut out, arc[1])
+        out.push_byte(93u8)
+        out.push_byte(125u8)
+    }
+    out.push_str("],\"tris\":[")
+    let tr = 0u64
+    for ti in 0..sh.fb.tris.len() {
+        let t = sh.fb.tris[ti]
+        if tr > 0u64 { out.push_byte(44u8) }
+        tr = tr + 1u64
+        let a = std.simd.f32x2.to_array(t.a)
+        let b = std.simd.f32x2.to_array(t.b)
+        let c = std.simd.f32x2.to_array(t.c)
+        out.push_str("{\"a\":[")
+        jnum(mut out, a[0])
+        out.push_byte(44u8)
+        jnum(mut out, a[1])
+        out.push_str("],\"b\":[")
+        jnum(mut out, b[0])
+        out.push_byte(44u8)
+        jnum(mut out, b[1])
+        out.push_str("],\"c\":[")
+        jnum(mut out, c[0])
+        out.push_byte(44u8)
+        jnum(mut out, c[1])
+        out.push_str("],\"ink\":")
+        jink(mut out, t.ink_a)
+        out.push_byte(125u8)
+    }
+    out.push_str("]}")
+    std.bytes.Bytes.into_vec(move out)
+}

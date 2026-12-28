@@ -1,0 +1,9 @@
+Package {
+    name: "pulse_ui"
+    entry: "pulse_ui.main"
+    caps: [.Env, .Fs, .Process, .Stdio, .Clock]
+    test_caps: [.Env, .Fs, .Process, .Stdio, .Clock]
+    deps: [
+        Dep { name: "ui", source: .Path { path: "../ui" }, allow_ffi: true }
+    ]
+}

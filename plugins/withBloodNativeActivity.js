@@ -80,7 +80,7 @@ function appendGradleBuild(contents, { projectRoot, packageDir, ndkVersion = "29
 }
 
 module.exports = function withBloodNativeActivity(config, options = {}) {
-  const packageDir = options.packageDir ?? "../pulse-blood-handoff/merged/pui/android_app";
+  const packageDir = options.packageDir ?? "./blood/pui/android_app";
   const ndkVersion = options.ndkVersion ?? "29.0.14206865";
   config = withAndroidManifest(config, (mod) => {
     upsertBloodActivity(mod.modResults);

@@ -1,0 +1,587 @@
+namespace pulse_ui
+
+/// Generated from docs/screenshots/06-stress-monitor.png: the gauge arc and the day's stress line,
+/// sampled from the reference (the port has no stress data source yet). Every stroke is in page
+/// coordinates and each canvas covers the page, so no canvas origin offset can move the drawing.
+pub const INSIGHT_BORDER: Rgb = Rgb { r: 62u8, g: 84u8, b: 140u8 }
+
+pub fn stress_gauge(mut c: ui.canvas.Ctx) {
+    let sg0 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(100u8, 176u8, 228u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 2.3562, 2.4151, sg0)
+    let sg1 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(100u8, 176u8, 228u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 2.4151, 2.4740, sg1)
+    let sg2 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(100u8, 176u8, 228u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 2.4740, 2.5329, sg2)
+    let sg3 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(100u8, 176u8, 228u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 2.5329, 2.5918, sg3)
+    let sg4 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(99u8, 177u8, 228u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 2.5918, 2.6507, sg4)
+    let sg5 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(99u8, 177u8, 228u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 2.6507, 2.7096, sg5)
+    let sg6 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(99u8, 177u8, 228u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 2.7096, 2.7685, sg6)
+    let sg7 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(99u8, 177u8, 227u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 2.7685, 2.8274, sg7)
+    let sg8 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(99u8, 177u8, 227u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 2.8274, 2.8863, sg8)
+    let sg9 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(99u8, 177u8, 227u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 2.8863, 2.9452, sg9)
+    let sg10 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(99u8, 177u8, 227u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 2.9452, 3.0041, sg10)
+    let sg11 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(98u8, 178u8, 227u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 3.0041, 3.0631, sg11)
+    let sg12 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(98u8, 178u8, 227u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 3.0631, 3.1220, sg12)
+    let sg13 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(98u8, 178u8, 227u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 3.1220, 3.1809, sg13)
+    let sg14 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(98u8, 178u8, 227u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 3.1809, 3.2398, sg14)
+    let sg15 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(97u8, 178u8, 226u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 3.2398, 3.2987, sg15)
+    let sg16 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(96u8, 179u8, 225u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 3.2987, 3.3576, sg16)
+    let sg17 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(94u8, 180u8, 225u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 3.3576, 3.4165, sg17)
+    let sg18 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(93u8, 180u8, 224u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 3.4165, 3.4754, sg18)
+    let sg19 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(91u8, 181u8, 223u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 3.4754, 3.5343, sg19)
+    let sg20 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(88u8, 183u8, 220u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 3.5343, 3.5932, sg20)
+    let sg21 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(86u8, 185u8, 218u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 3.5932, 3.6521, sg21)
+    let sg22 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(83u8, 187u8, 216u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 3.6521, 3.7110, sg22)
+    let sg23 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(80u8, 189u8, 214u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 3.7110, 3.7699, sg23)
+    let sg24 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(77u8, 191u8, 212u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 3.7699, 3.8288, sg24)
+    let sg25 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(74u8, 193u8, 210u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 3.8288, 3.8877, sg25)
+    let sg26 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(69u8, 196u8, 207u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 3.8877, 3.9466, sg26)
+    let sg27 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(65u8, 199u8, 204u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 3.9466, 4.0055, sg27)
+    let sg28 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(61u8, 202u8, 201u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 4.0055, 4.0644, sg28)
+    let sg29 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(57u8, 205u8, 198u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 4.0644, 4.1233, sg29)
+    let sg30 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(53u8, 208u8, 195u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 4.1233, 4.1822, sg30)
+    let sg31 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(48u8, 211u8, 192u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 4.1822, 4.2411, sg31)
+    let sg32 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 215u8, 188u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 4.2411, 4.3001, sg32)
+    let sg33 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(37u8, 218u8, 184u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 4.3001, 4.3590, sg33)
+    let sg34 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(31u8, 221u8, 180u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 4.3590, 4.4179, sg34)
+    let sg35 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(26u8, 225u8, 177u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 4.4179, 4.4768, sg35)
+    let sg36 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(20u8, 228u8, 173u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 4.4768, 4.5357, sg36)
+    let sg37 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(22u8, 230u8, 166u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 4.5357, 4.5946, sg37)
+    let sg38 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(31u8, 231u8, 156u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 4.5946, 4.6535, sg38)
+    let sg39 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(41u8, 232u8, 146u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 4.6535, 4.7124, sg39)
+    let sg40 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(51u8, 233u8, 137u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 4.7124, 4.7713, sg40)
+    let sg41 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(61u8, 234u8, 127u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 4.7713, 4.8302, sg41)
+    let sg42 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(70u8, 235u8, 117u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 4.8302, 4.8891, sg42)
+    let sg43 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(88u8, 234u8, 104u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 4.8891, 4.9480, sg43)
+    let sg44 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(112u8, 232u8, 89u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 4.9480, 5.0069, sg44)
+    let sg45 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(135u8, 230u8, 74u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 5.0069, 5.0658, sg45)
+    let sg46 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(159u8, 228u8, 59u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 5.0658, 5.1247, sg46)
+    let sg47 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(183u8, 227u8, 44u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 5.1247, 5.1836, sg47)
+    let sg48 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(207u8, 225u8, 29u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 5.1836, 5.2425, sg48)
+    let sg49 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(220u8, 222u8, 22u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 5.2425, 5.3014, sg49)
+    let sg50 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(227u8, 218u8, 20u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 5.3014, 5.3603, sg50)
+    let sg51 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(233u8, 214u8, 19u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 5.3603, 5.4192, sg51)
+    let sg52 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(240u8, 210u8, 17u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 5.4192, 5.4782, sg52)
+    let sg53 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(246u8, 206u8, 15u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 5.4782, 5.5371, sg53)
+    let sg54 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(253u8, 202u8, 14u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 5.5371, 5.5960, sg54)
+    let sg55 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 199u8, 15u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 5.5960, 5.6549, sg55)
+    let sg56 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 195u8, 17u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 5.6549, 5.7138, sg56)
+    let sg57 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 192u8, 19u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 5.7138, 5.7727, sg57)
+    let sg58 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 189u8, 21u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 5.7727, 5.8316, sg58)
+    let sg59 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 185u8, 23u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 5.8316, 5.8905, sg59)
+    let sg60 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 182u8, 25u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 5.8905, 5.9494, sg60)
+    let sg61 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 180u8, 27u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 5.9494, 6.0083, sg61)
+    let sg62 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 179u8, 27u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 6.0083, 6.0672, sg62)
+    let sg63 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 177u8, 28u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 6.0672, 6.1261, sg63)
+    let sg64 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 176u8, 29u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 6.1261, 6.1850, sg64)
+    let sg65 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 175u8, 29u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 6.1850, 6.2439, sg65)
+    let sg66 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 173u8, 30u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 6.2439, 6.3028, sg66)
+    let sg67 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 173u8, 30u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 6.3028, 6.3617, sg67)
+    let sg68 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 173u8, 30u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 6.3617, 6.4206, sg68)
+    let sg69 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 173u8, 30u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 6.4206, 6.4795, sg69)
+    let sg70 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 172u8, 31u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 6.4795, 6.5384, sg70)
+    let sg71 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 172u8, 31u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 6.5384, 6.5973, sg71)
+    let sg72 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 172u8, 31u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 6.5973, 6.6562, sg72)
+    let sg73 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 172u8, 31u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 6.6562, 6.7152, sg73)
+    let sg74 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 172u8, 31u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 6.7152, 6.7741, sg74)
+    let sg75 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 172u8, 31u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 6.7741, 6.8330, sg75)
+    let sg76 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 172u8, 31u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 6.8330, 6.8919, sg76)
+    let sg77 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 171u8, 32u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 6.8919, 6.9508, sg77)
+    let sg78 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 171u8, 32u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 6.9508, 7.0097, sg78)
+    let sg79 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 171u8, 32u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(201.0, 326.0), 120.5, 7.0097, 7.0686, sg79)
+}
+
+fn sp_0(mut c: ui.canvas.Ctx) {
+    let sf0 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(40u8, 45u8, 48u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(60.0, 678.4), ui.canvas.Pt.new(60.0, 825.0), sf0)
+    let sf1 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(43u8, 50u8, 54u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(62.0, 678.4), ui.canvas.Pt.new(62.0, 825.0), sf1)
+    let sf2 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 49u8, 53u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(64.0, 678.4), ui.canvas.Pt.new(64.0, 825.0), sf2)
+    let sf3 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 49u8, 53u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(66.0, 678.4), ui.canvas.Pt.new(66.0, 825.0), sf3)
+    let sf4 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 49u8, 53u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(68.0, 678.4), ui.canvas.Pt.new(68.0, 825.0), sf4)
+    let sf5 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 49u8, 53u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(70.0, 678.4), ui.canvas.Pt.new(70.0, 825.0), sf5)
+    let sf6 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 49u8, 53u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(72.0, 678.4), ui.canvas.Pt.new(72.0, 825.0), sf6)
+    let sf7 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 49u8, 53u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(74.0, 678.4), ui.canvas.Pt.new(74.0, 825.0), sf7)
+    let sf8 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 49u8, 53u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(76.0, 678.4), ui.canvas.Pt.new(76.0, 825.0), sf8)
+    let sf9 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(43u8, 50u8, 54u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(78.0, 678.4), ui.canvas.Pt.new(78.0, 825.0), sf9)
+    let sf10 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(43u8, 50u8, 54u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(80.0, 678.4), ui.canvas.Pt.new(80.0, 825.0), sf10)
+    let sf11 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(43u8, 50u8, 54u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(82.0, 678.4), ui.canvas.Pt.new(82.0, 825.0), sf11)
+    let sf12 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(43u8, 50u8, 54u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(84.0, 678.4), ui.canvas.Pt.new(84.0, 825.0), sf12)
+    let sf13 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 49u8, 53u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(86.0, 678.4), ui.canvas.Pt.new(86.0, 825.0), sf13)
+    let sf14 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 49u8, 53u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(88.0, 678.4), ui.canvas.Pt.new(88.0, 825.0), sf14)
+    let sf15 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 49u8, 53u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(90.0, 678.4), ui.canvas.Pt.new(90.0, 825.0), sf15)
+    let sf16 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 49u8, 53u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(92.0, 678.4), ui.canvas.Pt.new(92.0, 825.0), sf16)
+    let sf17 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 49u8, 53u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(94.0, 678.4), ui.canvas.Pt.new(94.0, 825.0), sf17)
+    let sf18 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 49u8, 53u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(96.0, 678.4), ui.canvas.Pt.new(96.0, 825.0), sf18)
+    let sf19 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 49u8, 53u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(98.0, 678.4), ui.canvas.Pt.new(98.0, 825.0), sf19)
+    let sf20 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(43u8, 50u8, 54u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(100.0, 678.4), ui.canvas.Pt.new(100.0, 825.0), sf20)
+    let sf21 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(43u8, 50u8, 54u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(102.0, 678.4), ui.canvas.Pt.new(102.0, 825.0), sf21)
+    let sf22 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(43u8, 50u8, 54u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(104.0, 678.4), ui.canvas.Pt.new(104.0, 825.0), sf22)
+    let sf23 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 49u8, 53u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(106.0, 678.4), ui.canvas.Pt.new(106.0, 825.0), sf23)
+    let sf24 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 49u8, 53u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(108.0, 678.4), ui.canvas.Pt.new(108.0, 825.0), sf24)
+    let sf25 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 49u8, 53u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(110.0, 678.4), ui.canvas.Pt.new(110.0, 825.0), sf25)
+    let sf26 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 49u8, 53u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(112.0, 678.4), ui.canvas.Pt.new(112.0, 825.0), sf26)
+    let sf27 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 49u8, 53u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(114.0, 678.4), ui.canvas.Pt.new(114.0, 825.0), sf27)
+    let sf28 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 49u8, 53u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(116.0, 678.4), ui.canvas.Pt.new(116.0, 825.0), sf28)
+    let sf29 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 49u8, 53u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(118.0, 678.4), ui.canvas.Pt.new(118.0, 825.0), sf29)
+    let sf30 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(43u8, 50u8, 54u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(120.0, 678.4), ui.canvas.Pt.new(120.0, 825.0), sf30)
+    let sf31 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(43u8, 50u8, 54u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(122.0, 678.4), ui.canvas.Pt.new(122.0, 825.0), sf31)
+    let sf32 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(43u8, 50u8, 54u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(124.0, 678.4), ui.canvas.Pt.new(124.0, 825.0), sf32)
+    let sf33 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(43u8, 50u8, 54u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(126.0, 678.4), ui.canvas.Pt.new(126.0, 825.0), sf33)
+    let sf34 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 49u8, 53u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(128.0, 678.4), ui.canvas.Pt.new(128.0, 825.0), sf34)
+    let sf35 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 49u8, 53u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(130.0, 678.4), ui.canvas.Pt.new(130.0, 825.0), sf35)
+    let sf36 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 49u8, 53u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(132.0, 678.4), ui.canvas.Pt.new(132.0, 825.0), sf36)
+    let sf37 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 49u8, 53u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(134.0, 678.4), ui.canvas.Pt.new(134.0, 825.0), sf37)
+    let sf38 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 49u8, 53u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(136.0, 678.4), ui.canvas.Pt.new(136.0, 825.0), sf38)
+    let sf39 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 49u8, 53u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(138.0, 678.4), ui.canvas.Pt.new(138.0, 825.0), sf39)
+    let sf40 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 49u8, 53u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(140.0, 678.4), ui.canvas.Pt.new(140.0, 825.0), sf40)
+    let sf41 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(43u8, 50u8, 54u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(142.0, 678.4), ui.canvas.Pt.new(142.0, 825.0), sf41)
+    let sf42 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(37u8, 40u8, 43u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(144.0, 679.4), ui.canvas.Pt.new(144.0, 825.0), sf42)
+    let sf43 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(43u8, 43u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(146.0, 789.4), ui.canvas.Pt.new(146.0, 825.0), sf43)
+    let sf44 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(43u8, 44u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(148.0, 786.1), ui.canvas.Pt.new(148.0, 825.0), sf44)
+}
+
+fn sp_1(mut c: ui.canvas.Ctx) {
+    let sf45 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(88u8, 139u8, 180u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(150.0, 786.4), ui.canvas.Pt.new(150.0, 825.0), sf45)
+    let sf46 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(54u8, 75u8, 92u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(152.0, 789.1), ui.canvas.Pt.new(152.0, 825.0), sf46)
+    let sf47 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(40u8, 41u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(154.0, 815.4), ui.canvas.Pt.new(154.0, 825.0), sf47)
+    let sf48 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(40u8, 41u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(156.0, 814.4), ui.canvas.Pt.new(156.0, 825.0), sf48)
+    let sf49 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(103u8, 173u8, 228u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(158.0, 800.1), ui.canvas.Pt.new(158.0, 825.0), sf49)
+    let sf50 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(41u8, 42u8, 42u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(160.0, 800.1), ui.canvas.Pt.new(160.0, 825.0), sf50)
+    let sf51 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(95u8, 156u8, 204u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(162.0, 803.4), ui.canvas.Pt.new(162.0, 825.0), sf51)
+    let sf52 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(84u8, 132u8, 170u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(164.0, 809.1), ui.canvas.Pt.new(164.0, 825.0), sf52)
+    let sf53 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(93u8, 152u8, 198u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(166.0, 793.1), ui.canvas.Pt.new(166.0, 825.0), sf53)
+    let sf54 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(4u8, 228u8, 152u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(168.0, 694.1), ui.canvas.Pt.new(168.0, 825.0), sf54)
+    let sf55 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(56u8, 62u8, 49u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(170.0, 693.4), ui.canvas.Pt.new(170.0, 825.0), sf55)
+    let sf56 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(35u8, 133u8, 92u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(172.0, 693.4), ui.canvas.Pt.new(172.0, 825.0), sf56)
+    let sf57 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(104u8, 174u8, 230u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(174.0, 759.7), ui.canvas.Pt.new(174.0, 825.0), sf57)
+    let sf58 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(104u8, 174u8, 230u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(176.0, 773.7), ui.canvas.Pt.new(176.0, 825.0), sf58)
+    let sf59 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(71u8, 101u8, 125u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(178.0, 773.4), ui.canvas.Pt.new(178.0, 825.0), sf59)
+    let sf60 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(67u8, 95u8, 117u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(180.0, 778.4), ui.canvas.Pt.new(180.0, 825.0), sf60)
+    let sf61 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(44u8, 43u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(182.0, 781.4), ui.canvas.Pt.new(182.0, 825.0), sf61)
+    let sf62 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(44u8, 43u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(184.0, 781.1), ui.canvas.Pt.new(184.0, 825.0), sf62)
+    let sf63 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(44u8, 43u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(186.0, 781.7), ui.canvas.Pt.new(186.0, 825.0), sf63)
+    let sf64 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(67u8, 93u8, 115u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(188.0, 777.7), ui.canvas.Pt.new(188.0, 825.0), sf64)
+    let sf65 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(44u8, 43u8, 43u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(190.0, 778.1), ui.canvas.Pt.new(190.0, 825.0), sf65)
+    let sf66 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(45u8, 44u8, 42u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(192.0, 771.4), ui.canvas.Pt.new(192.0, 825.0), sf66)
+    let sf67 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(45u8, 44u8, 42u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(194.0, 771.4), ui.canvas.Pt.new(194.0, 825.0), sf67)
+    let sf68 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(46u8, 45u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(196.0, 764.1), ui.canvas.Pt.new(196.0, 825.0), sf68)
+    let sf69 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(46u8, 45u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(198.0, 764.1), ui.canvas.Pt.new(198.0, 825.0), sf69)
+    let sf70 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(16u8, 200u8, 134u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(200.0, 715.7), ui.canvas.Pt.new(200.0, 825.0), sf70)
+    let sf71 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(52u8, 49u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(202.0, 713.1), ui.canvas.Pt.new(202.0, 825.0), sf71)
+    let sf72 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(52u8, 49u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(204.0, 712.7), ui.canvas.Pt.new(204.0, 825.0), sf72)
+    let sf73 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(52u8, 49u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(206.0, 713.1), ui.canvas.Pt.new(206.0, 825.0), sf73)
+    let sf74 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(52u8, 49u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(208.0, 712.7), ui.canvas.Pt.new(208.0, 825.0), sf74)
+    let sf75 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(56u8, 50u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(210.0, 685.7), ui.canvas.Pt.new(210.0, 825.0), sf75)
+    let sf76 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(57u8, 51u8, 40u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(212.0, 679.1), ui.canvas.Pt.new(212.0, 825.0), sf76)
+    let sf77 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(58u8, 53u8, 42u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(214.0, 679.1), ui.canvas.Pt.new(214.0, 825.0), sf77)
+    let sf78 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(8u8, 232u8, 154u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(216.0, 687.4), ui.canvas.Pt.new(216.0, 825.0), sf78)
+    let sf79 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(45u8, 44u8, 42u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(218.0, 772.7), ui.canvas.Pt.new(218.0, 825.0), sf79)
+    let sf80 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(47u8, 45u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(220.0, 757.4), ui.canvas.Pt.new(220.0, 825.0), sf80)
+    let sf81 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(48u8, 46u8, 42u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(222.0, 751.7), ui.canvas.Pt.new(222.0, 825.0), sf81)
+    let sf82 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(48u8, 46u8, 42u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(224.0, 750.7), ui.canvas.Pt.new(224.0, 825.0), sf82)
+    let sf83 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(48u8, 46u8, 42u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(226.0, 750.7), ui.canvas.Pt.new(226.0, 825.0), sf83)
+    let sf84 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(46u8, 45u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(228.0, 765.7), ui.canvas.Pt.new(228.0, 825.0), sf84)
+    let sf85 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(46u8, 45u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(230.0, 760.7), ui.canvas.Pt.new(230.0, 825.0), sf85)
+    let sf86 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(47u8, 45u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(232.0, 759.1), ui.canvas.Pt.new(232.0, 825.0), sf86)
+    let sf87 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(47u8, 45u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(234.0, 757.4), ui.canvas.Pt.new(234.0, 825.0), sf87)
+    let sf88 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(61u8, 76u8, 87u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(236.0, 757.4), ui.canvas.Pt.new(236.0, 825.0), sf88)
+    let sf89 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(104u8, 174u8, 230u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(238.0, 774.7), ui.canvas.Pt.new(238.0, 825.0), sf89)
+}
+
+fn sp_2(mut c: ui.canvas.Ctx) {
+    let sf90 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(69u8, 93u8, 112u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(240.0, 747.7), ui.canvas.Pt.new(240.0, 825.0), sf90)
+    let sf91 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(48u8, 46u8, 42u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(242.0, 747.7), ui.canvas.Pt.new(242.0, 825.0), sf91)
+    let sf92 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(47u8, 45u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(244.0, 759.7), ui.canvas.Pt.new(244.0, 825.0), sf92)
+    let sf93 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(47u8, 45u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(246.0, 759.7), ui.canvas.Pt.new(246.0, 825.0), sf93)
+    let sf94 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(47u8, 45u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(248.0, 757.4), ui.canvas.Pt.new(248.0, 825.0), sf94)
+    let sf95 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(47u8, 45u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(250.0, 757.4), ui.canvas.Pt.new(250.0, 825.0), sf95)
+    let sf96 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(46u8, 45u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(252.0, 765.7), ui.canvas.Pt.new(252.0, 825.0), sf96)
+    let sf97 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(45u8, 44u8, 42u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(254.0, 772.4), ui.canvas.Pt.new(254.0, 825.0), sf97)
+    let sf98 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(45u8, 44u8, 42u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(256.0, 770.1), ui.canvas.Pt.new(256.0, 825.0), sf98)
+    let sf99 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(47u8, 45u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(258.0, 757.4), ui.canvas.Pt.new(258.0, 825.0), sf99)
+    let sf100 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(48u8, 46u8, 42u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(260.0, 757.4), ui.canvas.Pt.new(260.0, 825.0), sf100)
+    let sf101 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(46u8, 45u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(262.0, 764.7), ui.canvas.Pt.new(262.0, 825.0), sf101)
+    let sf102 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(46u8, 45u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(264.0, 765.1), ui.canvas.Pt.new(264.0, 825.0), sf102)
+    let sf103 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(45u8, 44u8, 42u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(266.0, 768.7), ui.canvas.Pt.new(266.0, 825.0), sf103)
+    let sf104 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(46u8, 45u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(268.0, 762.1), ui.canvas.Pt.new(268.0, 825.0), sf104)
+    let sf105 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(48u8, 46u8, 42u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(270.0, 749.1), ui.canvas.Pt.new(270.0, 825.0), sf105)
+    let sf106 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(48u8, 46u8, 42u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(272.0, 749.1), ui.canvas.Pt.new(272.0, 825.0), sf106)
+    let sf107 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(46u8, 45u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(274.0, 763.4), ui.canvas.Pt.new(274.0, 825.0), sf107)
+    let sf108 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(47u8, 45u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(276.0, 758.4), ui.canvas.Pt.new(276.0, 825.0), sf108)
+    let sf109 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(47u8, 45u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(278.0, 758.4), ui.canvas.Pt.new(278.0, 825.0), sf109)
+    let sf110 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(45u8, 44u8, 42u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(280.0, 772.7), ui.canvas.Pt.new(280.0, 825.0), sf110)
+    let sf111 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(50u8, 46u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(282.0, 736.4), ui.canvas.Pt.new(282.0, 825.0), sf111)
+    let sf112 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(37u8, 117u8, 83u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(284.0, 692.1), ui.canvas.Pt.new(284.0, 825.0), sf112)
+    let sf113 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(55u8, 58u8, 46u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(286.0, 691.7), ui.canvas.Pt.new(286.0, 825.0), sf113)
+    let sf114 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(3u8, 232u8, 154u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(288.0, 692.4), ui.canvas.Pt.new(288.0, 825.0), sf114)
+    let sf115 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(45u8, 44u8, 42u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(290.0, 774.7), ui.canvas.Pt.new(290.0, 825.0), sf115)
+    let sf116 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(45u8, 44u8, 42u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(292.0, 774.7), ui.canvas.Pt.new(292.0, 825.0), sf116)
+    let sf117 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(45u8, 44u8, 42u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(294.0, 772.1), ui.canvas.Pt.new(294.0, 825.0), sf117)
+    let sf118 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(11u8, 187u8, 129u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(296.0, 682.4), ui.canvas.Pt.new(296.0, 825.0), sf118)
+    let sf119 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(86u8, 139u8, 111u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(298.0, 683.1), ui.canvas.Pt.new(298.0, 825.0), sf119)
+    let sl120 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(94u8, 121u8, 139u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(59.5, 677.0), ui.canvas.Pt.new(62.5, 677.0), sl120)
+    let sl121 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(123u8, 161u8, 187u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(62.5, 677.0), ui.canvas.Pt.new(65.5, 677.0), sl121)
+    let sl122 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(123u8, 161u8, 187u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(65.5, 677.0), ui.canvas.Pt.new(68.5, 677.0), sl122)
+    let sl123 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(123u8, 161u8, 187u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(68.5, 677.0), ui.canvas.Pt.new(71.5, 677.0), sl123)
+    let sl124 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(123u8, 161u8, 187u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(71.5, 677.0), ui.canvas.Pt.new(74.5, 677.0), sl124)
+    let sl125 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(123u8, 161u8, 187u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(74.5, 677.0), ui.canvas.Pt.new(77.5, 677.0), sl125)
+    let sl126 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(123u8, 161u8, 187u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(77.5, 677.0), ui.canvas.Pt.new(80.5, 677.0), sl126)
+    let sl127 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(123u8, 161u8, 187u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(80.5, 677.0), ui.canvas.Pt.new(83.5, 677.0), sl127)
+    let sl128 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(123u8, 161u8, 187u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(83.5, 677.0), ui.canvas.Pt.new(86.5, 677.0), sl128)
+    let sl129 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(123u8, 161u8, 187u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(86.5, 677.0), ui.canvas.Pt.new(89.5, 677.0), sl129)
+    let sl130 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(123u8, 161u8, 187u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(89.5, 677.0), ui.canvas.Pt.new(92.5, 677.0), sl130)
+    let sl131 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(123u8, 161u8, 187u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(92.5, 677.0), ui.canvas.Pt.new(95.5, 677.0), sl131)
+    let sl132 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(123u8, 161u8, 187u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(95.5, 677.0), ui.canvas.Pt.new(98.5, 677.0), sl132)
+    let sl133 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(123u8, 161u8, 187u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(98.5, 677.0), ui.canvas.Pt.new(101.5, 677.0), sl133)
+    let sl134 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(123u8, 161u8, 187u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(101.5, 677.0), ui.canvas.Pt.new(104.5, 677.0), sl134)
+}
+
+fn sp_3(mut c: ui.canvas.Ctx) {
+    let sl135 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(123u8, 161u8, 187u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(104.5, 677.0), ui.canvas.Pt.new(107.5, 677.0), sl135)
+    let sl136 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(123u8, 161u8, 187u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(107.5, 677.0), ui.canvas.Pt.new(110.5, 677.0), sl136)
+    let sl137 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(123u8, 161u8, 187u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(110.5, 677.0), ui.canvas.Pt.new(113.5, 677.0), sl137)
+    let sl138 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(123u8, 161u8, 187u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(113.5, 677.0), ui.canvas.Pt.new(116.5, 677.0), sl138)
+    let sl139 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(123u8, 161u8, 187u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(116.5, 677.0), ui.canvas.Pt.new(119.5, 677.0), sl139)
+    let sl140 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(123u8, 161u8, 187u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(119.5, 677.0), ui.canvas.Pt.new(122.5, 677.0), sl140)
+    let sl141 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(123u8, 161u8, 187u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(122.5, 677.0), ui.canvas.Pt.new(125.5, 677.0), sl141)
+    let sl142 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(123u8, 161u8, 187u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(125.5, 677.0), ui.canvas.Pt.new(128.5, 677.0), sl142)
+    let sl143 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(123u8, 161u8, 187u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(128.5, 677.0), ui.canvas.Pt.new(131.5, 677.0), sl143)
+    let sl144 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(123u8, 161u8, 187u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(131.5, 677.0), ui.canvas.Pt.new(134.5, 677.0), sl144)
+    let sl145 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(123u8, 161u8, 187u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(134.5, 677.0), ui.canvas.Pt.new(137.5, 677.0), sl145)
+    let sl146 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(123u8, 161u8, 187u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(137.5, 677.0), ui.canvas.Pt.new(140.5, 677.0), sl146)
+    let sl147 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(123u8, 161u8, 187u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(140.5, 677.0), ui.canvas.Pt.new(143.5, 678.0), sl147)
+    let sl148 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(42u8, 47u8, 51u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(143.5, 678.0), ui.canvas.Pt.new(146.5, 784.7), sl148)
+    let sl149 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(20u8, 139u8, 101u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(146.5, 784.7), ui.canvas.Pt.new(149.5, 785.0), sl149)
+    let sl150 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(25u8, 105u8, 81u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(149.5, 785.0), ui.canvas.Pt.new(152.5, 814.0), sl150)
+    let sl151 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(41u8, 51u8, 59u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(152.5, 814.0), ui.canvas.Pt.new(155.5, 798.7), sl151)
+    let sl152 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(47u8, 61u8, 73u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(155.5, 798.7), ui.canvas.Pt.new(158.5, 798.7), sl152)
+    let sl153 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(80u8, 126u8, 164u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(158.5, 798.7), ui.canvas.Pt.new(161.5, 802.0), sl153)
+    let sl154 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(43u8, 54u8, 63u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(161.5, 802.0), ui.canvas.Pt.new(164.5, 791.7), sl154)
+    let sl155 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(50u8, 67u8, 81u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(164.5, 791.7), ui.canvas.Pt.new(167.5, 692.0), sl155)
+    let sl156 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(124u8, 91u8, 39u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(167.5, 692.0), ui.canvas.Pt.new(170.5, 692.0), sl156)
+    let sl157 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(221u8, 147u8, 35u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(170.5, 692.0), ui.canvas.Pt.new(173.5, 758.3), sl157)
+    let sl158 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(27u8, 93u8, 74u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(173.5, 758.3), ui.canvas.Pt.new(176.5, 772.0), sl158)
+    let sl159 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(11u8, 188u8, 129u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(176.5, 772.0), ui.canvas.Pt.new(179.5, 777.0), sl159)
+    let sl160 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(34u8, 51u8, 49u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(179.5, 777.0), ui.canvas.Pt.new(182.5, 779.7), sl160)
+    let sl161 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(12u8, 184u8, 127u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(182.5, 779.7), ui.canvas.Pt.new(185.5, 777.0), sl161)
+    let sl162 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(32u8, 71u8, 61u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(185.5, 777.0), ui.canvas.Pt.new(188.5, 776.3), sl162)
+    let sl163 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(12u8, 179u8, 124u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(188.5, 776.3), ui.canvas.Pt.new(191.5, 770.0), sl163)
+    let sl164 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(7u8, 206u8, 139u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(191.5, 770.0), ui.canvas.Pt.new(194.5, 762.7), sl164)
+    let sl165 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(31u8, 71u8, 61u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(194.5, 762.7), ui.canvas.Pt.new(197.5, 758.0), sl165)
+    let sl166 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(34u8, 51u8, 49u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(197.5, 758.0), ui.canvas.Pt.new(200.5, 711.7), sl166)
+    let sl167 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(63u8, 55u8, 42u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(200.5, 711.7), ui.canvas.Pt.new(203.5, 711.3), sl167)
+    let sl168 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(208u8, 140u8, 35u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(203.5, 711.3), ui.canvas.Pt.new(206.5, 711.3), sl168)
+    let sl169 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(208u8, 140u8, 36u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(206.5, 711.3), ui.canvas.Pt.new(209.5, 678.0), sl169)
+    let sl170 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(75u8, 62u8, 42u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(209.5, 678.0), ui.canvas.Pt.new(212.5, 677.7), sl170)
+    let sl171 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(194u8, 132u8, 36u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(212.5, 677.7), ui.canvas.Pt.new(215.5, 686.0), sl171)
+    let sl172 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(76u8, 63u8, 41u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(215.5, 686.0), ui.canvas.Pt.new(218.5, 756.0), sl172)
+    let sl173 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(30u8, 76u8, 64u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(218.5, 756.0), ui.canvas.Pt.new(221.5, 749.3), sl173)
+    let sl174 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(24u8, 110u8, 83u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(221.5, 749.3), ui.canvas.Pt.new(224.5, 749.3), sl174)
+    let sl175 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(18u8, 143u8, 102u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(224.5, 749.3), ui.canvas.Pt.new(227.5, 759.3), sl175)
+    let sl176 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(28u8, 88u8, 71u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(227.5, 759.3), ui.canvas.Pt.new(230.5, 757.7), sl176)
+    let sl177 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(35u8, 52u8, 50u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(230.5, 757.7), ui.canvas.Pt.new(233.5, 756.0), sl177)
+    let sl178 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(8u8, 203u8, 137u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(233.5, 756.0), ui.canvas.Pt.new(236.5, 768.7), sl178)
+    let sl179 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(27u8, 93u8, 73u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(236.5, 768.7), ui.canvas.Pt.new(239.5, 746.3), sl179)
+}
+
+fn sp_4(mut c: ui.canvas.Ctx) {
+    let sl180 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(7u8, 207u8, 140u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(239.5, 746.3), ui.canvas.Pt.new(242.5, 752.7), sl180)
+    let sl181 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(34u8, 51u8, 49u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(242.5, 752.7), ui.canvas.Pt.new(245.5, 757.3), sl181)
+    let sl182 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(25u8, 106u8, 81u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(245.5, 757.3), ui.canvas.Pt.new(248.5, 756.0), sl182)
+    let sl183 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(8u8, 206u8, 139u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(248.5, 756.0), ui.canvas.Pt.new(251.5, 764.3), sl183)
+    let sl184 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(27u8, 91u8, 72u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(251.5, 764.3), ui.canvas.Pt.new(254.5, 768.7), sl184)
+    let sl185 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(23u8, 115u8, 86u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(254.5, 768.7), ui.canvas.Pt.new(257.5, 756.0), sl185)
+    let sl186 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(17u8, 153u8, 109u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(257.5, 756.0), ui.canvas.Pt.new(260.5, 756.0), sl186)
+    let sl187 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(28u8, 90u8, 72u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(260.5, 756.0), ui.canvas.Pt.new(263.5, 763.7), sl187)
+    let sl188 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(32u8, 65u8, 58u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(263.5, 763.7), ui.canvas.Pt.new(266.5, 760.7), sl188)
+    let sl189 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(28u8, 86u8, 70u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(266.5, 760.7), ui.canvas.Pt.new(269.5, 747.7), sl189)
+    let sl190 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(9u8, 198u8, 134u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(269.5, 747.7), ui.canvas.Pt.new(272.5, 748.3), sl190)
+    let sl191 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(33u8, 57u8, 52u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(272.5, 748.3), ui.canvas.Pt.new(275.5, 757.0), sl191)
+    let sl192 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(12u8, 183u8, 126u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(275.5, 757.0), ui.canvas.Pt.new(278.5, 757.3), sl192)
+    let sl193 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(31u8, 74u8, 62u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(278.5, 757.3), ui.canvas.Pt.new(281.5, 691.3), sl193)
+    let sl194 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(80u8, 65u8, 42u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(281.5, 691.3), ui.canvas.Pt.new(284.5, 690.3), sl194)
+    let sl195 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(199u8, 135u8, 36u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(284.5, 690.3), ui.canvas.Pt.new(287.5, 691.0), sl195)
+    let sl196 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(63u8, 55u8, 42u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(287.5, 691.0), ui.canvas.Pt.new(290.5, 773.3), sl196)
+    let sl197 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(11u8, 188u8, 129u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(290.5, 773.3), ui.canvas.Pt.new(293.5, 701.3), sl197)
+    let sl198 = ui.canvas.StrokeStyle { ink: ui.Color.srgb(55u8, 51u8, 43u8, 1.0), width: 2.4 }
+    c.line(ui.canvas.Pt.new(293.5, 701.3), ui.canvas.Pt.new(296.5, 681.0), sl198)
+    let sm = ui.canvas.StrokeStyle { ink: ui.Color.srgb(255u8, 255u8, 255u8, 1.0), width: 7.0 }
+    c.arc(ui.canvas.Pt.new(301.0, 686.0), 3.5, 0.0, 6.2831855, sm)
+    let sd = ui.canvas.StrokeStyle { ink: ui.Color.srgb(120u8, 126u8, 132u8, 1.0), width: 1.0 }
+    c.line(ui.canvas.Pt.new(301.0, 690.0), ui.canvas.Pt.new(301.0, 825.0), sd)
+}
+

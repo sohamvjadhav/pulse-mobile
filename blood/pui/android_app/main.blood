@@ -1,0 +1,66 @@
+namespace pulse_blood
+
+pub fn main() -> u8 { 0u8 }
+
+@derive(Copy)
+pub struct App {}
+
+impl ui.App<pulse_ui.ScreenMsg> for App {
+    fn draw(_s: App, mut v: ui.View<pulse_ui.ScreenMsg>) {
+        pulse_ui.draw_home(pulse_ui.ScreenState {}, mut v)
+    }
+
+    fn on(mut _s: App, _msg: pulse_ui.ScreenMsg, mut _cmds: ui.Cmds<pulse_ui.ScreenMsg>) {
+    }
+}
+
+/// Open one persistent Blood scene. The first real frame is emitted on Android's initial resize.
+@export("blood_android_open")
+pub fn blood_android_open(_snapshot: std.ffi.Ptr<u8>, _snapshot_len: u64) -> u64 {
+    let surface = ui.android.Surface.new<pulse_ui.ScreenMsg>(512u64, .Dark)
+    std.hot.box_new<ui.android.Surface<pulse_ui.ScreenMsg>>(move surface)
+}
+
+@export("blood_android_close")
+pub fn blood_android_close(handle: u64) -> bool {
+    if handle == 0u64 { return false }
+    std.hot.box_drop<ui.android.Surface<pulse_ui.ScreenMsg>>(handle)
+    true
+}
+
+/// Route the Android event, render the next scene frame, and return host wake/IME flags.
+@export("blood_android_event")
+pub fn blood_android_event(
+    handle: u64,
+    kind: u32,
+    mods: u32,
+    a: i32,
+    b: i32,
+    now_ns: u64,
+    reduce_motion: bool,
+    _text: std.ffi.Ptr<u8>,
+    _text_len: u64,
+) -> u32 {
+    if handle == 0u64 { return 0u32 }
+    let surface = std.hot.box_take<ui.android.Surface<pulse_ui.ScreenMsg>>(handle)
+    let app = App {}
+    provide { ui.WindowHost } {
+        ui.android.route(mut surface.inner.window, mut app, ui.engine.HostEvent {
+            kind: kind,
+            mods: mods,
+            a: a,
+            b: b,
+            t_ns: now_ns,
+        })
+        surface.frame(app, handle)
+    }
+    let requests = surface.requests(0u32, false)
+    std.hot.box_put<ui.android.Surface<pulse_ui.ScreenMsg>>(handle, move surface)
+    requests
+}
+
+/// This screen has no persisted user state yet.
+@export("blood_android_snapshot")
+pub fn blood_android_snapshot(_handle: u64, _out: std.ffi.MutPtr<u8>, _cap: u64) -> u64 {
+    0u64
+}

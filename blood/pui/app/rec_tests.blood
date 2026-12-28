@@ -1,0 +1,14 @@
+namespace pulse_ui
+
+test "dump recovery" {
+    let scene = ui.Scene.open<SleepMsg>(512, 402.0, 874.0)
+    scene.prefer(.Instant)
+    let sh = ui.RecShell.new(ui.tokens.Theme.Dark, 402.0, 874.0)
+    let m = provide { std.sys.Host } { Metrics.load("app/data/metrics.json") catch { _ => Metrics.blank() } }
+    let _ = scene.step_with(SleepState {}, mut sh, m, draw_recovery)
+    let bytes = sh.json()
+    provide { std.sys.Host } {
+        let ok = std.text.from_utf8(bytes) catch { _ => "" }
+        std.sys.write_text("/tmp/rec.json", ok) catch { _ => () }
+    }
+}
