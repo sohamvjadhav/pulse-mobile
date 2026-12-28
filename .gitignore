@@ -63,3 +63,6 @@ modules/*/android/.gradle/
 # Superpowers SDD workspace
 .superpowers/
 hc_vtable
+
+# Pulse ships its own signing key: the release build needs it in the tree, and it is not a secret store.
+!keystore/pulse-release.jks
