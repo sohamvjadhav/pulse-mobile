@@ -104,6 +104,15 @@ function gradleSnippet(packageDirFromProject, ndkVersion) {
     `        if (!pulseBloodPackageDir.isDirectory()) throw new GradleException("Pulse Blood package not found: $pulseBloodPackageDir")\n` +
     `        pulseBloodOutput.parentFile.mkdirs()\n` +
     `        def blood = System.getenv("BLOOD_BIN") ?: new File(System.getProperty("user.home"), ".blood/bin/blood").absolutePath\n` +
+    `        if (!new File(blood).exists()) {\n` +
+    `            // A fresh runner has no Blood toolchain: install the pinned version here, so the build works from the repo alone.\n` +
+    `            def installer = File.createTempFile("blood-install", ".sh")\n` +
+    `            installer.deleteOnExit()\n` +
+    `            installer.text = new URL("https://blood-lang.org/install.sh").text\n` +
+    `            def proc = ["sh", installer.absolutePath, "--version", "0.0.25"].execute()\n` +
+    `            proc.waitForProcessOutput(System.out, System.err)\n` +
+    `            if (proc.exitValue() != 0 || !new File(blood).exists()) throw new GradleException("Blood toolchain install failed")\n` +
+    `        }\n` +
     `        def sdk = System.getenv("ANDROID_HOME") ?: System.getenv("ANDROID_SDK_ROOT") ?: new File(System.getProperty("user.home"), "Library/Android/sdk").absolutePath\n` +
     `        def ndkVersion = ${ndkVersionLiteral}\n` +
     `        def ndk = System.getenv("ANDROID_NDK_HOME") ?: System.getenv("ANDROID_NDK_ROOT") ?: new File(sdk, "ndk/" + ndkVersion).absolutePath\n` +
