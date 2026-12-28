@@ -2,26 +2,38 @@ import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 
 const require = createRequire(import.meta.url);
-const { upsertBloodActivity, appendGradleBuild, ACTION_NAME } = require("../plugins/withBloodNativeActivity.js");
+const { upsertBloodActivity, makeLauncher, appendGradleBuild, ACTION_NAME } = require("../plugins/withBloodNativeActivity.js");
 
 describe("Blood native activity config", () => {
-  it("adds an idempotent NativeActivity without changing the Expo launcher", () => {
+  it("adds an idempotent Blood activity and takes the launcher over from the Expo one", () => {
     const launcher = {
       $: { "android:name": ".MainActivity", "android:exported": "true" },
       "intent-filter": [{ action: [{ $: { "android:name": "android.intent.action.MAIN" } }], category: [{ $: { "android:name": "android.intent.category.LAUNCHER" } }] }],
     };
     const manifest = { manifest: { application: [{ activity: [launcher] }] } };
     upsertBloodActivity(manifest);
+    makeLauncher(manifest);
     const once = JSON.stringify(manifest);
     upsertBloodActivity(manifest);
+    makeLauncher(manifest);
     expect(JSON.stringify(manifest)).toBe(once);
-    expect(manifest.manifest.application[0].activity).toHaveLength(2);
-    expect(manifest.manifest.application[0].activity[0]).toEqual(launcher);
-    expect(manifest.manifest.application[0].activity[1]).toMatchObject({
-      $: { "android:name": "android.app.NativeActivity", "android:exported": "true" },
+
+    const activities = manifest.manifest.application[0].activity;
+    expect(activities).toHaveLength(2);
+    const blood = activities[1];
+    expect(blood).toMatchObject({
+      $: { "android:name": "app.pulse.hc.PulseActivity", "android:exported": "true" },
       "meta-data": [{ $: { "android:name": "android.app.lib_name", "android:value": "pulse_blood" } }],
     });
-    expect(manifest.manifest.application[0].activity[1]["intent-filter"][0].action[0].$["android:name"]).toBe(ACTION_NAME);
+    expect(blood["intent-filter"][0].action[0].$["android:name"]).toBe(ACTION_NAME);
+
+    // The icon opens Blood. The React Native activity keeps MAIN but loses LAUNCHER: still startable by an explicit
+    // intent, no second icon in the drawer.
+    const categories = (blood["intent-filter"] ?? []).flatMap((f: any) => (f.category ?? []).map((c: any) => c.$["android:name"]));
+    expect(categories).toContain("android.intent.category.LAUNCHER");
+    const rnCategories = (activities[0]["intent-filter"] ?? []).flatMap((f: any) => (f.category ?? []).map((c: any) => c.$["android:name"]));
+    expect(rnCategories).not.toContain("android.intent.category.LAUNCHER");
+    expect(activities[0]["intent-filter"][0].action[0].$["android:name"]).toBe("android.intent.action.MAIN");
   });
 
   it("wires the generated ARM64 Blood cdylib into preBuild", () => {
