@@ -8,8 +8,8 @@ import expo.modules.kotlin.modules.ModuleDefinition
  * src/health/connect.ts, which already holds the app's permissions; nothing here talks to Health Connect. What this
  * module owns is the library: it loads libhcv.so and hands the engine the numbers the app already has.
  *
- * Every call crosses into Blood and back, so a wrong return shows up immediately: constant() must be 424242, and
- * ingest() must give back steps * 1000 + sleepMinutes.
+ * Every call crosses into Blood and back, so a wrong return shows up immediately: constant() must be 424242,
+ * ingest() must give back steps * 1000 + sleepMinutes, and scoreJson() returns the Blood engine's scored rows.
  */
 class PulseEngineModule : Module() {
   override fun definition() = ModuleDefinition {
@@ -26,5 +26,8 @@ class PulseEngineModule : Module() {
 
     /** The day as the engine wants it: {"steps":N,"sleepMinutes":N,"sleepHours":H}. */
     Function("dayJson") { steps: Long, sleepMinutes: Long -> HealthBridge.dayJson(steps, sleepMinutes) }
+
+    /** Runs the history-sized Blood scoring call off the JS thread and returns its per-day rows as JSON. */
+    AsyncFunction("scoreJson") { fixture: String -> HealthBridge.scoreJson(fixture) }
   }
 }

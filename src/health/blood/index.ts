@@ -24,6 +24,6 @@ export async function scoreStoredDays(
 }
 
 /** The same, for a fixture a caller already built (a re-score of one day, a test, a parity run). */
-export function scoreFixture(fixture: EngineFixture, screen: string): ScoreResult {
+export async function scoreFixture(fixture: EngineFixture, screen: string): Promise<ScoreResult> {
   return scoreSeries(fixture, { screen, engine: scoreJson });
 }

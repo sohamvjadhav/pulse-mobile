@@ -15,8 +15,10 @@ declares in its `ffi` block and `bridge.blood` marks with `@export`:
     Java_app_pulse_hc_HealthBridge_dayJson
     Java_app_pulse_hc_HealthBridge_scoreJson
 
-The first four were in the library that read 3147 steps on the phone. `dayJson` and `scoreJson` are newer than that
-build, so the copy in the repo today is stale and does not export them.
+The earlier harness run that read 3147 steps on the phone verified the first four. The checked-in app library and the
+Dec 28 debug APK were later inspected with NDK `llvm-readelf`; both statically export all six, including `dayJson` and
+`scoreJson`. Runtime invocation of `scoreJson` is still unverified. The Kotlin `HealthBridge` and Expo module must both
+declare/expose the method for JavaScript to reach that JNI export.
 
 ## Build it
 
@@ -73,14 +75,16 @@ project has no wrapper, so the distribution is not in the repo.
 - The APK is at `build/outputs/apk/debug/hcbridge-debug.apk` (the harness is the root project, so there is no `app/`
   directory). Send that file; he installs it straight from Signal.
 
-## What has been checked without the VM
+## What has been checked on the Mac / in source
 
 - `blood check` over the whole workspace is clean, and the bridge builds for the host as an executable.
 - The six symbols are declared in both the `ffi` block and the `@export` list, and the script fails if any is missing
-  from the built library.
+  from a freshly built library.
+- The checked-in app library and Dec 28 app APK statically export all six symbols, including `scoreJson`.
 - The script's shell syntax, the workspace members, and both `jniLibs/arm64-v8a` directories are as the script expects.
 
 ## What has not been checked
 
-The Android build itself, and the exports of a built library, since that needs the NDK. The last library that was
-known good (the one that read 3147 steps) exported the first four symbols only.
+The Android JNI call path has not been exercised on a device: in particular, no phone run has proved that JavaScript
+can call `PulseEngine.scoreJson` and receive scored rows. A fresh `libhcv.so` build from source through this script
+should also be recorded separately from the static inspection of the checked-in library.

@@ -7,7 +7,7 @@ import { requireNativeModule } from "expo-modules-core";
  */
 type PulseEngineModule = {
   constant(): number;
-  scoreJson(fixture: string): string;
+  scoreJson(fixture: string): Promise<string>;
 };
 
 let loaded: PulseEngineModule | null | undefined;
@@ -45,12 +45,12 @@ export function engineStatus(): EngineStatus {
 }
 
 /** A scored series as JSON. Throws when the library is absent or the engine refuses the input; the caller falls back. */
-export function scoreJson(fixture: string): string {
+export async function scoreJson(fixture: string): Promise<string> {
   const mod = module();
   if (!mod) throw new Error("library_not_loaded");
   const status = engineStatus();
   if (!status.available) throw new Error(status.reason);
-  const out = mod.scoreJson(fixture);
+  const out = await mod.scoreJson(fixture);
   if (!out) throw new Error("empty_result");
   return out;
 }

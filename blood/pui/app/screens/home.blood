@@ -78,14 +78,17 @@ pub fn draw_home(s: ScreenState, mut v: ui.View<ScreenMsg>) {
                             v.text("n1", "90", dial_val)
                             v.text("p1", "%", dial_pct)
                         }
+                        v.on_click(.Open(.Sleep))
                         v.row("v2", ui.Box { w: .Fixed(88.0), justify: .Center, align: .End }) { mut v =>
                             v.text("n2", "94", dial_val)
                             v.text("p2", "%", dial_pct)
                         }
+                        v.on_click(.Open(.Recovery))
                         v.row("v3", ui.Box { w: .Fixed(88.0), justify: .Center, align: .End }) { mut v =>
                             v.text("n3", "44", dial_val)
                             v.text("p3", "%", dial_pct)
                         }
+                        v.on_click(.Open(.Strain))
                     }
                     v.canvas_static("rings", ui.Size { w: 370.0, h: 88.0 }) { mut c =>
                         let cx: [f32; 3] = [61.5, 184.8, 308.1]
@@ -111,6 +114,7 @@ pub fn draw_home(s: ScreenState, mut v: ui.View<ScreenMsg>) {
                             }
                         }
                     }
+                    v.on_click(.Open(.Sleep))
                     v.row("l2", ui.Box { w: .Fixed(88.0), justify: .Center, gap: 2.0, align: .Center }) { mut v =>
                         v.text("t2", "RECOVERY", dial_lab)
                         v.row("c2w", ui.Box { w: .Fixed(10.0), h: .Fixed(12.0) }) { mut v =>
@@ -119,6 +123,7 @@ pub fn draw_home(s: ScreenState, mut v: ui.View<ScreenMsg>) {
                             }
                         }
                     }
+                    v.on_click(.Open(.Recovery))
                     v.row("l3", ui.Box { w: .Fixed(88.0), justify: .Center, gap: 2.0, align: .Center }) { mut v =>
                         v.text("t3", "STRAIN", dial_lab)
                         v.row("c3w", ui.Box { w: .Fixed(10.0), h: .Fixed(12.0) }) { mut v =>
@@ -127,6 +132,7 @@ pub fn draw_home(s: ScreenState, mut v: ui.View<ScreenMsg>) {
                             }
                         }
                     }
+                    v.on_click(.Open(.Strain))
                 }
             }
             v.rect("gap1", ui.Box { h: .Fixed(33.0) })
@@ -209,6 +215,7 @@ pub fn draw_home(s: ScreenState, mut v: ui.View<ScreenMsg>) {
                         }
                     }
                 }
+                v.on_click(.Open(.Stress))
             }
             v.rect("gap3", ui.Box { h: .Fixed(24.0) })
             v.stack("insight", ui.Box { h: .Fixed(132.0), style: card_hi }) { mut v =>

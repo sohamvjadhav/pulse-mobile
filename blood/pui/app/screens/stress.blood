@@ -8,6 +8,7 @@ namespace pulse_ui
 // The Pulse Stress Monitor, ported from src/screens/health/StressScreen.tsx and measured off
 /// docs/screenshots/06-stress-monitor.png (402x874 pt at 3x).
 pub fn draw_stress(s: ScreenState, mut v: ui.View<ScreenMsg>) {
+    v.key(.Escape, ui.Mods {}, .Back)
     let bgst = v.style(ui.Style { bg: .Some(Rgb.ui(BG)) })
     let clockst = v.style(ui.Style { font: ui.Font.sized(16.0, ui.FACE_SEMIBOLD), color: .Some(Rgb.ui(FOREGROUND)) })
     let whst = v.style(ui.Style { bg: .Some(Rgb.ui(FOREGROUND)) })
@@ -61,6 +62,7 @@ pub fn draw_stress(s: ScreenState, mut v: ui.View<ScreenMsg>) {
                         icon_chevron_left(mut c, 0.0, 0.0, 24.0, Rgb.ui(FOREGROUND))
                     }
                 }
+                v.on_click(.Back)
             }
             v.col("titleslot", ui.Box { h: .Fill, pad: ui.Insets { left: 141.3, top: 76.7, right: 0.0, bottom: 0.0 } }) { mut v =>
                 v.text("title", "STRESS MONITOR", titlest)

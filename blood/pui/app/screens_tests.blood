@@ -1,5 +1,13 @@
 namespace pulse_ui
 
+test "page state round trips through the native JSON snapshot shape" {
+    let encoded = std.json.encode(Page.Stress)
+    let restored = std.json.decode<Page>(encoded) catch { _ => Page.Home }
+    assert restored == Page.Stress
+    let invalid = std.json.decode<Page>("not-json") catch { _ => Page.Home }
+    assert invalid == Page.Home
+}
+
 test "dump home" {
     let scene = ui.Scene.open<ScreenMsg>(512, 402.0, 874.0)
     scene.prefer(.Instant)
@@ -11,4 +19,66 @@ test "dump home" {
         let ok = std.text.from_utf8(bytes) catch { _ => "" }
         std.sys.write_text("/tmp/home.json", ok) catch { _ => () }
     }
+}
+
+@derive(Copy)
+priv struct NavTest {
+    page: Page = .Home
+}
+
+priv fn nav_draw(s: NavTest, mut v: ui.View<ScreenMsg>) {
+    match s.page {
+        .Home => draw_home(ScreenState {}, mut v)
+        .Sleep => draw_sleep(SleepState {}, mut v)
+        .Recovery => draw_recovery(SleepState {}, mut v)
+        .Strain => draw_strain(SleepState {}, mut v)
+        .PulseAge => draw_pulseage(SleepState {}, mut v)
+        .Stress => draw_stress(ScreenState {}, mut v)
+    }
+}
+
+priv fn nav_on(mut s: NavTest, move msg: ScreenMsg, move cmds: ui.Cmds<ScreenMsg>) -> ui.Cmds<ScreenMsg> {
+    match msg {
+        .Noop => ()
+        .Open(page) => s.page = page
+        .Back => s.page = .Home
+    }
+    cmds
+}
+
+test "Blood home score opens detail and detail back returns home" {
+    let app = NavTest {}
+    let scene = ui.Scene.open<ScreenMsg>(512u64, 402.0, 874.0)
+    let shell = ui.FakeShell {}
+    scene.prefer(.Instant)
+    let metrics = provide { std.sys.Host } { Metrics.load("app/data/metrics.json") catch { _ => Metrics.blank() } }
+    let _ = scene.step_with(app, mut shell, metrics, nav_draw)
+
+    let sleep_id = ui.Id.root().child("root").child("content").child("dialsblock")
+        .child("dialstack").child("vals").child("v1")
+    scene.input_with(mut app, .Activate { id: sleep_id }, nav_draw, nav_on)
+    assert app.page == .Sleep
+    scene.invalidate()
+    let sleep_shell = ui.FakeShell {}
+    let sleep_metrics = provide { std.sys.Host } { Metrics.load("app/data/metrics.json") catch { _ => Metrics.blank() } }
+    let _ = scene.step_with(app, mut sleep_shell, sleep_metrics, nav_draw)
+
+    let back_id = ui.Id.root().child("root").child("layer").child("sl_header").child("backslot").child("backw")
+    let .Some(back_ix) = scene.slab.v.decl.find(back_id) else { assert false; return }
+    assert scene.slab.v.decl.msg[back_ix.to_u64()] is .Some(_)
+    scene.input_with(mut app, .Activate { id: back_id }, nav_draw, nav_on)
+    assert app.page == .Home
+
+    scene.invalidate()
+    let home_shell = ui.FakeShell {}
+    let home_metrics = provide { std.sys.Host } { Metrics.load("app/data/metrics.json") catch { _ => Metrics.blank() } }
+    let _ = scene.step_with(app, mut home_shell, home_metrics, nav_draw)
+    scene.input_with(mut app, .Activate { id: sleep_id }, nav_draw, nav_on)
+    assert app.page == .Sleep
+    scene.invalidate()
+    let escape_shell = ui.FakeShell {}
+    let escape_metrics = provide { std.sys.Host } { Metrics.load("app/data/metrics.json") catch { _ => Metrics.blank() } }
+    let _ = scene.step_with(app, mut escape_shell, escape_metrics, nav_draw)
+    scene.input_with(mut app, .Key { key: .Escape }, nav_draw, nav_on)
+    assert app.page == .Home
 }

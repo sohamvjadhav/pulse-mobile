@@ -260,7 +260,7 @@ priv fn pa_motes(mut c: ui.canvas.Ctx, start: u64) {
     }
 }
 
-priv fn pa_orb(mut v: ui.View<SleepMsg>) {
+priv fn pa_orb(mut v: ui.View<ScreenMsg>) {
     v.col("orbslot", ui.Box { h: .Fill, pad: ui.Insets { left: 51.0, top: 204.7, right: 0.0, bottom: 0.0 } }) { mut v =>
         v.row("orbw", ui.Box { w: .Fixed(300.0), h: .Fixed(300.0) }) { mut v =>
             v.canvas_static("orb", ui.Size { w: 300.0, h: 300.0 }) { mut c =>
@@ -306,7 +306,8 @@ priv fn pa_orb(mut v: ui.View<SleepMsg>) {
 
 /// The Pulse Age screen (Healthspan), drawn from docs/screenshots/05-pulse-age.png (402x874 pt at
 /// 3x). The hero orb is its own pass; this file lays the page out around it.
-pub fn draw_pulseage(s: SleepState, mut v: ui.View<SleepMsg>) {
+pub fn draw_pulseage(s: SleepState, mut v: ui.View<ScreenMsg>) {
+    v.key(.Escape, ui.Mods {}, .Back)
     let hspan = sl_txt(mut v, 12.0, ui.FACE_BOLD, SL_FG, 0.9)
     let nextup = sl_txt(mut v, 11.0, ui.FACE_BOLD, SL_FG2, 0.9)
     let weekl = sl_txt(mut v, 13.0, ui.FACE_BOLD, SL_FG, 0.62)
@@ -356,6 +357,7 @@ pub fn draw_pulseage(s: SleepState, mut v: ui.View<SleepMsg>) {
                     icon_chevron_left(mut c, 0.0, 0.0, 18.0, SlRgb.ui(SL_FG))
                 }
             }
+            v.on_click(.Back)
         }
         v.row("hspan", ui.Box { h: .Fixed(20.0), pad: ui.Insets { left: 0.0, top: 76.7, right: 0.0, bottom: 0.0 }, justify: .Center }) { mut v =>
             v.text("h", "HEALTHSPAN", hspan)

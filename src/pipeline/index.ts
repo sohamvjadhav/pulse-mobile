@@ -27,7 +27,7 @@ export const lastRun = { stage1Days: [] as string[], stage2From: "", ms: 0, stag
  * fields the engine disagreed on, and `patched` how many rows it actually changed. A run with `servedBy: "ts"` and a
  * reason is a run where the engine was absent or unusable, not a run that silently skipped it.
  */
-export const lastEngine = { servedBy: "ts" as "blood" | "ts", reason: "not_run", days: 0, mismatches: 0, patched: 0 };
+export const lastEngine = { servedBy: "ts" as "blood" | "ts", reason: "not_run", days: 0, mismatches: 0, patched: 0, ms: 0 };
 
 /**
  * Takes the engine's row for one day into the stored row, for the seven values the engine owns. Returns null when the
@@ -79,12 +79,13 @@ function engineRow(row: ScoreRow, scored: ScoredRow): ScoreRow | null {
  * recorded in `lastEngine` and the TypeScript rows remain.
  */
 async function consultEngine(store: Store, profile: Profile, first: string, last: string): Promise<void> {
+  const startedAt = Date.now();
   try {
     // Loaded here, not at the top of the file: the adapter reaches expo-modules-core, which reaches React Native, and
     // a static import would drag React Native's Flow source into every test that touches the pipeline.
     const { scoreStoredDays } = await import("@/health/blood");
     const out = await scoreStoredDays(store, profile, { from: first, to: last, scoringVersion: SCORING_VERSION, screen: "pipeline" });
-    Object.assign(lastEngine, { servedBy: out.servedBy, reason: out.reason, days: out.rows.length, mismatches: out.mismatches, patched: 0 });
+    Object.assign(lastEngine, { servedBy: out.servedBy, reason: out.reason, days: out.rows.length, mismatches: out.mismatches, patched: 0, ms: out.elapsedMs });
     if (out.servedBy !== "blood" || out.mismatches > 0) return;
     for (const scored of out.rows) {
       const row = await store.getScores(scored.day);
@@ -95,7 +96,14 @@ async function consultEngine(store: Store, profile: Profile, first: string, last
       lastEngine.patched += 1;
     }
   } catch (error) {
-    Object.assign(lastEngine, { servedBy: "ts", reason: `adapter_threw_${(error as Error).message}`, days: 0, mismatches: 0, patched: 0 });
+    Object.assign(lastEngine, {
+      servedBy: "ts",
+      reason: `adapter_threw_${(error as Error).message}`,
+      days: 0,
+      mismatches: 0,
+      patched: 0,
+      ms: Math.max(0, Date.now() - startedAt),
+    });
   }
 }
 
@@ -194,7 +202,7 @@ export async function runPipeline(
   const data = await load(store, po);
   if (!data) {
     Object.assign(lastRun, { stage1Days: [], stage2From: "", ms: Date.now() - t0, stage1Ms: 0, stage2Ms: 0 });
-    Object.assign(lastEngine, { servedBy: "ts", reason: "no_data", days: 0, mismatches: 0, patched: 0 });
+    Object.assign(lastEngine, { servedBy: "ts", reason: "no_data", days: 0, mismatches: 0, patched: 0, ms: 0 });
     return { days: 0, stage1Reran: 0, changed: false, engine: { servedBy: lastEngine.servedBy, reason: lastEngine.reason, mismatches: lastEngine.mismatches, patched: lastEngine.patched } };
   }
   const dirty = await store.takeIntradayDirty();

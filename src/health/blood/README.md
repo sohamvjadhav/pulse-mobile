@@ -6,7 +6,7 @@ The ported engine, callable from the app, with the TypeScript pipeline kept as t
 
 | File | What it does |
 |---|---|
-| `engine.ts` | The native boundary: `requireNativeModule("PulseEngine")`, `constant()` as the loaded check, `scoreJson(fixture)` as the call |
+| `engine.ts` | The native boundary: `requireNativeModule("PulseEngine")`, `constant()` as the loaded check, async `scoreJson(fixture)` as the call |
 | `fixture.ts` | Builds the engine's input from what the app has stored (sessions, segments, exercises, metrics, heart rate, HRV, steps) |
 | `score.ts` | `scoreSeries`: engine first, TypeScript values when it cannot serve, one log line per call |
 | `index.ts` | `scoreStoredDays(store, profile, {from, to, scoringVersion, screen})` |
@@ -18,25 +18,25 @@ The ported engine, callable from the app, with the TypeScript pipeline kept as t
 Every call logs one line:
 
 ```
-[engine] screen=home servedBy=blood reason=ok days=180 mismatches=0
-[engine] screen=home servedBy=ts reason=library_not_loaded days=180 mismatches=0
+[engine] screen=home servedBy=blood reason=ok days=180 mismatches=0 elapsedMs=37
+[engine] screen=home servedBy=ts reason=library_not_loaded days=180 mismatches=0 elapsedMs=0
 ```
 
 `servedBy=ts` with a reason is the fallback: the library is absent (an x86_64 emulator, a JS-only run), a call threw,
 the result was not JSON, or the row count did not match the days asked for. `mismatches` counts the fields where the
 engine disagreed with the app's own stored values, so a ported build that is quietly wrong shows up as a number, not
-as a screen that looks fine.
+as a screen that looks fine. `elapsedMs` measures fixture serialization, the awaited native call, parsing and parity
+comparison. Blood scoring uses Expo `AsyncFunction` so its native work runs off the JS thread.
 
 The person never sees any of this. A fallback is silent on screen and visible in the log, so a mixed build cannot be
 mistaken for a fully ported one.
 
 ## Where it is wired
 
-`runPipeline` (src/pipeline/index.ts) consults the engine after stage 2, on every run, through `consultEngine`. When
-the engine serves and agrees with every field, its rows are written into the stored rows the screens read. When it
-disagrees, the TypeScript rows stay and `lastEngine.mismatches` records how many fields disagreed, so a port that is
-quietly wrong cannot move a screen. `runPipeline` returns `engine: { servedBy, reason, mismatches, patched }`, and
-`lastEngine` holds the same for the last run.
+`runPipeline` (src/pipeline/index.ts) consults the engine after the TypeScript stage 2 pass, on every run, through
+`consultEngine`. When Blood serves and agrees with every field, its rows are written into the stored rows the screens
+read. When it disagrees, the TypeScript rows stay and `lastEngine.mismatches` records how many fields disagreed. This
+is a guarded shadow/parity pass, not yet a Blood-first replacement of the TypeScript pipeline.
 
 ## Replacing a row at a time
 
@@ -44,8 +44,9 @@ quietly wrong cannot move a screen. `runPipeline` returns `engine: { servedBy, r
 recovery, strain). A caller can take a row from the engine and keep the TypeScript row for anything the engine does
 not yet cover, which is how the port moves block by block instead of in one leap.
 
-## Not verified
+## Verification status
 
-Nothing here has been built into the app or run on a device. `score.ts` is checked by `score.test.ts` with a fake
-engine (all seven failure paths, plus the mismatch count); `fixture.ts` and `engine.ts` have not been executed at all.
-The first device run should read the log line for a screen before anything is claimed about it.
+`score.ts` is checked by `score.test.ts` with a fake engine (all seven failure paths, plus the mismatch count). The
+Android Blood library exports `scoreJson`; the Expo module now exposes it through `PulseEngine`. The app build is being
+verified, but no Android device/emulator is attached, so a real native call and the `[engine] ... servedBy=blood` log
+remain unverified.

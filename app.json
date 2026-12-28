@@ -82,6 +82,9 @@
             "compileSdkVersion": 36,
             "targetSdkVersion": 36,
             "minSdkVersion": 26,
+            "buildArchs": [
+              "arm64-v8a"
+            ],
             "enableMinifyInReleaseBuilds": false,
             "enableShrinkResourcesInReleaseBuilds": false,
             "gifEnabled": false,
@@ -91,6 +94,7 @@
           }
         }
       ],
+      "./plugins/withArm64AbiFilter.js",
       "./plugins/withHighRefreshRate.js",
       [
         "./plugins/withBloodNativeActivity.js",

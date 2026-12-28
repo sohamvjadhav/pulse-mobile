@@ -73,29 +73,37 @@ const lines: string[] = [];
 const sink = (line: string) => lines.push(line);
 
 describe("scoreSeries", () => {
-  it("takes the engine's rows and says so", () => {
+  it("takes the engine's rows and says so", async () => {
     lines.length = 0;
-    const out = scoreSeries(fixture(), { screen: "home", engine: () => rowsJson(), log: sink });
+    const out = await scoreSeries(fixture(), { screen: "home", engine: () => rowsJson(), log: sink });
     expect(out.servedBy).toBe("blood");
     expect(out.reason).toBe("ok");
     expect(out.mismatches).toBe(0);
     expect(out.rows.map((r) => r.day)).toEqual(["2026-09-30", "2026-10-01"]);
     expect(out.rows[0].strain).toBe(11.2);
+    expect(out.elapsedMs).toBeGreaterThanOrEqual(0);
+    expect(lines[0]).toMatch(/elapsedMs=\d+$/);
     expect(lines[0]).toContain("screen=home servedBy=blood");
   });
 
-  it("falls back to the app's own values when the library is absent", () => {
+  it("awaits an asynchronous native engine call", async () => {
+    const out = await scoreSeries(fixture(), { screen: "home", engine: async () => rowsJson(), log: sink });
+    expect(out.servedBy).toBe("blood");
+    expect(out.mismatches).toBe(0);
+  });
+
+  it("falls back to the app's own values when the library is absent", async () => {
     lines.length = 0;
-    const out = scoreSeries(fixture(), { screen: "home", engine: null, log: sink });
+    const out = await scoreSeries(fixture(), { screen: "home", engine: null, log: sink });
     expect(out.servedBy).toBe("ts");
     expect(out.reason).toBe("library_not_loaded");
     expect(out.rows[0].recovery).toBe(66);
     expect(lines[0]).toContain("servedBy=ts reason=library_not_loaded");
   });
 
-  it("falls back when the call throws, and names the failure", () => {
+  it("falls back when the call throws, and names the failure", async () => {
     lines.length = 0;
-    const out = scoreSeries(fixture(), {
+    const out = await scoreSeries(fixture(), {
       screen: "home",
       engine: () => {
         throw new Error("UnsatisfiedLinkError");
@@ -108,17 +116,17 @@ describe("scoreSeries", () => {
     expect(lines[0]).toContain("engine_threw_UnsatisfiedLinkError");
   });
 
-  it("refuses a result it cannot read, and a row count that does not match", () => {
+  it("refuses a result it cannot read, and a row count that does not match", async () => {
     lines.length = 0;
-    expect(scoreSeries(fixture(), { screen: "a", engine: () => "not json", log: sink }).reason).toBe("unreadable_result");
-    expect(scoreSeries(fixture(), { screen: "a", engine: () => "{}", log: sink }).reason).toBe("unreadable_result");
-    expect(scoreSeries(fixture(), { screen: "a", engine: () => "[]", log: sink }).reason).toBe("row_count_0_of_2");
-    expect(scoreSeries(fixture(), { screen: "a", engine: () => rowsJson().slice(0, 40), log: sink }).servedBy).toBe("ts");
+    expect((await scoreSeries(fixture(), { screen: "a", engine: () => "not json", log: sink })).reason).toBe("unreadable_result");
+    expect((await scoreSeries(fixture(), { screen: "a", engine: () => "{}", log: sink })).reason).toBe("unreadable_result");
+    expect((await scoreSeries(fixture(), { screen: "a", engine: () => "[]", log: sink })).reason).toBe("row_count_0_of_2");
+    expect((await scoreSeries(fixture(), { screen: "a", engine: () => rowsJson().slice(0, 40), log: sink })).servedBy).toBe("ts");
   });
 
-  it("serves the engine's rows but counts where they disagree with the app", () => {
+  it("serves the engine's rows but counts where they disagree with the app", async () => {
     lines.length = 0;
-    const out = scoreSeries(fixture(), {
+    const out = await scoreSeries(fixture(), {
       screen: "home",
       engine: () => rowsJson([{ strain: 12.0 }]),
       log: sink,
@@ -128,8 +136,8 @@ describe("scoreSeries", () => {
     expect(lines[0]).toContain("mismatches=1");
   });
 
-  it("says no_days rather than inventing a series", () => {
+  it("says no_days rather than inventing a series", async () => {
     const empty: EngineFixture = { ...fixture(), days: [] };
-    expect(scoreSeries(empty, { screen: "home", engine: () => "[]", log: sink }).reason).toBe("no_days");
+    expect((await scoreSeries(empty, { screen: "home", engine: () => "[]", log: sink })).reason).toBe("no_days");
   });
 });

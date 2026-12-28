@@ -1,7 +1,7 @@
 namespace pulse_ui
 
 test "dump recovery" {
-    let scene = ui.Scene.open<SleepMsg>(512, 402.0, 874.0)
+    let scene = ui.Scene.open<ScreenMsg>(512, 402.0, 874.0)
     scene.prefer(.Instant)
     let sh = ui.RecShell.new(ui.tokens.Theme.Dark, 402.0, 874.0)
     let m = provide { std.sys.Host } { Metrics.load("app/data/metrics.json") catch { _ => Metrics.blank() } }

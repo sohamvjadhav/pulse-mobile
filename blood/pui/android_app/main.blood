@@ -2,29 +2,52 @@ namespace pulse_blood
 
 pub fn main() -> u8 { 0u8 }
 
-@derive(Copy)
-pub struct App {}
+/// Active native page. The retained UI surface and this value live together in the hot box, so
+/// messages routed from Android persist across input and frame callbacks.
+@derive(Copy, std.Json)
+pub struct App {
+    pub page: pulse_ui.Page = .Home
+}
 
 impl ui.App<pulse_ui.ScreenMsg> for App {
-    fn draw(_s: App, mut v: ui.View<pulse_ui.ScreenMsg>) {
-        pulse_ui.draw_home(pulse_ui.ScreenState {}, mut v)
+    fn draw(s: App, mut v: ui.View<pulse_ui.ScreenMsg>) {
+        match s.page {
+            .Home => pulse_ui.draw_home(pulse_ui.ScreenState {}, mut v)
+            .Sleep => pulse_ui.draw_sleep(pulse_ui.SleepState {}, mut v)
+            .Recovery => pulse_ui.draw_recovery(pulse_ui.SleepState {}, mut v)
+            .Strain => pulse_ui.draw_strain(pulse_ui.SleepState {}, mut v)
+            .PulseAge => pulse_ui.draw_pulseage(pulse_ui.SleepState {}, mut v)
+            .Stress => pulse_ui.draw_stress(pulse_ui.ScreenState {}, mut v)
+        }
     }
 
-    fn on(mut _s: App, _msg: pulse_ui.ScreenMsg, mut _cmds: ui.Cmds<pulse_ui.ScreenMsg>) {
+    fn on(mut s: App, msg: pulse_ui.ScreenMsg, mut _cmds: ui.Cmds<pulse_ui.ScreenMsg>) {
+        match msg {
+            .Noop => ()
+            .Open(page) => s.page = page
+            .Back => s.page = .Home
+        }
     }
+}
+
+/// The opaque handle owns both the retained UI surface and selected page state.
+priv struct Runtime {
+    priv surface: ui.android.Surface<pulse_ui.ScreenMsg>
+    priv app: App
 }
 
 /// Open one persistent Blood scene. The first real frame is emitted on Android's initial resize.
 @export("blood_android_open")
-pub fn blood_android_open(_snapshot: std.ffi.Ptr<u8>, _snapshot_len: u64) -> u64 {
+pub fn blood_android_open(snapshot: Option<std.ffi.Ptr<u8>>, snapshot_len: u64) -> u64 {
+    let app = provide { std.Unsafe } { restore_app(snapshot, snapshot_len) }
     let surface = ui.android.Surface.new<pulse_ui.ScreenMsg>(512u64, .Dark)
-    std.hot.box_new<ui.android.Surface<pulse_ui.ScreenMsg>>(move surface)
+    std.hot.box_new<Runtime>(Runtime { surface: move surface, app: app })
 }
 
 @export("blood_android_close")
 pub fn blood_android_close(handle: u64) -> bool {
     if handle == 0u64 { return false }
-    std.hot.box_drop<ui.android.Surface<pulse_ui.ScreenMsg>>(handle)
+    std.hot.box_drop<Runtime>(handle)
     true
 }
 
@@ -38,12 +61,13 @@ pub fn blood_android_event(
     b: i32,
     now_ns: u64,
     reduce_motion: bool,
-    _text: std.ffi.Ptr<u8>,
+    _text: Option<std.ffi.Ptr<u8>>,
     _text_len: u64,
 ) -> u32 {
     if handle == 0u64 { return 0u32 }
-    let surface = std.hot.box_take<ui.android.Surface<pulse_ui.ScreenMsg>>(handle)
-    let app = App {}
+    let runtime = std.hot.box_take<Runtime>(handle)
+    let surface = runtime.surface
+    let app = runtime.app
     provide { ui.WindowHost } {
         ui.android.route(mut surface.inner.window, mut app, ui.engine.HostEvent {
             kind: kind,
@@ -55,12 +79,36 @@ pub fn blood_android_event(
         surface.frame(app, handle)
     }
     let requests = surface.requests(0u32, false)
-    std.hot.box_put<ui.android.Surface<pulse_ui.ScreenMsg>>(handle, move surface)
+    std.hot.box_put<Runtime>(handle, Runtime { surface: move surface, app: app })
     requests
 }
 
-/// This screen has no persisted user state yet.
+/// The current native page is retained with the surface handle for the lifetime of this activity.
 @export("blood_android_snapshot")
-pub fn blood_android_snapshot(_handle: u64, _out: std.ffi.MutPtr<u8>, _cap: u64) -> u64 {
-    0u64
+pub fn blood_android_snapshot(handle: u64, out: Option<std.ffi.MutPtr<u8>>, cap: u64) -> u64 {
+    if handle == 0u64 { return 0u64 }
+    let runtime = std.hot.box_take<Runtime>(handle)
+    let surface = runtime.surface
+    let app = runtime.app
+    let encoded = std.json.encode(app)
+    let bytes = std.bytes.of_str(encoded)
+    let n = bytes.len()
+    std.hot.box_put<Runtime>(handle, Runtime { surface: move surface, app: app })
+
+    let .Some(dst) = out else { return n }
+    if cap < n { return n }
+    provide { std.Unsafe } {
+        for i in 0..n { dst.write_at(i, bytes[i]) }
+    }
+    n
+}
+
+/// Restore only the small navigation state. Empty, malformed, or old snapshots safely open Home.
+priv fn restore_app(snapshot: Option<std.ffi.Ptr<u8>>, snapshot_len: u64) -> App needs { std.Unsafe } {
+    if snapshot_len == 0u64 { return App {} }
+    let .Some(src) = snapshot else { return App {} }
+    let bytes: Vec<u8> = []
+    for i in 0..snapshot_len { bytes.push(src.read_at(i)) }
+    let raw = std.text.from_utf8(bytes) catch { _ => return App {} }
+    std.json.decode<App>(raw) catch { _ => App {} }
 }

@@ -25,9 +25,11 @@ export type ScoreResult = {
   reason: string;
   /** How many of the app's own stored values the engine disagreed with, when both sides were available. */
   mismatches: number;
+  /** End-to-end fixture serialization, native scoring, result parsing and comparison time in milliseconds. */
+  elapsedMs: number;
 };
 
-export type EngineCall = (fixtureJson: string) => string;
+export type EngineCall = (fixtureJson: string) => string | Promise<string>;
 
 const FIELDS = ["sleep", "need_min", "bank_min", "debt_min", "consistency", "recovery", "strain"] as const;
 
@@ -89,11 +91,11 @@ function countMismatches(fixture: EngineFixture, rows: ScoredRow[]): number {
   return bad;
 }
 
-type LogEntry = { screen: string; servedBy: ScorePath; reason: string; days: number; mismatches: number };
+type LogEntry = { screen: string; servedBy: ScorePath; reason: string; days: number; mismatches: number; elapsedMs: number };
 
 function emit(entry: LogEntry, sink?: (line: string) => void) {
   // One line per call, so a screen served by the fallback cannot pass for a ported one in a log review.
-  const line = `[engine] screen=${entry.screen} servedBy=${entry.servedBy} reason=${entry.reason} days=${entry.days} mismatches=${entry.mismatches}`;
+  const line = `[engine] screen=${entry.screen} servedBy=${entry.servedBy} reason=${entry.reason} days=${entry.days} mismatches=${entry.mismatches} elapsedMs=${entry.elapsedMs}`;
   if (sink) sink(line);
   else console.info(line);
 }
@@ -104,15 +106,18 @@ function emit(entry: LogEntry, sink?: (line: string) => void) {
  * `engine` is injectable so this can be tested without a device: the native call is the default, and every way it can
  * fail - absent, throwing, not JSON, wrong number of rows - ends on the same logged fallback.
  */
-export function scoreSeries(
+export async function scoreSeries(
   fixture: EngineFixture,
   opts: { screen: string; engine?: EngineCall | null; log?: (line: string) => void },
-): ScoreResult {
+): Promise<ScoreResult> {
+  const startedAt = Date.now();
+  const elapsedMs = () => Math.max(0, Date.now() - startedAt);
   const days = fixture.days.length;
   const fallback = (reason: string): ScoreResult => {
     const rows = fromExpected(fixture);
-    emit({ screen: opts.screen, servedBy: "ts", reason, days, mismatches: 0 }, opts.log);
-    return { rows, servedBy: "ts", reason, mismatches: 0 };
+    const elapsed = elapsedMs();
+    emit({ screen: opts.screen, servedBy: "ts", reason, days, mismatches: 0, elapsedMs: elapsed }, opts.log);
+    return { rows, servedBy: "ts", reason, mismatches: 0, elapsedMs: elapsed };
   };
 
   if (days === 0) return fallback("no_days");
@@ -120,7 +125,7 @@ export function scoreSeries(
 
   let json: string;
   try {
-    json = opts.engine(JSON.stringify(fixture));
+    json = await opts.engine(JSON.stringify(fixture));
   } catch (error) {
     return fallback(`engine_threw_${(error as Error).message}`);
   }
@@ -131,6 +136,7 @@ export function scoreSeries(
   for (let i = 0; i < days; i++) rows[i].day = fixture.days[i].day;
 
   const mismatches = countMismatches(fixture, rows);
-  emit({ screen: opts.screen, servedBy: "blood", reason: "ok", days, mismatches }, opts.log);
-  return { rows, servedBy: "blood", reason: "ok", mismatches };
+  const elapsed = elapsedMs();
+  emit({ screen: opts.screen, servedBy: "blood", reason: "ok", days, mismatches, elapsedMs: elapsed }, opts.log);
+  return { rows, servedBy: "blood", reason: "ok", mismatches, elapsedMs: elapsed };
 }

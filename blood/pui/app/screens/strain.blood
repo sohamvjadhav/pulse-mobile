@@ -2,7 +2,8 @@ namespace pulse_ui
 
 /// The Pulse strain screen, drawn from docs/screenshots/04-strain.png (402x874 pt at 3x). The card
 /// runs past the fold, so it is laid out to the bottom edge and clipped there by the screen.
-pub fn draw_strain(s: SleepState, mut v: ui.View<SleepMsg>) {
+pub fn draw_strain(s: SleepState, mut v: ui.View<ScreenMsg>) {
+    v.key(.Escape, ui.Mods {}, .Back)
     let today = sl_txt(mut v, 12.0, ui.FACE_BOLD, SL_FG, 1.05)
     let lab = sl_txt(mut v, 12.0, ui.FACE_BOLD, SL_FG, 1.1)
     let value = sl_txt(mut v, 20.0, SL_FACE_NUM_BOLD, SL_FG, 0.0)
@@ -134,7 +135,7 @@ pub fn draw_strain(s: SleepState, mut v: ui.View<SleepMsg>) {
 }
 
 /// One strain row: icon, label, value (with an optional unit), sub under it, mark, chevron.
-priv fn strain_row(mut v: ui.View<SleepMsg>, key: str, icon: u8, label: str, value: str, unit: str, subv: str, mark: u8, top: f32, capst: ui.StyleId, valst: ui.StyleId, unitst: ui.StyleId, subst: ui.StyleId) {
+priv fn strain_row(mut v: ui.View<ScreenMsg>, key: str, icon: u8, label: str, value: str, unit: str, subv: str, mark: u8, top: f32, capst: ui.StyleId, valst: ui.StyleId, unitst: ui.StyleId, subst: ui.StyleId) {
     v.col("${key}i", ui.Box { h: .Fill, pad: ui.Insets { left: 32.0, top: top, right: 0.0, bottom: 0.0 } }) { mut v =>
         v.row("w", ui.Box { w: .Fixed(20.0), h: .Fixed(20.0) }) { mut v =>
             v.canvas_static("ic", ui.Size { w: 20.0, h: 20.0 }) { mut c =>

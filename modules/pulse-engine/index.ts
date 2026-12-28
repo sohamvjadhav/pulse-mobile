@@ -15,6 +15,8 @@ type PulseEngineModule = {
   ingest(steps: number, sleepMinutes: number): number;
   /** The day as the engine wants it: {"steps":N,"sleepMinutes":N,"sleepHours":H}. */
   dayJson(steps: number, sleepMinutes: number): string;
+  /** Scores the app's fixture JSON and returns the Blood engine's per-day rows as JSON. */
+  scoreJson(fixture: string): Promise<string>;
 };
 
 let cached: PulseEngineModule | null = null;
@@ -59,4 +61,10 @@ export function dayJson(steps: number, sleepMinutes: number): HealthConnectDay |
   } catch {
     return null;
   }
+}
+
+/** Scores a Blood engine fixture off the JS thread. Returns null when the native module is absent. */
+export async function scoreJson(fixture: string): Promise<string | null> {
+  const mod = engine();
+  return mod ? await mod.scoreJson(fixture) : null;
 }

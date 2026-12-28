@@ -66,7 +66,7 @@ describe("the engine's input and the fallback", () => {
   it("serves the app's own values when the library is absent", async () => {
     const fixture = await buildFixture(store, profile, { from: "2026-09-30", to: "2026-10-01", scoringVersion: 40 });
     const lines: string[] = [];
-    const out = scoreSeries(fixture, { screen: "home", engine: null, log: (l) => lines.push(l) });
+    const out = await scoreSeries(fixture, { screen: "home", engine: null, log: (l) => lines.push(l) });
     expect(out.servedBy).toBe("ts");
     expect(out.reason).toBe("library_not_loaded");
     expect(out.rows[0].recovery).toBe(66);
@@ -76,7 +76,7 @@ describe("the engine's input and the fallback", () => {
 
   it("serves the engine's rows when it agrees, and counts it", async () => {
     const fixture = await buildFixture(store, profile, { from: "2026-09-30", to: "2026-10-01", scoringVersion: 40 });
-    const out = scoreSeries(fixture, {
+    const out = await scoreSeries(fixture, {
       screen: "home",
       engine: () => JSON.stringify(fixture.days.map((d) => d.expected)),
       log: () => {},

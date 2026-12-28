@@ -1012,6 +1012,15 @@ Ask for the existing SDK 57 notification permission before start/resume, then ch
 
 References: [Expo Router tabs](https://docs.expo.dev/router/advanced/tabs/), [SDK 57 notifications](https://docs.expo.dev/versions/v57.0.0/sdk/notifications/), [Android notification permission](https://developer.android.com/develop/ui/compose/notifications/notification-permission), [Notification.Builder](https://developer.android.com/reference/android/app/Notification.Builder).
 
+## Long Blood scoring calls (Expo SDK 57)
+
+`scoreJson` can receive the full stored history, so `modules/pulse-engine` exposes it as Expo `AsyncFunction`, not
+synchronous `Function`; the native Blood calculation runs away from the JS thread. `scoreSeries` awaits the call and
+records `elapsedMs` from fixture serialization through native return, JSON parsing and parity comparison in the
+`[engine]` diagnostic line. JSON serialization and comparison still run on JS; an on-device 180-day measurement is
+needed before claiming a user-visible speedup. This follows the SDK 57 [Expo Modules API](https://docs.expo.dev/modules/module-api/),
+which recommends `AsyncFunction` for extensive work that would otherwise block the JS thread.
+
 ## Error telemetry with Sentry (`@sentry/react-native`)
 
 Sentry's React Native SDK, added with `npx expo install`, catches JS errors and, through its autolinked native module, Android crashes in Pulse's own Kotlin modules too. Metro uses `getSentryExpoConfig` so the bundle and its source map share a Debug ID. The Expo config plugin (`withSentry`) adds a Gradle task that uploads source maps and fails the build without a token, so `plugins/withSentryUpload.js` applies it only when `SENTRY_AUTH_TOKEN` is set. Initialise only when `EXPO_PUBLIC_SENTRY_DSN` is set, keep breadcrumbs off (`maxBreadcrumbs: 0`, and drop the `Breadcrumbs` and `HttpContext` integrations), and build every event from an allowlist in `beforeSend`. Tracing (`tracesSampleRate`) re-adds `reactNativeTracingIntegration` with `traceFetch` and `traceXHR` off, so no HTTP span carries a URL, plus `reactNavigationIntegration` registered with Expo Router's `useNavigationContainerRef()`. Logs (`enableLogs`) come only from `Sentry.logger` calls; leave `consoleLoggingIntegration` out. `beforeSendTransaction`, `beforeSendSpan` and `beforeSendLog` scrub like `beforeSend`. `Log` and `SpanJSON` are not exported by `@sentry/react-native`; derive them from `init`'s options instead of importing `@sentry/core`, which pnpm does not hoist. See [telemetry.md](telemetry.md) and the [Sentry Expo guide](https://docs.sentry.io/platforms/react-native/manual-setup/expo/).
