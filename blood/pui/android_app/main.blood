@@ -25,12 +25,12 @@ impl ui.App<pulse_ui.ScreenMsg> for App {
             return
         }
         match s.page {
-            .Home => pulse_ui.draw_home(pulse_ui.ScreenState {}, mut v)
-            .Sleep => pulse_ui.draw_sleep(pulse_ui.SleepState {}, mut v)
-            .Recovery => pulse_ui.draw_recovery(pulse_ui.SleepState {}, mut v)
-            .Strain => pulse_ui.draw_strain(pulse_ui.SleepState {}, mut v)
-            .PulseAge => pulse_ui.draw_pulseage(pulse_ui.SleepState {}, mut v)
-            .Stress => pulse_ui.draw_stress(pulse_ui.ScreenState {}, mut v)
+            .Home => pulse_ui.draw_home(pulse_ui.ScreenState {}, s.scores, mut v)
+            .Sleep => pulse_ui.draw_sleep(pulse_ui.SleepState {}, s.scores, mut v)
+            .Recovery => pulse_ui.draw_recovery(pulse_ui.SleepState {}, s.scores, mut v)
+            .Strain => pulse_ui.draw_strain(pulse_ui.SleepState {}, s.scores, mut v)
+            .PulseAge => pulse_ui.draw_unavailable("Pulse Age", mut v)
+            .Stress => pulse_ui.draw_unavailable("Stress", mut v)
         }
     }
 

@@ -5,10 +5,15 @@ test "dump stress" {
     scene.prefer(.Instant)
     let sh = ui.RecShell.new(ui.tokens.Theme.Dark, 402.0, 874.0)
     let m = provide { std.sys.Host } { Metrics.load("app/data/metrics.json") catch { _ => Metrics.blank() } }
-    let _ = scene.step_with(ScreenState {}, mut sh, m, draw_stress)
+    let _ = scene.step_with(ScreenState {}, mut sh, m, draw_stress_with_scores)
     let bytes = sh.json()
     provide { std.sys.Host } {
         let ok = std.text.from_utf8(bytes) catch { _ => "" }
         std.sys.write_text("/tmp/stress.json", ok) catch { _ => () }
     }
+}
+
+/// The screen as the app draws it, with the day's scores. The render tests use this so a dump matches the phone.
+priv fn draw_stress_with_scores(s: ScreenState, mut v: ui.View<ScreenMsg>) {
+    draw_stress(s, mut v)
 }

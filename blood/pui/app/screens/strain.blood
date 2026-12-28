@@ -2,7 +2,7 @@ namespace pulse_ui
 
 /// The Pulse strain screen, drawn from docs/screenshots/04-strain.png (402x874 pt at 3x). The card
 /// runs past the fold, so it is laid out to the bottom edge and clipped there by the screen.
-pub fn draw_strain(s: SleepState, mut v: ui.View<ScreenMsg>) {
+pub fn draw_strain(s: SleepState, sc: Scores, mut v: ui.View<ScreenMsg>) {
     v.key(.Escape, ui.Mods {}, .Back)
     let today = sl_txt(mut v, 12.0, ui.FACE_BOLD, SL_FG, 1.05)
     let lab = sl_txt(mut v, 12.0, ui.FACE_BOLD, SL_FG, 1.1)
@@ -124,7 +124,7 @@ pub fn draw_strain(s: SleepState, mut v: ui.View<ScreenMsg>) {
                     }
                 }
             }
-            sl_caption(mut v, "d44", "44", 226.05, 146.6, dialval)
+            sl_caption(mut v, "d44", show(sc.strain, 0u64), 226.05, 146.6, dialval)
             sl_caption(mut v, "dpct", "%", 256.6, 226.3, dialpct)
             v.row("rl", ui.Box { h: .Fixed(20.0), pad: ui.Insets { left: 0.0, top: 310.3, right: 0.0, bottom: 0.0 }, justify: .Center }) { mut v =>
                 v.text("r", "STRAIN", diallab)

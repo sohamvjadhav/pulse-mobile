@@ -67,7 +67,7 @@ class PulseActivity : NativeActivity() {
 
   /** The engine's fixture for the last DAYS local days. A record the phone does not hold stays null. */
   private suspend fun fixture(client: HealthConnectClient): String {
-    val zone = ZoneId.systemDefault()
+    val zone = profile().zone
     val today = LocalDate.now(zone)
     val first = today.minusDays((DAYS - 1).toLong())
     val range = TimeRangeFilter.between(first.atStartOfDay(zone).toInstant(), today.plusDays(1).atStartOfDay(zone).toInstant())
@@ -87,13 +87,14 @@ class PulseActivity : NativeActivity() {
       date = date.plusDays(1)
     }
 
+    val owner = profile()
     val meta = JSONObject()
-      .put("max_hr", 0)          // 0 means "use the engine's own estimate"; the profile is not read here yet
-      .put("goal_hours", 7.5)
-      .put("tz_offset_s", zone.rules.getOffset(Instant.now()).totalSeconds)
-      .put("sex_male", true)
-      .put("age", 0)
-      .put("scoring_version", 0)
+      .put("max_hr", owner.maxHr ?: 0)   // 0 means "use the engine's own estimate", which is what the app does too
+      .put("goal_hours", owner.goalHours)
+      .put("tz_offset_s", owner.zone.rules.getOffset(Instant.now()).totalSeconds)
+      .put("sex_male", owner.male)
+      .put("age", owner.age(today))
+      .put("scoring_version", SCORING_VERSION)
     return JSONObject().put("meta", meta).put("days", days).toString()
   }
 
@@ -163,9 +164,72 @@ class PulseActivity : NativeActivity() {
 
   private fun failure(reason: String) = JSONObject().put("reason", reason).put("rows", JSONArray()).toString()
 
+  /** What the app knows about its owner, read from the store it already has. A missing profile reads as the defaults. */
+  private fun profile(): Owner {
+    val db = try {
+      android.database.sqlite.SQLiteDatabase.openDatabase(
+        getDatabasePath(DB_NAME).absolutePath, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY,
+      )
+    } catch (t: Throwable) {
+      return Owner.DEFAULT
+    }
+    try {
+      db.rawQuery("select birth_date, sex, max_hr, time_zone, sleep_goal from profile where id = 1", null).use { c ->
+        if (!c.moveToFirst()) return Owner.DEFAULT
+        val zone = try { ZoneId.of(c.getString(3)) } catch (t: Throwable) { ZoneId.systemDefault() }
+        return Owner(
+          birthDate = c.getString(0),
+          male = c.getString(1)?.equals("male", ignoreCase = true) ?: true,
+          maxHr = if (c.isNull(2)) null else c.getDouble(2),
+          zone = zone,
+          goalHours = goalHours(c.getString(4)),
+        )
+      }
+    } catch (t: Throwable) {
+      return Owner.DEFAULT
+    } finally {
+      try { db.close() } catch (t: Throwable) { }
+    }
+  }
+
+  /** The sleep goal the app stores as JSON ({"hours":7.5,...}); the engine's own default when it is absent. */
+  private fun goalHours(json: String?): Double = try {
+    if (json.isNullOrBlank()) 7.5 else JSONObject(json).optDouble("hours", 7.5)
+  } catch (t: Throwable) {
+    7.5
+  }
+
+  private data class Owner(
+    val birthDate: String?,
+    val male: Boolean,
+    val maxHr: Double?,
+    val zone: ZoneId,
+    val goalHours: Double,
+  ) {
+    /** Whole years on `day`, the way the app counts them: birthdays already passed this year. */
+    fun age(day: LocalDate): Int = try {
+      val born = LocalDate.parse(birthDate)
+      var years = day.year - born.year
+      if (day.monthValue < born.monthValue || (day.monthValue == born.monthValue && day.dayOfMonth < born.dayOfMonth)) years -= 1
+      years.coerceAtLeast(0)
+    } catch (t: Throwable) {
+      0
+    }
+
+    companion object {
+      val DEFAULT = Owner(birthDate = null, male = true, maxHr = null, zone = ZoneId.systemDefault(), goalHours = 7.5)
+    }
+  }
+
   companion object {
     /** The file the Blood UI reads, in the app's own files directory. */
     const val ROWS_FILE = "pulse_rows.json"
+
+    /** The app's own store, which holds the profile the engine's meta comes from. */
+    const val DB_NAME = "pulse-store.db"
+
+    /** The pipeline's scoring version, so a Blood row and a TypeScript row are stamped the same way. */
+    const val SCORING_VERSION = 40
 
     /** Days of history. The engine folds each day from the ones before it, so the first days are warm-up. */
     const val DAYS = 30

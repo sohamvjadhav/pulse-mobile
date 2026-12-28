@@ -125,3 +125,11 @@ pub fn source_line(s: Scores) -> str {
         .ReadFailed => return "The Health Connect read failed. Reopen Pulse to try again."
     }
 }
+
+/// A score as the 0..1 sweep the home dials draw. No reading draws an empty ring rather than a full one.
+pub fn ring(v: Option<f64>) -> f32 {
+    match v {
+        .None => return 0.0f32
+        .Some(x) => return (x / 100.0).to_f32()
+    }
+}

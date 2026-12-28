@@ -2,7 +2,7 @@ namespace pulse_ui
 
 /// The Pulse home screen, ported from src/screens/home/HomeScreen.tsx. Geometry measured from
 /// docs/screenshots/01-home.png (402x874 pt at 3x): page pad 16, cards 370 wide, 12 between.
-pub fn draw_home(s: ScreenState, mut v: ui.View<ScreenMsg>) {
+pub fn draw_home(s: ScreenState, sc: Scores, mut v: ui.View<ScreenMsg>) {
     let root = v.style(ui.Style { pad: ui.Insets.xy(PAGE_PAD, 0.0) })
     let card = card_style(mut v, CARD, 18.0)
     let card_hi = card_style(mut v, CARD_HI, 18.0)
@@ -75,24 +75,24 @@ pub fn draw_home(s: ScreenState, mut v: ui.View<ScreenMsg>) {
                 v.stack("dialstack", ui.Box { h: .Fixed(88.0) }) { mut v =>
                     v.row("vals", ui.Box { h: .Fill, align: .Center, pad: ui.Insets.xy(17.5, 0.0), gap: 35.3 }) { mut v =>
                         v.row("v1", ui.Box { w: .Fixed(88.0), justify: .Center, align: .End }) { mut v =>
-                            v.text("n1", "90", dial_val)
+                            v.text("n1", show(sc.sleep, 0u64), dial_val)
                             v.text("p1", "%", dial_pct)
                         }
                         v.on_click(.Open(.Sleep))
                         v.row("v2", ui.Box { w: .Fixed(88.0), justify: .Center, align: .End }) { mut v =>
-                            v.text("n2", "94", dial_val)
+                            v.text("n2", show(sc.recovery, 0u64), dial_val)
                             v.text("p2", "%", dial_pct)
                         }
                         v.on_click(.Open(.Recovery))
                         v.row("v3", ui.Box { w: .Fixed(88.0), justify: .Center, align: .End }) { mut v =>
-                            v.text("n3", "44", dial_val)
+                            v.text("n3", show(sc.strain, 0u64), dial_val)
                             v.text("p3", "%", dial_pct)
                         }
                         v.on_click(.Open(.Strain))
                     }
                     v.canvas_static("rings", ui.Size { w: 370.0, h: 88.0 }) { mut c =>
                         let cx: [f32; 3] = [61.5, 184.8, 308.1]
-                        let pct: [f32; 3] = [0.9, 0.94, 0.44]
+                        let pct: [f32; 3] = [ring(sc.sleep), ring(sc.recovery), ring(sc.strain)]
                         let cols: [Rgb; 3] = [SLEEP, RECOVERY, STRAIN]
                         for i in 0..3u64 {
                             let center = ui.canvas.Pt.new(cx[i], 44.0)

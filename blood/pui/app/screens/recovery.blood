@@ -2,7 +2,7 @@ namespace pulse_ui
 
 /// The Pulse recovery screen, drawn from docs/screenshots/03-recovery.png (402x874 pt at 3x). Same
 /// shell as sleep; every number below is measured off that capture.
-pub fn draw_recovery(s: SleepState, mut v: ui.View<ScreenMsg>) {
+pub fn draw_recovery(s: SleepState, sc: Scores, mut v: ui.View<ScreenMsg>) {
     v.key(.Escape, ui.Mods {}, .Back)
     let white = sl_txt(mut v, 16.0, ui.FACE_SEMIBOLD, SL_FG, 0.0)
     let today = sl_txt(mut v, 12.0, ui.FACE_BOLD, SL_FG, 1.05)
@@ -164,7 +164,7 @@ pub fn draw_recovery(s: SleepState, mut v: ui.View<ScreenMsg>) {
                     }
                 }
             }
-            sl_caption(mut v, "d94", "94", 226.05, 146.6, dialval)
+            sl_caption(mut v, "d94", show(sc.recovery, 0u64), 226.05, 146.6, dialval)
             sl_caption(mut v, "dpct", "%", 256.6, 223.0, dialpct)
             v.row("rl", ui.Box { h: .Fixed(20.0), pad: ui.Insets { left: 0.0, top: 310.3, right: 0.0, bottom: 0.0 }, justify: .Center }) { mut v =>
                 v.text("r", "RECOVERY", diallab)

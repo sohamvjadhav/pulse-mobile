@@ -13,7 +13,7 @@ test "dump home" {
     scene.prefer(.Instant)
     let sh = ui.RecShell.new(ui.tokens.Theme.Dark, 402.0, 874.0)
     let m = provide { std.sys.Host } { Metrics.load("app/data/metrics.json") catch { _ => Metrics.blank() } }
-    let _ = scene.step_with(ScreenState {}, mut sh, m, draw_home)
+    let _ = scene.step_with(ScreenState {}, mut sh, m, draw_home_with_scores)
     let bytes = sh.json()
     provide { std.sys.Host } {
         let ok = std.text.from_utf8(bytes) catch { _ => "" }
@@ -28,10 +28,10 @@ priv struct NavTest {
 
 priv fn nav_draw(s: NavTest, mut v: ui.View<ScreenMsg>) {
     match s.page {
-        .Home => draw_home(ScreenState {}, mut v)
-        .Sleep => draw_sleep(SleepState {}, mut v)
-        .Recovery => draw_recovery(SleepState {}, mut v)
-        .Strain => draw_strain(SleepState {}, mut v)
+        .Home => draw_home(ScreenState {}, none(.NoData), mut v)
+        .Sleep => draw_sleep(SleepState {}, none(.NoData), mut v)
+        .Recovery => draw_recovery(SleepState {}, none(.NoData), mut v)
+        .Strain => draw_strain(SleepState {}, none(.NoData), mut v)
         .PulseAge => draw_pulseage(SleepState {}, mut v)
         .Stress => draw_stress(ScreenState {}, mut v)
     }
@@ -81,4 +81,9 @@ test "Blood home score opens detail and detail back returns home" {
     let _ = scene.step_with(app, mut escape_shell, escape_metrics, nav_draw)
     scene.input_with(mut app, .Key { key: .Escape }, nav_draw, nav_on)
     assert app.page == .Home
+}
+
+/// The screen as the app draws it, with the day's scores. The render tests use this so a dump matches the phone.
+priv fn draw_home_with_scores(s: ScreenState, mut v: ui.View<ScreenMsg>) {
+    draw_home(s, none(.NoData), mut v)
 }

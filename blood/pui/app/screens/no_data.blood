@@ -27,3 +27,28 @@ pub fn draw_no_data(s: Scores, mut v: ui.View<ScreenMsg>) {
         }
     }
 }
+
+/// A page for a screen the engine cannot fill yet. It names the screen and says why, rather than drawing the captured
+/// layout over numbers that were never measured.
+pub fn draw_unavailable(screen: str, mut v: ui.View<ScreenMsg>) {
+    let card = card_style(mut v, CARD, 18.0)
+    let title = v.style(ui.Style { font: ui.Font.sized(20.0, ui.FACE_BOLD), color: .Some(Rgb.ui(FOREGROUND)) })
+    let body = v.style(ui.Style { font: ui.Font.sized(15.0, ui.FACE_REGULAR), color: .Some(Rgb.ui(MUTED)) })
+    let small = v.style(ui.Style { font: ui.Font.sized(12.0, ui.FACE_MEDIUM), color: .Some(Rgb.ui(MUTED)) })
+
+    v.stack("unavailable", ui.Box { h: .Fill }) { mut v =>
+        v.col("ground", ui.Box { h: .Fill, pad: ui.Insets.xy(PAGE_PAD, 0.0) }) { mut v =>
+            v.stack("body", ui.Box { h: .Fill }) { mut v =>
+                v.col("stack", ui.Box { h: .Fill, gap: CARD_GAP }) { mut v =>
+                    v.stack("card", ui.Box { pad: ui.Insets.xy(20.0, 20.0), style: card }) { mut v =>
+                        v.col("inner", ui.Box { gap: 10.0 }) { mut v =>
+                            v.text("title", "${screen} is not in this build", title)
+                            v.text("body", "The Blood engine in this build returns sleep, recovery and strain. ${screen} needs a second engine output that is not wired yet, so there is nothing honest to draw here.", body)
+                            v.text("back", "Press Escape or tap Home to go back.", small)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

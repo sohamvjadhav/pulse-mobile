@@ -208,7 +208,7 @@ priv fn sl_metric_row(mut v: ui.View<ScreenMsg>, key: str, icon: u8, label: str,
     }
 }
 
-pub fn draw_sleep(s: SleepState, mut v: ui.View<ScreenMsg>) {
+pub fn draw_sleep(s: SleepState, sc: Scores, mut v: ui.View<ScreenMsg>) {
     v.key(.Escape, ui.Mods {}, .Back)
     let white = sl_txt(mut v, 16.0, ui.FACE_SEMIBOLD, SL_FG, 0.0)
     let today = sl_txt(mut v, 12.0, ui.FACE_BOLD, SL_FG, 1.05)
@@ -374,7 +374,7 @@ pub fn draw_sleep(s: SleepState, mut v: ui.View<ScreenMsg>) {
                     }
                 }
             }
-            sl_caption_num(mut v, "d90", "90", 209.05, 147.9, dialval)
+            sl_caption_num(mut v, "d90", show(sc.sleep, 0u64), 209.05, 147.9, dialval)
             sl_caption_num(mut v, "dpct", "%", 239.9, 222.0, dialpct)
             v.row("sl1", ui.Box { h: .Fixed(20.0), pad: ui.Insets { left: 0.0, top: 293.7, right: 0.0, bottom: 0.0 }, justify: .Center }) { mut v =>
                 v.text("s1", "SLEEP", diallab)
