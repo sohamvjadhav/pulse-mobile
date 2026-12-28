@@ -6,4 +6,7 @@ Package {
     deps: [
         Dep { name: "ui", source: .Path { path: "../ui" }, allow_ffi: true }
     ]
+    // The one C symbol this package reaches: the file read that carries the scored day in from the host. Declared here
+    // because the extern service is in this package; the symbol itself is provided by android_app.
+    ffi: Ffi { symbols: ["pulse_read_file"] }
 }
