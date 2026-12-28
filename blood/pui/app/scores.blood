@@ -1,0 +1,127 @@
+namespace pulse_ui
+
+// What the app knows about the person's day, as the Blood engine scored it.
+//
+// PulseActivity reads Health Connect and scores through the engine before the first frame, and writes the answer to
+// this file. The UI reads the file once, at open, and draws from it. When the file is missing or carries a reason, the
+// app says so: no number on screen is a sample value pretending to be a reading.
+
+/// The one file read the app needs, backed by pulse_read_file in the host. Declared here rather than using std.sys.Fs
+/// because an @export may only need extern services, and the app opens the file from inside one.
+extern service PulseFs {
+    fn read(path: [u8], mut out: [u8]) -> i64 = "pulse_read_file";
+}
+
+/// One scored day as the engine emits it. A value the engine could not produce is null, not a zero.
+@derive(std.Json)
+pub struct ScoredDay {
+    pub sleep: Option<f64>,
+    pub need_min: Option<f64>,
+    pub bank_min: Option<f64>,
+    pub debt_min: Option<f64>,
+    pub consistency: Option<f64>,
+    pub recovery: Option<f64>,
+    pub strain: Option<f64>,
+}
+
+/// The file the Kotlin side writes: `reason` empty when the rows are real, otherwise why there are none.
+@derive(std.Json)
+pub struct RowsFile {
+    pub reason: str,
+    pub rows: Vec<ScoredDay>,
+}
+
+/// Why the app has, or has not, got a day to draw. An enum rather than a message, because the app state is copied into
+/// the activity snapshot and text is never copied.
+@derive(Copy, Eq, std.Json)
+pub enum DataState { Live, NoData, PermissionMissing, HealthConnectUnavailable, ReadFailed }
+
+/// What the screens draw from: the last scored day, or why there is none.
+@derive(Copy, std.Json)
+pub struct Scores {
+    pub state: DataState,
+    pub sleep: Option<f64>,
+    pub need_min: Option<f64>,
+    pub bank_min: Option<f64>,
+    pub debt_min: Option<f64>,
+    pub consistency: Option<f64>,
+    pub recovery: Option<f64>,
+    pub strain: Option<f64>,
+}
+
+/// No reading, with the reason the app could not produce one.
+pub fn none(reason: DataState) -> Scores {
+    return Scores {
+        state: reason,
+        sleep: .None,
+        need_min: .None,
+        bank_min: .None,
+        debt_min: .None,
+        consistency: .None,
+        recovery: .None,
+        strain: .None,
+    }
+}
+
+/// Whether the screens have a reading to draw.
+pub fn live(s: Scores) -> bool {
+    return s.state == .Live
+}
+
+/// Reads the rows file and takes the last scored day. A missing file, a bad decode, an empty list or a reason in the
+/// file all come back as Scores carrying why, so the app says what is wrong instead of drawing dashes.
+pub fn load(path: str) -> Scores needs { PulseFs } {
+    let wanted = std.bytes.of_str(path)
+    let out: Vec<u8> = Vec.filled<u8>(262144u64, 0u8)
+    let n = PulseFs.read(wanted.view_of(), mut out.items.slice_mut(0u64, out.len()))
+    if n <= 0i64 { return none(.NoData) }
+    let text = std.text.from_utf8(out.slice(0u64, n.to_u64())) ?? ""
+    if text.is_empty() { return none(.NoData) }
+    let file: RowsFile = std.json.decode<RowsFile>(text) ?? RowsFile { reason: "unreadable", rows: [] }
+    if !file.reason.is_empty() { return none(classify(file.reason)) }
+    if file.rows.len() == 0u64 { return none(.NoData) }
+    let last = file.rows[file.rows.len() - 1u64]
+    return Scores {
+        state: .Live,
+        sleep: last.sleep,
+        need_min: last.need_min,
+        bank_min: last.bank_min,
+        debt_min: last.debt_min,
+        consistency: last.consistency,
+        recovery: last.recovery,
+        strain: last.strain,
+    }
+}
+
+/// The reason the Kotlin side wrote, as the state the app can copy.
+fn classify(reason: str) -> DataState {
+    if reason == "health_connect_permission_missing" { return .PermissionMissing }
+    if reason == "health_connect_unavailable" { return .HealthConnectUnavailable }
+    return .ReadFailed
+}
+
+/// A value as the screens print it: rounded, or a dash when the engine had no reading.
+pub fn show(v: Option<f64>, dp: u64) -> str {
+    match v {
+        .None => return "-"
+        .Some(x) => return fmt(x, dp)
+    }
+}
+
+/// Rounds half away from zero and prints with `dp` decimals, so a screen shows 62.2 rather than 62.199999.
+pub fn fmt(x: f64, dp: u64) -> str {
+    let f = std.f64.pow(10.0f64, dp.to_f64())
+    let scaled = if x < 0.0 { -((-x * f + 0.5).floor()) } else { (x * f + 0.5).floor() }
+    return std.text.show(scaled / f)
+}
+
+/// The line the empty page carries: what is missing and what he can do about it.
+pub fn source_line(s: Scores) -> str {
+    match s.state {
+        .Live => return "Blood engine - Health Connect"
+        .NoData => return "No Health Connect data yet. Wear the watch overnight and reopen Pulse."
+        .PermissionMissing => return "Pulse has not been allowed to read Health Connect. Grant it in Health Connect."
+        .HealthConnectUnavailable => return "Health Connect is not available on this phone."
+        .ReadFailed => return "The Health Connect read failed. Reopen Pulse to try again."
+    }
+}

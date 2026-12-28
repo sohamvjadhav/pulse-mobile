@@ -150,7 +150,8 @@
             ]
           }
         }
-      ]
+      ],
+      "./plugins/withReleaseSigning.js"
     ],
     "experiments": {
       "typedRoutes": true,

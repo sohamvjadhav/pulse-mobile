@@ -18,3 +18,11 @@ android {
     }
   }
 }
+
+
+dependencies {
+  // The app's own Health Connect read: PulseActivity reads these records and scores them with the Blood engine, so the
+  // installed app never starts the React Native side.
+  implementation "androidx.health.connect:connect-client:1.1.0"
+  implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1"
+}

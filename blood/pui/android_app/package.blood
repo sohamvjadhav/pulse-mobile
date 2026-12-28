@@ -9,6 +9,7 @@ Package {
     ]
     ffi: Ffi {
         symbols: [
+            "pulse_read_file",
             "blood_android_open",
             "blood_android_close",
             "blood_android_event",
@@ -16,6 +17,7 @@ Package {
         ]
         common: Link {
             c_sources: [
+                "android/host/pulse_fs.c",
                 "android/host/native_activity.c",
                 "android/host/vulkan_android.c",
                 "android/host/vulkan_text_android.c",

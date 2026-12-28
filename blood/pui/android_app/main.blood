@@ -1,5 +1,10 @@
 namespace pulse_blood
 
+/// Where the Kotlin side writes the scored day: the app's own files directory. The package name is the one in app.json,
+/// and this is the only place in the UI that needs it.
+pub const ROWS_PATH: str = "/data/data/in.portlabs.pulse/files/pulse_rows.json"
+
+
 pub fn main() -> u8 { 0u8 }
 
 /// Active native page. The retained UI surface and this value live together in the hot box, so
@@ -7,10 +12,18 @@ pub fn main() -> u8 { 0u8 }
 @derive(Copy, std.Json)
 pub struct App {
     pub page: pulse_ui.Page = .Home
+    /// The day as the Blood engine scored it, read once when the app opens.
+    pub scores: pulse_ui.Scores = pulse_ui.none(.NoData)
 }
 
 impl ui.App<pulse_ui.ScreenMsg> for App {
     fn draw(s: App, mut v: ui.View<pulse_ui.ScreenMsg>) {
+        // A screen of typed-in numbers under a "no data" label would be a lie either way, so with no reading the app
+        // draws one honest page: what is missing and why. The screens themselves only run on real scored rows.
+        if !pulse_ui.live(s.scores) {
+            pulse_ui.draw_no_data(s.scores, mut v)
+            return
+        }
         match s.page {
             .Home => pulse_ui.draw_home(pulse_ui.ScreenState {}, mut v)
             .Sleep => pulse_ui.draw_sleep(pulse_ui.SleepState {}, mut v)
@@ -39,9 +52,14 @@ priv struct Runtime {
 /// Open one persistent Blood scene. The first real frame is emitted on Android's initial resize.
 @export("blood_android_open")
 pub fn blood_android_open(snapshot: Option<std.ffi.Ptr<u8>>, snapshot_len: u64) -> u64 {
-    let app = provide { std.Unsafe } { restore_app(snapshot, snapshot_len) }
-    let surface = ui.android.Surface.new<pulse_ui.ScreenMsg>(512u64, .Dark)
-    std.hot.box_new<Runtime>(Runtime { surface: move surface, app: app })
+    // The export holds no needs of its own, so it opens the two layers it uses: the file read the rows arrive through,
+    // and the raw pointers the saved page comes back from.
+    return provide { pulse_ui.PulseFs } {
+        let app = provide { std.Unsafe } { restore_app(snapshot, snapshot_len) }
+        app.scores = pulse_ui.load(ROWS_PATH)
+        let surface = ui.android.Surface.new<pulse_ui.ScreenMsg>(512u64, .Dark)
+        std.hot.box_new<Runtime>(Runtime { surface: move surface, app: app })
+    }
 }
 
 @export("blood_android_close")

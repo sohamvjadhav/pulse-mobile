@@ -2,9 +2,51 @@ const path = require("node:path");
 const { withAndroidManifest, withAppBuildGradle } = require("expo/config-plugins");
 
 const GRADLE_MARKER = "// pulse:blood-native-activity";
-const ACTIVITY_NAME = "android.app.NativeActivity";
+// PulseActivity is a NativeActivity subclass in modules/pulse-engine: it reads Health Connect and scores through the
+// Blood engine before the native surface opens, then hands the frame to libpulse_blood.so.
+const ACTIVITY_NAME = "app.pulse.hc.PulseActivity";
 const LIBRARY_NAME = "pulse_blood";
 const ACTION_NAME = "in.portlabs.pulse.OPEN_BLOOD";
+const MAIN_ACTION = "android.intent.action.MAIN";
+const LAUNCHER_CATEGORY = "android.intent.category.LAUNCHER";
+
+/** Whether an intent-filter is a launcher entry (MAIN plus LAUNCHER). */
+const isLauncherFilter = (filter) =>
+  (filter.action ?? []).some((item) => item.$?.["android:name"] === MAIN_ACTION) &&
+  (filter.category ?? []).some((item) => item.$?.["android:name"] === LAUNCHER_CATEGORY);
+
+/**
+ * Makes the Blood activity the one the launcher icon opens, and takes the icon away from every other activity.
+ *
+ * The React Native activity stays in the manifest and can still be started by an explicit intent; it just is not what
+ * tapping Pulse runs. A second MAIN/LAUNCHER activity would otherwise put two icons in the drawer, and Android would
+ * leave the choice to whichever the user picked first.
+ */
+function makeLauncher(manifest) {
+  const application = manifest.manifest?.application?.[0];
+  if (!application) throw new Error("[withBloodNativeActivity] Android application is missing");
+  const blood = (application.activity ?? []).find((item) => item.$?.["android:name"] === ACTIVITY_NAME);
+  if (!blood) throw new Error("[withBloodNativeActivity] the Blood activity is missing");
+
+  for (const activity of application.activity ?? []) {
+    if (activity === blood) continue;
+    for (const filter of activity["intent-filter"] ?? []) {
+      filter.category = (filter.category ?? []).filter((item) => item.$?.["android:name"] !== LAUNCHER_CATEGORY);
+    }
+    activity["intent-filter"] = (activity["intent-filter"] ?? []).filter(
+      (filter) => (filter.action ?? []).length > 0 || (filter.category ?? []).length > 0,
+    );
+  }
+
+  blood["intent-filter"] ??= [];
+  if (!blood["intent-filter"].some(isLauncherFilter)) {
+    blood["intent-filter"].push({
+      action: [{ $: { "android:name": MAIN_ACTION } }],
+      category: [{ $: { "android:name": LAUNCHER_CATEGORY } }],
+    });
+  }
+  return manifest;
+}
 
 function upsertBloodActivity(manifest) {
   const application = manifest.manifest?.application?.[0];
@@ -84,6 +126,7 @@ module.exports = function withBloodNativeActivity(config, options = {}) {
   const ndkVersion = options.ndkVersion ?? "29.0.14206865";
   config = withAndroidManifest(config, (mod) => {
     upsertBloodActivity(mod.modResults);
+    if (options.launcher ?? true) makeLauncher(mod.modResults);
     return mod;
   });
   return withAppBuildGradle(config, (mod) => {
@@ -97,5 +140,6 @@ module.exports = function withBloodNativeActivity(config, options = {}) {
 };
 
 module.exports.upsertBloodActivity = upsertBloodActivity;
+module.exports.makeLauncher = makeLauncher;
 module.exports.appendGradleBuild = appendGradleBuild;
 module.exports.ACTION_NAME = ACTION_NAME;
