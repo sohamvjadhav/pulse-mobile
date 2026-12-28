@@ -56,7 +56,8 @@
         "android.permission.ACTIVITY_RECOGNITION",
         "android.permission.SYSTEM_ALERT_WINDOW",
         "com.google.android.c2dm.permission.RECEIVE"
-      ]
+      ],
+      "versionCode": 2
     },
     "plugins": [
       "expo-router",
