@@ -77,7 +77,8 @@ jobs:
             cat out/packages.txt
             echo "== clear log and launch"
             adb logcat -c || true
-            adb shell am start -W -n "${{ inputs.activity }}" > out/start.txt 2>&1 || true
+            COMPONENT="${{ inputs.activity }}"
+            adb shell am start -W -n "$COMPONENT" > out/start.txt 2>&1 || true
             cat out/start.txt
             sleep 12
             adb exec-out screencap -p > out/screen-12s.png 2>/dev/null || true
@@ -85,7 +86,10 @@ jobs:
             adb shell dumpsys activity activities | grep -E "ResumedActivity|topResumedActivity" > out/resumed.txt 2>&1 || true
             sleep 12
             echo "== still running?"
-            adb shell pidof in.portlabs.pulse > out/pid.txt 2>&1 || true
+            # The package id is the part of the component before the slash, so this works for any applicationId.
+            PACKAGE="${COMPONENT%%/*}"
+            echo "package: $PACKAGE"
+            adb shell pidof "$PACKAGE" > out/pid.txt 2>&1 || true
             cat out/pid.txt
             adb exec-out screencap -p > out/screen-24s.png 2>/dev/null || true
             echo "== logcat"
@@ -115,6 +119,8 @@ jobs:
             echo "--- install"; cat out/install.txt 2>/dev/null
             echo "--- launch"; cat out/start.txt 2>/dev/null
             echo "--- pid"; cat out/pid.txt 2>/dev/null
+            echo "--- focus"; cat out/focus.txt 2>/dev/null
+            echo "--- resumed"; cat out/resumed.txt 2>/dev/null
             echo "--- crash buffer"; cat out/crash.txt 2>/dev/null
             echo "--- exit info"; head -60 out/exit-info.txt 2>/dev/null
             echo '```'
