@@ -22,6 +22,18 @@ const isLauncherFilter = (filter) =>
  * tapping Pulse runs. A second MAIN/LAUNCHER activity would otherwise put two icons in the drawer, and Android would
  * leave the choice to whichever the user picked first.
  */
+/**
+ * Replaces the generated React Native application class with the app's own, which does no native or JS work at startup.
+ * The Blood UI does not run the React Native side, so starting it - and failing in it - is avoidable risk.
+ */
+function useOwnApplication(manifest) {
+  const application = manifest.manifest?.application?.[0];
+  if (!application) throw new Error("[withBloodNativeActivity] Android application is missing");
+  application.$ ??= {};
+  application.$["android:name"] = "app.pulse.hc.PulseApplication";
+  return manifest;
+}
+
 function makeLauncher(manifest) {
   const application = manifest.manifest?.application?.[0];
   if (!application) throw new Error("[withBloodNativeActivity] Android application is missing");
@@ -135,6 +147,7 @@ module.exports = function withBloodNativeActivity(config, options = {}) {
   const ndkVersion = options.ndkVersion ?? "29.0.14206865";
   config = withAndroidManifest(config, (mod) => {
     upsertBloodActivity(mod.modResults);
+    useOwnApplication(mod.modResults);
     if (options.launcher ?? true) makeLauncher(mod.modResults);
     return mod;
   });
@@ -150,5 +163,6 @@ module.exports = function withBloodNativeActivity(config, options = {}) {
 
 module.exports.upsertBloodActivity = upsertBloodActivity;
 module.exports.makeLauncher = makeLauncher;
+module.exports.useOwnApplication = useOwnApplication;
 module.exports.appendGradleBuild = appendGradleBuild;
 module.exports.ACTION_NAME = ACTION_NAME;

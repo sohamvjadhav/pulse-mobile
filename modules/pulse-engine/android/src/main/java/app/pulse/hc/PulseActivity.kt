@@ -30,9 +30,53 @@ import java.time.ZoneId
  * the reason instead of a screen of numbers nobody measured.
  */
 class PulseActivity : NativeActivity() {
+  /**
+   * Every step is named, and every step can fail without taking the app down with it.
+   *
+   * The native surface is loaded by super.onCreate, and that is where a missing or unloadable libpulse_blood.so fails -
+   * an UnsatisfiedLinkError thrown before a single frame exists. A crash there tells nobody anything, so each step is
+   * caught and, if one fails, the activity draws a plain page naming it. That page is ugly and it is the whole point:
+   * the next install says which link broke instead of closing on the icon.
+   */
   override fun onCreate(savedInstanceState: Bundle?) {
-    writeRows()
-    super.onCreate(savedInstanceState)
+    var step = "start"
+    try {
+      step = "health connect read"
+      PulseApplication.trace(step)
+      writeRows()
+      step = "native surface"
+      PulseApplication.trace(step)
+      super.onCreate(savedInstanceState)
+      PulseApplication.trace("native surface open")
+    } catch (t: Throwable) {
+      PulseApplication.trace("failed at $step: ${t.javaClass.name}: ${t.message}")
+      showFailure(step, t)
+    }
+  }
+
+  /** A plain Android page, built without the native library, naming the step that failed. */
+  private fun showFailure(step: String, t: Throwable) {
+    val message = try {
+      "${t.javaClass.name}: ${t.message ?: "no message"}"
+    } catch (inner: Throwable) {
+      t.javaClass.name
+    }
+    val body = "Pulse could not start.\n\nFailed at: $step\n\n$message\n\n" +
+      "libpulse_blood.so and libhcv.so are the two native libraries; the native surface step loads the first. " +
+      "Send this text on and it says where to look."
+    try {
+      val text = android.widget.TextView(this).apply {
+        this.text = body
+        setTextColor(android.graphics.Color.WHITE)
+        textSize = 15f
+        setPadding(48, 120, 48, 48)
+      }
+      val scroll = android.widget.ScrollView(this).apply { addView(text) }
+      scroll.setBackgroundColor(android.graphics.Color.rgb(19, 25, 29))
+      setContentView(scroll)
+    } catch (inner: Throwable) {
+      // Nothing left to draw with; the exception above is at least in logcat.
+    }
   }
 
   /** Writes the scored rows, or the reason there are none. Never throws, never blocks past the read. */

@@ -2,7 +2,7 @@ import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 
 const require = createRequire(import.meta.url);
-const { upsertBloodActivity, makeLauncher, appendGradleBuild, ACTION_NAME } = require("../plugins/withBloodNativeActivity.js");
+const { upsertBloodActivity, makeLauncher, useOwnApplication, appendGradleBuild, ACTION_NAME } = require("../plugins/withBloodNativeActivity.js");
 
 describe("Blood native activity config", () => {
   it("adds an idempotent Blood activity and takes the launcher over from the Expo one", () => {
@@ -12,11 +12,14 @@ describe("Blood native activity config", () => {
     };
     const manifest = { manifest: { application: [{ activity: [launcher] }] } };
     upsertBloodActivity(manifest);
+    useOwnApplication(manifest);
     makeLauncher(manifest);
     const once = JSON.stringify(manifest);
     upsertBloodActivity(manifest);
+    useOwnApplication(manifest);
     makeLauncher(manifest);
     expect(JSON.stringify(manifest)).toBe(once);
+    expect(manifest.manifest.application[0].$["android:name"]).toBe("app.pulse.hc.PulseApplication");
 
     const activities = manifest.manifest.application[0].activity;
     expect(activities).toHaveLength(2);
