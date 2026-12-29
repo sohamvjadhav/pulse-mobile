@@ -27,8 +27,13 @@ describe("Blood native activity config", () => {
     expect(JSON.stringify(manifest)).toBe(once);
 
     const activities = manifest.manifest.application[0].activity;
-    expect(activities).toHaveLength(2);
+    expect(activities).toHaveLength(3);
     const blood = activities[1];
+    const rationale = activities[2];
+    expect(rationale.$["android:name"]).toBe("app.pulse.hc.PermissionsRationaleActivity");
+    expect(rationale["intent-filter"][0].action[0].$["android:name"]).toBe(
+      "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE",
+    );
     expect(blood).toMatchObject({
       $: { "android:name": "app.pulse.hc.PulseActivity", "android:exported": "true" },
       "meta-data": [{ $: { "android:name": "android.app.lib_name", "android:value": "pulse_blood" } }],
