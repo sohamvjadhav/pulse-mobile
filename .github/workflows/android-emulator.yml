@@ -6,6 +6,9 @@ name: Android emulator smoke test
 # here means the image lacks it, not that the app is broken.
 
 on:
+  # Also fires when a release is published, so a new APK is tested without anyone remembering to ask.
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       tag:
