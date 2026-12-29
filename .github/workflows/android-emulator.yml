@@ -15,6 +15,10 @@ on:
         description: "Release tag that holds app-release.apk"
         required: true
         default: "apk-12"
+      asset:
+        description: "Release asset name to install (default: app-release.apk)"
+        required: false
+        default: "app-release.apk"
       api-level:
         description: "Emulator API level"
         required: true
@@ -42,9 +46,15 @@ jobs:
       - name: Fetch the published APK
         run: |
           mkdir -p out
-          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${{ inputs.tag }}/app-release.apk"
-          echo "fetching $URL"
-          curl -fL --retry 3 -o out/app-release.apk "$URL"
+          # Take the asset the caller names, and fall back through the names a release actually carries. A release
+          # published with GITHUB_TOKEN does not fire the release trigger, so this is usually dispatched by hand.
+          for NAME in "${{ inputs.asset }}" pulse-in-portlabs-pulse-hc1.apk pulse-in-portlabs-pulse.apk app-release.apk; do
+            [ -n "$NAME" ] || continue
+            URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${{ inputs.tag }}/$NAME"
+            echo "fetching $URL"
+            if curl -fL --retry 2 -o out/app-release.apk "$URL"; then echo "$NAME" | tee out/asset-name.txt; break; fi
+          done
+          test -s out/app-release.apk || { echo "no asset found for ${{ inputs.tag }}"; exit 1; }
           ls -l out/app-release.apk
           sha256sum out/app-release.apk | tee out/sha256.txt
 
