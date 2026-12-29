@@ -69,10 +69,15 @@ jobs:
             adb logcat -c || true
             adb shell am start -W -n "${{ inputs.activity }}" > out/start.txt 2>&1 || true
             cat out/start.txt
-            sleep 20
+            sleep 12
+            adb exec-out screencap -p > out/screen-12s.png 2>/dev/null || true
+            adb shell dumpsys window windows | grep -E "mCurrentFocus|mFocusedApp" > out/focus.txt 2>&1 || true
+            adb shell dumpsys activity activities | grep -E "ResumedActivity|topResumedActivity" > out/resumed.txt 2>&1 || true
+            sleep 12
             echo "== still running?"
             adb shell pidof in.portlabs.pulse > out/pid.txt 2>&1 || true
             cat out/pid.txt
+            adb exec-out screencap -p > out/screen-24s.png 2>/dev/null || true
             echo "== logcat"
             adb logcat -d > out/logcat.txt 2>&1 || true
             adb logcat -d -b crash > out/crash.txt 2>&1 || true
