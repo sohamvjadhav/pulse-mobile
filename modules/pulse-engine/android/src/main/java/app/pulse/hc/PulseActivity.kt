@@ -44,6 +44,18 @@ class PulseActivity : NativeActivity() {
       // The very first frame is plain Android text, so a phone that dies later still showed something.
       step = "first frame"
       trace(step)
+      // The Blood surface draws edge to edge, so without this the card's title sits under the status bar clock.
+      // Letting the decor fit the system windows keeps the whole screen below the status bar and above the nav bar.
+      try {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+          window.setDecorFitsSystemWindows(true)
+        } else {
+          @Suppress("DEPRECATION")
+          window.decorView.systemUiVisibility = 0
+        }
+      } catch (t: Throwable) {
+        trace("insets: ${t.javaClass.name}")
+      }
       setContentView(startingPage("Pulse is starting"))
       step = "previous crash"
       trace(step)
