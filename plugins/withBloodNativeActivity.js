@@ -1,5 +1,6 @@
 const path = require("node:path");
-const { withAndroidManifest, withAppBuildGradle } = require("expo/config-plugins");
+const fs = require("node:fs");
+const { withAndroidManifest, withAppBuildGradle, withDangerousMod } = require("expo/config-plugins");
 
 const GRADLE_MARKER = "// pulse:blood-native-activity";
 // PulseActivity is a NativeActivity subclass in modules/pulse-engine: it reads Health Connect and scores through the
@@ -23,15 +24,50 @@ const isLauncherFilter = (filter) =>
  * leave the choice to whichever the user picked first.
  */
 /**
- * Replaces the generated React Native application class with the app's own, which does no native or JS work at startup.
- * The Blood UI does not run the React Native side, so starting it - and failing in it - is avoidable risk.
+ * Stops the generated application class from starting React Native.
+ *
+ * Expo asserts that the manifest's application element is MainApplication, so the class cannot be swapped out. Instead
+ * the two lines that bring up Hermes, SoLoader and the JS host are removed from its onCreate. The Blood UI needs none
+ * of that, and if that startup throws, the app closes on the icon with nothing on screen to say why.
  */
-function useOwnApplication(manifest) {
-  const application = manifest.manifest?.application?.[0];
-  if (!application) throw new Error("[withBloodNativeActivity] Android application is missing");
-  application.$ ??= {};
-  application.$["android:name"] = "app.pulse.hc.PulseApplication";
-  return manifest;
+function stripReactNativeStartup(config) {
+  return withDangerousMod(config, [
+    "android",
+    async (c) => {
+      const root = path.join(c.modRequest.platformProjectRoot, "app/src/main/java");
+      const file = findByName(root, "MainApplication.kt") || findByName(root, "MainApplication.java");
+      if (!file) return c;
+      const before = fs.readFileSync(file, "utf8");
+      const after = before
+        .replace(
+          /^[ \t]*loadReactNative\(this\)[ \t]*$/m,
+          "    // Pulse draws its screens in Blood: React Native is never started, so nothing native or JS runs here.",
+        )
+        .replace(/^[ \t]*ApplicationLifecycleDispatcher\.onApplicationCreate\(this\)[ \t]*\n/m, "");
+      if (after !== before) fs.writeFileSync(file, after);
+      return c;
+    },
+  ]);
+}
+
+/** The first file with this name under root, or null. The package directory is generated, so it is searched, not built. */
+function findByName(root, name) {
+  const stack = [root];
+  while (stack.length > 0) {
+    const dir = stack.pop();
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch (e) {
+      continue;
+    }
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) stack.push(full);
+      else if (entry.name === name) return full;
+    }
+  }
+  return null;
 }
 
 function makeLauncher(manifest) {
@@ -143,11 +179,11 @@ function appendGradleBuild(contents, { projectRoot, packageDir, ndkVersion = "29
 }
 
 module.exports = function withBloodNativeActivity(config, options = {}) {
+  config = stripReactNativeStartup(config);
   const packageDir = options.packageDir ?? "./blood/pui/android_app";
   const ndkVersion = options.ndkVersion ?? "29.0.14206865";
   config = withAndroidManifest(config, (mod) => {
     upsertBloodActivity(mod.modResults);
-    useOwnApplication(mod.modResults);
     if (options.launcher ?? true) makeLauncher(mod.modResults);
     return mod;
   });
@@ -163,6 +199,6 @@ module.exports = function withBloodNativeActivity(config, options = {}) {
 
 module.exports.upsertBloodActivity = upsertBloodActivity;
 module.exports.makeLauncher = makeLauncher;
-module.exports.useOwnApplication = useOwnApplication;
+module.exports.stripReactNativeStartup = stripReactNativeStartup;
 module.exports.appendGradleBuild = appendGradleBuild;
 module.exports.ACTION_NAME = ACTION_NAME;

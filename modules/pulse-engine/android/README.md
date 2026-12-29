@@ -2,8 +2,8 @@
 
 `src/main/java/app/pulse/hc/` holds the three Kotlin classes the app runs:
 
-- `PulseApplication` is the app's process entry point. It replaces the React Native application class so nothing
-  native or JavaScript starts before a frame exists, and it appends one line to `files/pulse_startup.log`.
+- The generated `MainApplication` keeps its name because Expo asserts it, but the plugin removes the two lines that
+  start React Native, so nothing native or JavaScript runs before a frame exists.
 - `PulseActivity` is the launcher. It is a `NativeActivity`, so the Blood UI in `libpulse_blood.so` draws it, and
   before the surface opens it reads Health Connect, scores the days through `libhcv.so`, and writes
   `files/pulse_rows.json` for the UI to draw.

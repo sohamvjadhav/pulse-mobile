@@ -42,15 +42,29 @@ class PulseActivity : NativeActivity() {
     var step = "start"
     try {
       step = "health connect read"
-      PulseApplication.trace(step)
+      trace(step)
       writeRows()
       step = "native surface"
-      PulseApplication.trace(step)
+      trace(step)
       super.onCreate(savedInstanceState)
-      PulseApplication.trace("native surface open")
+      trace("native surface open")
     } catch (t: Throwable) {
-      PulseApplication.trace("failed at $step: ${t.javaClass.name}: ${t.message}")
+      trace("failed at $step: ${t.javaClass.name}: ${t.message}")
       showFailure(step, t)
+    }
+  }
+
+  /**
+   * Appends one line to files/pulse_startup.log.
+   *
+   * The last line of that file says how far startup got, which is the only evidence left when the failure is a native
+   * fault that no Java catch can see. Tracing is a diagnostic, so it never throws and never blocks the launch.
+   */
+  private fun trace(step: String) {
+    try {
+      File(filesDir, TRACE_FILE).appendText("$step\n")
+    } catch (t: Throwable) {
+      // A missing trace must not be the reason the app dies.
     }
   }
 
@@ -268,6 +282,9 @@ class PulseActivity : NativeActivity() {
   companion object {
     /** The file the Blood UI reads, in the app's own files directory. */
     const val ROWS_FILE = "pulse_rows.json"
+
+    /** How far the last startup got, one line per step. */
+    const val TRACE_FILE = "pulse_startup.log"
 
     /** The app's own store, which holds the profile the engine's meta comes from. */
     const val DB_NAME = "pulse-store.db"

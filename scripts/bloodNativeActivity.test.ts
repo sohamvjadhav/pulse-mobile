@@ -2,9 +2,15 @@ import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 
 const require = createRequire(import.meta.url);
-const { upsertBloodActivity, makeLauncher, useOwnApplication, appendGradleBuild, ACTION_NAME } = require("../plugins/withBloodNativeActivity.js");
+const { upsertBloodActivity, makeLauncher, stripReactNativeStartup, appendGradleBuild, ACTION_NAME } = require("../plugins/withBloodNativeActivity.js");
 
 describe("Blood native activity config", () => {
+  it("registers a mod that stops React Native from starting", () => {
+    const config = { mods: {} };
+    const result = stripReactNativeStartup(config);
+    expect(typeof result.mods.android?.dangerous).toBe("function");
+  });
+
   it("adds an idempotent Blood activity and takes the launcher over from the Expo one", () => {
     const launcher = {
       $: { "android:name": ".MainActivity", "android:exported": "true" },
@@ -12,14 +18,11 @@ describe("Blood native activity config", () => {
     };
     const manifest = { manifest: { application: [{ activity: [launcher] }] } };
     upsertBloodActivity(manifest);
-    useOwnApplication(manifest);
     makeLauncher(manifest);
     const once = JSON.stringify(manifest);
     upsertBloodActivity(manifest);
-    useOwnApplication(manifest);
     makeLauncher(manifest);
     expect(JSON.stringify(manifest)).toBe(once);
-    expect(manifest.manifest.application[0].$["android:name"]).toBe("app.pulse.hc.PulseApplication");
 
     const activities = manifest.manifest.application[0].activity;
     expect(activities).toHaveLength(2);
