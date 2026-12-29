@@ -85,25 +85,57 @@ jobs:
           BT="$SDK/build-tools/36.0.0"
           APK=android/app/build/outputs/apk/release/app-release.apk
           mkdir -p facts
-          "$BT/apksigner" verify --verbose --print-certs "$APK" | tee facts/verify-default.txt
-          "$BT/aapt2" dump badging "$APK" | tee facts/badging-default.txt
+          echo "== the APK exactly as Gradle signed it =="
+          "$BT/apksigner" verify --verbose --print-certs "$APK" | tee facts/verify-gradle-default.txt
+          # Gradle's signing config emits a v2 block only. Re-sign with a real apksigner run with all three schemes on.
+          "$BT/apksigner" sign \
+            --ks keystore/pulse-release.jks --ks-key-alias pulse \
+            --ks-pass "pass:${PULSE_STORE_PASSWORD:-pulse-release-keystore}" \
+            --key-pass "pass:${PULSE_KEY_PASSWORD:-pulse-release-keystore}" \
+            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+            --out facts/pulse-in-portlabs-pulse.apk "$APK"
+          echo "== the APK as apksigner signed it =="
+          "$BT/apksigner" verify --verbose --print-certs facts/pulse-in-portlabs-pulse.apk | tee facts/verify-default.txt
+          "$BT/aapt2" dump badging facts/pulse-in-portlabs-pulse.apk | tee facts/badging-default.txt
           grep -E "package:|sdkVersion|targetSdkVersion|native-code" facts/badging-default.txt
-          cp "$APK" facts/pulse-in-portlabs-pulse.apk
 
       - name: Build the same code under a fresh applicationId
         working-directory: android
         run: |
           # A second id installs as a separate app, which takes any leftover package state on the phone out of the picture.
-          sed -i 's/applicationId "in.portlabs.pulse"/applicationId "in.portlabs.pulse.hc1"/' app/build.gradle
+          # prebuild writes the line as applicationId 'in.portlabs.pulse' with single quotes, so accept either quoting,
+          # and then prove the change took instead of trusting that the sed matched something.
+          sed -i -E "s/applicationId[[:space:]]+['\"]in\.portlabs\.pulse['\"]/applicationId \"in.portlabs.pulse.hc1\"/" app/build.gradle
           grep -n 'applicationId' app/build.gradle
+          grep -q 'in\.portlabs\.pulse\.hc1' app/build.gradle || { echo "the applicationId was not changed"; exit 1; }
           ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --stacktrace
           SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           BT="$SDK/build-tools/36.0.0"
           APK=app/build/outputs/apk/release/app-release.apk
-          "$BT/apksigner" verify --verbose --print-certs "$APK" | tee ../facts/verify-hc1.txt
-          "$BT/aapt2" dump badging "$APK" | tee ../facts/badging-hc1.txt
+          "$BT/aapt2" dump badging "$APK" | grep "^package:" | tee ../facts/badging-hc1-package.txt
+          grep -q "^package: name='in.portlabs.pulse.hc1'" ../facts/badging-hc1-package.txt || { echo "the second APK still carries the original applicationId"; exit 1; }
+          "$BT/apksigner" sign \
+            --ks ../keystore/pulse-release.jks --ks-key-alias pulse \
+            --ks-pass "pass:${PULSE_STORE_PASSWORD:-pulse-release-keystore}" \
+            --key-pass "pass:${PULSE_KEY_PASSWORD:-pulse-release-keystore}" \
+            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+            --out ../facts/pulse-in-portlabs-pulse-hc1.apk "$APK"
+          "$BT/apksigner" verify --verbose --print-certs ../facts/pulse-in-portlabs-pulse-hc1.apk | tee ../facts/verify-hc1.txt
+          "$BT/aapt2" dump badging ../facts/pulse-in-portlabs-pulse-hc1.apk | tee ../facts/badging-hc1.txt
           grep -E "package:|sdkVersion|targetSdkVersion|native-code" ../facts/badging-hc1.txt
-          cp "$APK" ../facts/pulse-in-portlabs-pulse-hc1.apk
+          test "$(sha256sum ../facts/pulse-in-portlabs-pulse.apk | cut -d" " -f1)" != "$(sha256sum ../facts/pulse-in-portlabs-pulse-hc1.apk | cut -d" " -f1)" || { echo "the two APKs are the same file"; exit 1; }
+
+      - name: Neither APK is a split, and both say what they are
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          BT="$SDK/build-tools/36.0.0"
+          for A in facts/pulse-in-portlabs-pulse.apk facts/pulse-in-portlabs-pulse-hc1.apk; do
+            echo "== $A"
+            "$BT/aapt2" dump badging "$A" | grep -E "^package:"
+            unzip -l "$A" | grep -E "\.apk$|split" || echo "no split entries"
+            "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$A" | grep -iE "isFeatureSplit|requiredSplitTypes|splitTypes|splitName" || echo "no split attributes"
+            "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$A" | grep -A3 "E: uses-sdk"
+          done
 
       - uses: actions/upload-artifact@v4
         with:
@@ -120,10 +152,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="apk-${GITHUB_RUN_NUMBER}"
+          # The emulator workflow fetches a release asset named app-release.apk, so publish that name too.
+          cp facts/pulse-in-portlabs-pulse.apk facts/app-release.apk
           gh release create "$TAG" \
             facts/pulse-in-portlabs-pulse.apk \
             facts/pulse-in-portlabs-pulse-hc1.apk \
+            facts/app-release.apk \
             --title "Pulse APK $TAG" \
-            --notes "Two builds of ${GITHUB_SHA}, arm64 only, signed with the committed keystore. pulse-in-portlabs-pulse.apk is in.portlabs.pulse; pulse-in-portlabs-pulse-hc1.apk is the same code as in.portlabs.pulse.hc1. Signature verification and badging are in the run log." \
+            --notes "Two builds of ${GITHUB_SHA}, arm64 only, re-signed with apksigner using the committed keystore and signature schemes v1, v2 and v3. pulse-in-portlabs-pulse.apk is in.portlabs.pulse; pulse-in-portlabs-pulse-hc1.apk is the same code as in.portlabs.pulse.hc1, so it installs as a separate app. app-release.apk is the same file as pulse-in-portlabs-pulse.apk. apksigner verify and aapt2 badging output is in the run log." \
             --target "${GITHUB_SHA}"
           echo "asset: https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/app-release.apk" >> "$GITHUB_STEP_SUMMARY"
