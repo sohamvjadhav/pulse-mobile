@@ -50,3 +50,17 @@ not yet cover, which is how the port moves block by block instead of in one leap
 Android Blood library exports `scoreJson`; the Expo module now exposes it through `PulseEngine`. The app build is being
 verified, but no Android device/emulator is attached, so a real native call and the `[engine] ... servedBy=blood` log
 remain unverified.
+
+## The wiring decision: `scoreJson`, not `dayJson`
+
+The adapter calls `scoreJson(fixture)` on the native module. It does not call `dayJson` and score the result here.
+
+`dayJson(steps, sleepMinutes)` answers `{"steps":N,"sleepMinutes":N,"sleepHours":H}`. It reshapes two numbers and
+carries no scoring, so an adapter wired to it would leave all seven values in `score.ts` and make the port a reshape
+with a Blood label on it. `scoreJson` crosses once with the whole fixture and comes back with the rows the engine
+scored, which is what the port is for. It is also the export the native screen already calls
+(`PulseActivity.read` → `HealthBridge.scoreJson`), so the app and this adapter are served by one code path rather
+than two that have to be kept in step.
+
+`dayJson` stays on the module surface as a shape check: it proves a crossing carries strings and numbers without
+going through the scorer. Nothing in the app reads it, and it is not a scoring path.
