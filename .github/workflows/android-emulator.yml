@@ -77,8 +77,7 @@ jobs:
             cat out/packages.txt
             echo "== clear log and launch"
             adb logcat -c || true
-            COMPONENT="${{ inputs.activity }}"
-            adb shell am start -W -n "$COMPONENT" > out/start.txt 2>&1 || true
+            adb shell am start -W -n "${{ inputs.activity }}" > out/start.txt 2>&1 || true
             cat out/start.txt
             sleep 12
             adb exec-out screencap -p > out/screen-12s.png 2>/dev/null || true
@@ -86,10 +85,10 @@ jobs:
             adb shell dumpsys activity activities | grep -E "ResumedActivity|topResumedActivity" > out/resumed.txt 2>&1 || true
             sleep 12
             echo "== still running?"
-            # The package id is the part of the component before the slash, so this works for any applicationId.
-            PACKAGE="${COMPONENT%%/*}"
-            echo "package: $PACKAGE"
-            adb shell pidof "$PACKAGE" > out/pid.txt 2>&1 || true
+            # The package id is the part of the component before the slash, so this works for any applicationId. The
+            # emulator action runs each line in its own shell, so nothing carries over in a variable.
+            echo "package: $(echo "${{ inputs.activity }}" | cut -d/ -f1)"
+            adb shell pidof "$(echo "${{ inputs.activity }}" | cut -d/ -f1)" > out/pid.txt 2>&1 || true
             cat out/pid.txt
             adb exec-out screencap -p > out/screen-24s.png 2>/dev/null || true
             echo "== logcat"
