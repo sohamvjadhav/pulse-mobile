@@ -29,6 +29,10 @@
 #include <android/input.h>
 #include <android/keycodes.h>
 #include <android/log.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <signal.h>
+#include <unistd.h>
 #include <android/looper.h>
 #include <android/native_activity.h>
 #include <android/native_window.h>
@@ -2488,6 +2492,90 @@ static void blood_android_on_configuration_changed(ANativeActivity *activity) {
     (void)blood_android_unpin(host);
 }
 
+// --- crash surfacing ---------------------------------------------------------------------------------------------
+//
+// A native fault (a driver fault inside the Vulkan surface, an abort in the runtime) ends the process without any Java
+// catch being able to see it, and from the outside that is just "it opens and closes". This handler writes one line
+// naming the signal to a file in the app's own storage before the process dies, so the next launch can show it.
+// Everything here is async-signal-safe on purpose: no malloc, no printf, no locks.
+static char blood_crash_path[192];
+
+static void blood_crash_append(const char *text) {
+    int fd = open(blood_crash_path, O_WRONLY | O_CREAT | O_APPEND, 0600);
+    if (fd < 0) return;
+    size_t len = 0;
+    while (text[len] != '\0') len++;
+    ssize_t ignored = write(fd, text, len);
+    (void)ignored;
+    close(fd);
+}
+
+static void blood_crash_number(char *out, int value) {
+    char digits[12];
+    int count = 0;
+    if (value < 0) value = 0;
+    do {
+        digits[count++] = (char)('0' + (value % 10));
+        value /= 10;
+    } while (value > 0 && count < 11);
+    int i = 0;
+    while (count > 0) out[i++] = digits[--count];
+    out[i] = '\0';
+}
+
+static void blood_crash_handler(int sig, siginfo_t *info, void *context) {
+    (void)context;
+    const char *name = "signal";
+    switch (sig) {
+        case SIGSEGV: name = "SIGSEGV (segmentation fault)"; break;
+        case SIGABRT: name = "SIGABRT (aborted)"; break;
+        case SIGBUS: name = "SIGBUS (bus error)"; break;
+        case SIGILL: name = "SIGILL (illegal instruction)"; break;
+        case SIGFPE: name = "SIGFPE (arithmetic fault)"; break;
+        default: break;
+    }
+    blood_crash_append("native fault: ");
+    blood_crash_append(name);
+    blood_crash_append("\n");
+    if (info != NULL && sig == SIGSEGV) {
+        char num[12];
+        blood_crash_append("fault address: ");
+        blood_crash_number(num, (int)(intptr_t)info->si_addr);
+        blood_crash_append(num);
+        blood_crash_append("\n");
+    }
+    // Restore the default action and re-raise so the platform still writes its own tombstone.
+    signal(sig, SIG_DFL);
+    raise(sig);
+}
+
+static void blood_install_crash_handlers(ANativeActivity *activity) {
+    if (activity == NULL || activity->internalDataPath == NULL) return;
+    const char *suffix = "/native_crash.log";
+    size_t i = 0;
+    while (activity->internalDataPath[i] != '\0' && i < sizeof(blood_crash_path) - 32) {
+        blood_crash_path[i] = activity->internalDataPath[i];
+        i++;
+    }
+    size_t j = 0;
+    while (suffix[j] != '\0') {
+        blood_crash_path[i + j] = suffix[j];
+        j++;
+    }
+    blood_crash_path[i + j] = '\0';
+
+    struct sigaction action;
+    memset(&action, 0, sizeof(action));
+    action.sa_sigaction = blood_crash_handler;
+    action.sa_flags = SA_SIGINFO | SA_ONSTACK;
+    sigemptyset(&action.sa_mask);
+    sigaction(SIGSEGV, &action, NULL);
+    sigaction(SIGABRT, &action, NULL);
+    sigaction(SIGBUS, &action, NULL);
+    sigaction(SIGILL, &action, NULL);
+    sigaction(SIGFPE, &action, NULL);
+}
+
 static void blood_android_on_low_memory(ANativeActivity *activity) {
     (void)activity;
 }
@@ -2495,6 +2583,8 @@ static void blood_android_on_low_memory(ANativeActivity *activity) {
 BLOOD_ANDROID_EXPORT void ANativeActivity_onCreate(
     ANativeActivity *activity, void *saved_state, size_t saved_state_size) {
     if (activity == NULL || activity->callbacks == NULL) return;
+
+    blood_install_crash_handlers(activity);
 
     BloodAndroidHost *host = (BloodAndroidHost *)calloc(1, sizeof(*host));
     if (host == NULL) {

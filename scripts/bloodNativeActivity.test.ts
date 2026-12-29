@@ -5,7 +5,7 @@ const require = createRequire(import.meta.url);
 const { upsertBloodActivity, upsertRationaleActivity, makeLauncher, stripReactNativeStartup, appendGradleBuild, ACTION_NAME } = require("../plugins/withBloodNativeActivity.js");
 
 describe("Blood native activity config", () => {
-  it("registers a mod that stops React Native from starting", () => {
+  it("registers a mod that stops React Native from starting and installs the crash guard", () => {
     const config = { mods: {} };
     const result = stripReactNativeStartup(config);
     expect(typeof result.mods.android?.dangerous).toBe("function");

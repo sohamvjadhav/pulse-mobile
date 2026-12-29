@@ -41,6 +41,17 @@ class PulseActivity : NativeActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     var step = "start"
     try {
+      // The very first frame is plain Android text, so a phone that dies later still showed something.
+      step = "first frame"
+      trace(step)
+      setContentView(startingPage("Pulse is starting"))
+      step = "previous crash"
+      trace(step)
+      val crashed = lastCrashText()
+      if (crashed != null) {
+        setContentView(startingPage(crashed))
+        return
+      }
       step = "health connect read"
       trace(step)
       writeRows()
@@ -106,6 +117,49 @@ class PulseActivity : NativeActivity() {
       File(filesDir, TRACE_FILE).appendText("$step\n")
     } catch (t: Throwable) {
       // A missing trace must not be the reason the app dies.
+    }
+  }
+
+  /** Plain scrolling text, built with nothing but the framework, so it renders even when everything else does not. */
+  private fun startingPage(body: String): android.view.View {
+    val text = android.widget.TextView(this).apply {
+      this.text = body
+      setTextColor(android.graphics.Color.WHITE)
+      textSize = 15f
+      setPadding(44, 120, 44, 44)
+      setTextIsSelectable(true)
+    }
+    return android.widget.ScrollView(this).apply {
+      addView(text)
+      setBackgroundColor(android.graphics.Color.rgb(19, 25, 29))
+    }
+  }
+
+  /**
+   * The text of the last run's crash, Java or native, or null when the last run ended cleanly.
+   *
+   * This is the whole point of the guard: a close with nothing on screen becomes a page of text on the next launch,
+   * which is something he can photograph or copy instead of describing.
+   */
+  private fun lastCrashText(): String? {
+    val java = try {
+      val file = File(filesDir, CrashGuard.CRASH_FILE)
+      if (file.isFile) file.readText() else null
+    } catch (t: Throwable) {
+      null
+    }
+    val native = try {
+      val file = File(filesDir, NATIVE_CRASH_FILE)
+      if (file.isFile) file.readText() else null
+    } catch (t: Throwable) {
+      null
+    }
+    if (java == null && native == null) return null
+    return buildString {
+      append("Pulse closed on the last run. This is what it recorded.\n\n")
+      if (java != null) append("Java exception:\n").append(java).append("\n")
+      if (native != null) append("Native fault:\n").append(native).append("\n")
+      append("\nSend this text on. It names the failure, so the next build can fix it.")
     }
   }
 
@@ -326,6 +380,9 @@ class PulseActivity : NativeActivity() {
 
     /** How far the last startup got, one line per step. */
     const val TRACE_FILE = "pulse_startup.log"
+
+    /** Where the native crash handler writes, next to the Java crash log. */
+    const val NATIVE_CRASH_FILE = "native_crash.log"
 
     /** The code the permission request answers on. */
     const val REQUEST_CODE = 4711

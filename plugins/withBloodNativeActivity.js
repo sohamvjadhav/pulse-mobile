@@ -40,12 +40,18 @@ function stripReactNativeStartup(config) {
       const file = findByName(root, "MainApplication.kt") || findByName(root, "MainApplication.java");
       if (!file) return c;
       const before = fs.readFileSync(file, "utf8");
-      const after = before
+      let after = before
         .replace(
           /^[ \t]*loadReactNative\(this\)[ \t]*$/m,
           "    // Pulse draws its screens in Blood: React Native is never started, so nothing native or JS runs here.",
         )
         .replace(/^[ \t]*ApplicationLifecycleDispatcher\.onApplicationCreate\(this\)[ \t]*\n/m, "");
+      // The crash guard goes in first, before anything else the application does, so an exception thrown by the rest
+      // of onCreate is recorded and can be shown on the next launch instead of closing with nothing on screen.
+      after = after.replace(
+        /(override fun onCreate\(\) \{\n)/,
+        "$1    app.pulse.hc.CrashGuard.install(this)\n",
+      );
       if (after !== before) fs.writeFileSync(file, after);
       return c;
     },
