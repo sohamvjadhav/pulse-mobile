@@ -78,10 +78,39 @@ jobs:
           ls -l "$APK"
           unzip -l "$APK" | grep -E "lib/arm64-v8a/libhcv.so" || { echo "APK has no libhcv.so"; exit 1; }
 
+
+      - name: Verify the signature and dump the manifest facts
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          BT="$SDK/build-tools/36.0.0"
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          mkdir -p facts
+          "$BT/apksigner" verify --verbose --print-certs "$APK" | tee facts/verify-default.txt
+          "$BT/aapt2" dump badging "$APK" | tee facts/badging-default.txt
+          grep -E "package:|sdkVersion|targetSdkVersion|native-code" facts/badging-default.txt
+          cp "$APK" facts/pulse-in-portlabs-pulse.apk
+
+      - name: Build the same code under a fresh applicationId
+        working-directory: android
+        run: |
+          # A second id installs as a separate app, which takes any leftover package state on the phone out of the picture.
+          sed -i 's/applicationId "in.portlabs.pulse"/applicationId "in.portlabs.pulse.hc1"/' app/build.gradle
+          grep -n 'applicationId' app/build.gradle
+          ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --stacktrace
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          BT="$SDK/build-tools/36.0.0"
+          APK=app/build/outputs/apk/release/app-release.apk
+          "$BT/apksigner" verify --verbose --print-certs "$APK" | tee ../facts/verify-hc1.txt
+          "$BT/aapt2" dump badging "$APK" | tee ../facts/badging-hc1.txt
+          grep -E "package:|sdkVersion|targetSdkVersion|native-code" ../facts/badging-hc1.txt
+          cp "$APK" ../facts/pulse-in-portlabs-pulse-hc1.apk
+
       - uses: actions/upload-artifact@v4
         with:
           name: pulse-release-apk
-          path: android/app/build/outputs/apk/release/app-release.apk
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            facts/
           if-no-files-found: error
 
       # The artifact needs a signed-in download; a release asset on a public repo is a plain URL, which is how the
@@ -92,8 +121,9 @@ jobs:
         run: |
           TAG="apk-${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" \
-            android/app/build/outputs/apk/release/app-release.apk \
+            facts/pulse-in-portlabs-pulse.apk \
+            facts/pulse-in-portlabs-pulse-hc1.apk \
             --title "Pulse APK $TAG" \
-            --notes "Debug-signed release build of ${GITHUB_SHA}, arm64 only. Installs without Metro." \
+            --notes "Two builds of ${GITHUB_SHA}, arm64 only, signed with the committed keystore. pulse-in-portlabs-pulse.apk is in.portlabs.pulse; pulse-in-portlabs-pulse-hc1.apk is the same code as in.portlabs.pulse.hc1. Signature verification and badging are in the run log." \
             --target "${GITHUB_SHA}"
           echo "asset: https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/app-release.apk" >> "$GITHUB_STEP_SUMMARY"
