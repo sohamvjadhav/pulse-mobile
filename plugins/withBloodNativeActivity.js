@@ -6,6 +6,8 @@ const GRADLE_MARKER = "// pulse:blood-native-activity";
 // PulseActivity is a NativeActivity subclass in modules/pulse-engine: it reads Health Connect and scores through the
 // Blood engine before the native surface opens, then hands the frame to libpulse_blood.so.
 const ACTIVITY_NAME = "app.pulse.hc.PulseActivity";
+const RATIONALE_NAME = "app.pulse.hc.PermissionsRationaleActivity";
+const RATIONALE_ACTION = "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE";
 const LIBRARY_NAME = "pulse_blood";
 const ACTION_NAME = "in.portlabs.pulse.OPEN_BLOOD";
 const MAIN_ACTION = "android.intent.action.MAIN";
@@ -68,6 +70,20 @@ function findByName(root, name) {
     }
   }
   return null;
+}
+
+/** Health Connect opens this when someone asks why the app wants their data. Without it the permission screen is bare. */
+function upsertRationaleActivity(manifest) {
+  const application = manifest.manifest?.application?.[0];
+  if (!application) throw new Error("[withBloodNativeActivity] Android application is missing");
+  const activities = application.activity ?? (application.activity = []);
+  const existing = activities.find((item) => item.$?.["android:name"] === RATIONALE_NAME);
+  if (existing) return manifest;
+  activities.push({
+    $: { "android:name": RATIONALE_NAME, "android:exported": "true", "android:theme": "@android:style/Theme.NoTitleBar" },
+    "intent-filter": [{ action: [{ $: { "android:name": RATIONALE_ACTION } }] }],
+  });
+  return manifest;
 }
 
 function makeLauncher(manifest) {
@@ -184,6 +200,7 @@ module.exports = function withBloodNativeActivity(config, options = {}) {
   const ndkVersion = options.ndkVersion ?? "29.0.14206865";
   config = withAndroidManifest(config, (mod) => {
     upsertBloodActivity(mod.modResults);
+    upsertRationaleActivity(mod.modResults);
     if (options.launcher ?? true) makeLauncher(mod.modResults);
     return mod;
   });
@@ -199,6 +216,7 @@ module.exports = function withBloodNativeActivity(config, options = {}) {
 
 module.exports.upsertBloodActivity = upsertBloodActivity;
 module.exports.makeLauncher = makeLauncher;
+module.exports.upsertRationaleActivity = upsertRationaleActivity;
 module.exports.stripReactNativeStartup = stripReactNativeStartup;
 module.exports.appendGradleBuild = appendGradleBuild;
 module.exports.ACTION_NAME = ACTION_NAME;

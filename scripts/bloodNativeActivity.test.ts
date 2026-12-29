@@ -2,7 +2,7 @@ import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 
 const require = createRequire(import.meta.url);
-const { upsertBloodActivity, makeLauncher, stripReactNativeStartup, appendGradleBuild, ACTION_NAME } = require("../plugins/withBloodNativeActivity.js");
+const { upsertBloodActivity, upsertRationaleActivity, makeLauncher, stripReactNativeStartup, appendGradleBuild, ACTION_NAME } = require("../plugins/withBloodNativeActivity.js");
 
 describe("Blood native activity config", () => {
   it("registers a mod that stops React Native from starting", () => {
@@ -18,9 +18,11 @@ describe("Blood native activity config", () => {
     };
     const manifest = { manifest: { application: [{ activity: [launcher] }] } };
     upsertBloodActivity(manifest);
+    upsertRationaleActivity(manifest);
     makeLauncher(manifest);
     const once = JSON.stringify(manifest);
     upsertBloodActivity(manifest);
+    upsertRationaleActivity(manifest);
     makeLauncher(manifest);
     expect(JSON.stringify(manifest)).toBe(once);
 

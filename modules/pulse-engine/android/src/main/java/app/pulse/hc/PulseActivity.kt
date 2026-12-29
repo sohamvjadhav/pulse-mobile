@@ -48,10 +48,51 @@ class PulseActivity : NativeActivity() {
       trace(step)
       super.onCreate(savedInstanceState)
       trace("native surface open")
+      askForHealthPermissions()
     } catch (t: Throwable) {
       trace("failed at $step: ${t.javaClass.name}: ${t.message}")
       showFailure(step, t)
     }
+  }
+
+  /**
+   * Asks Health Connect for the reads the engine needs, once the surface is up.
+   *
+   * Without this the app can only ever draw the honest empty page: the read path returns "permission missing" forever,
+   * because nothing else in the app ever asks. The request goes out after the surface opens so the dialog has a resumed
+   * activity to sit on, and a granted answer writes the rows again and restarts the screen so it draws them.
+   */
+  private fun askForHealthPermissions() {
+    try {
+      if (hasAllPermissions()) return
+      requestPermissions(PERMISSIONS.toTypedArray(), REQUEST_CODE)
+      trace("asked for health permissions")
+    } catch (t: Throwable) {
+      trace("permission request failed: ${t.javaClass.name}: ${t.message}")
+    }
+  }
+
+  override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    if (requestCode != REQUEST_CODE) return
+    try {
+      val granted = grantResults.count { it == android.content.pm.PackageManager.PERMISSION_GRANTED }
+      trace("permission result: $granted of ${grantResults.size} granted")
+      writeRows()
+      // The Blood screen reads the rows once, when its surface opens, so a restart is what makes it draw them.
+      if (granted == grantResults.size && grantResults.isNotEmpty()) recreate()
+    } catch (t: Throwable) {
+      trace("after permissions: ${t.javaClass.name}: ${t.message}")
+    }
+  }
+
+  /** Whether every read the engine needs is already granted. A failure here reads as "not granted", never as a crash. */
+  private fun hasAllPermissions(): Boolean = try {
+    val client = HealthConnectClient.getOrCreate(this)
+    val granted = runBlocking { client.permissionController.getGrantedPermissions() }
+    PERMISSIONS.all { it in granted }
+  } catch (t: Throwable) {
+    false
   }
 
   /**
@@ -285,6 +326,9 @@ class PulseActivity : NativeActivity() {
 
     /** How far the last startup got, one line per step. */
     const val TRACE_FILE = "pulse_startup.log"
+
+    /** The code the permission request answers on. */
+    const val REQUEST_CODE = 4711
 
     /** The app's own store, which holds the profile the engine's meta comes from. */
     const val DB_NAME = "pulse-store.db"
