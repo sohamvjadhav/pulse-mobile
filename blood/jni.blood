@@ -4,17 +4,18 @@ namespace pulse.jni
 // process's JavaVM from libart, gets a JNIEnv for the calling thread, and calls the platform
 // classes directly. JNI is a C ABI, so Blood calls it as C.
 
-// libart is loaded in every Android app process, so this resolves through the dynamic linker
-// at load time; no dlopen and no dlsym needed.
-extern service Art {
-    fn get_created_vms(@ptr vms: [u64], n: i32, mut count: i32) -> i32 = "JNI_GetCreatedJavaVMs"
+// The JavaVM arrives through JNI_OnLoad, which Android calls when the app loads this library
+// from a Java host. Blood keeps it in a std.hot box, since Blood has no mutable globals.
+
+// Every JNI call is a function pointer taken from a table, so these are @indirect entries.
+extern service Jni {
+    @indirect fn get_env(fp: u64, vm: u64, mut penv: u64, version: i32) -> i32
+    @indirect fn find_class(fp: u64, env: u64, name: std.ffi.CStr) -> u64
 }
 
 pub const JNI_VERSION_1_6: i32 = 0x00010006
 pub const VM_GET_ENV: u64 = 6
 pub const ENV_FIND_CLASS: u64 = 6
-pub const ENV_GET_STATIC_METHOD: u64 = 113
-pub const ENV_CALL_STATIC_OBJECT: u64 = 114
 
 pub fn read_u64(addr: u64) -> u64 needs { std.Unsafe } {
     let p = std.ffi.MutPtr<u64>.from_raw(addr)
@@ -26,11 +27,21 @@ pub fn table_entry(handle: u64, index: u64) -> u64 needs { std.Unsafe } {
     read_u64(table + index * 8u64)
 }
 
-/// The process's JavaVM, or 0 when this is not an Android process.
-pub fn vm() -> u64 needs { Art } {
-    let vms = Vec.filled(1u64, 0u64)
-    let count: i32 = 0
-    let rc = Art.get_created_vms(vms, 1, mut count)
+/// A JNIEnv for the calling thread, from the JavaVM the host hands us, or 0 on failure.
+pub fn env(vm: u64) -> u64 needs { Jni, std.Unsafe } {
+    if vm == 0u64 { return 0u64 }
+    let get_env = table_entry(vm, VM_GET_ENV)
+    if get_env == 0u64 { return 0u64 }
+    let penv: u64 = 0u64
+    let rc = Jni.get_env(get_env, vm, mut penv, JNI_VERSION_1_6)
     if rc != 0 { return 0u64 }
-    vms[0u64]
+    penv
+}
+
+/// Whether `env` can see a class by its JVM name, e.g. "android/app/ActivityThread".
+pub fn has_class(env_handle: u64, name: std.ffi.CStr) -> bool needs { Jni, std.Unsafe } {
+    if env_handle == 0u64 { return false }
+    let find = table_entry(env_handle, ENV_FIND_CLASS)
+    if find == 0u64 { return false }
+    Jni.find_class(find, env_handle, name) != 0u64
 }

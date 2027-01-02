@@ -75,3 +75,10 @@ pub fn android_snapshot(handle: u64, out: [u8]) -> u64 {
 }
 
 pub fn main() {}
+
+/// Probe for the JNI route to Health Connect. Returns how far it got:
+/// 1 a JavaVM, 2 a JNIEnv, 3 android/app/ActivityThread visible, 4 its class reachable.
+@export("pulse_jni_probe")
+pub fn jni_probe() -> i32 {
+    0i32
+}
