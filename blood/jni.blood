@@ -1,0 +1,36 @@
+namespace pulse.jni
+
+// Health Connect is a Java API. This file reaches it with no Java in the app: it takes the
+// process's JavaVM from libart, gets a JNIEnv for the calling thread, and calls the platform
+// classes directly. JNI is a C ABI, so Blood calls it as C.
+
+// libart is loaded in every Android app process, so this resolves through the dynamic linker
+// at load time; no dlopen and no dlsym needed.
+extern service Art {
+    fn get_created_vms(@ptr vms: [u64], n: i32, mut count: i32) -> i32 = "JNI_GetCreatedJavaVMs"
+}
+
+pub const JNI_VERSION_1_6: i32 = 0x00010006
+pub const VM_GET_ENV: u64 = 6
+pub const ENV_FIND_CLASS: u64 = 6
+pub const ENV_GET_STATIC_METHOD: u64 = 113
+pub const ENV_CALL_STATIC_OBJECT: u64 = 114
+
+pub fn read_u64(addr: u64) -> u64 needs { std.Unsafe } {
+    let p = std.ffi.MutPtr<u64>.from_raw(addr)
+    p.read()
+}
+
+pub fn table_entry(handle: u64, index: u64) -> u64 needs { std.Unsafe } {
+    let table = read_u64(handle)
+    read_u64(table + index * 8u64)
+}
+
+/// The process's JavaVM, or 0 when this is not an Android process.
+pub fn vm() -> u64 needs { Art } {
+    let vms = Vec.filled(1u64, 0u64)
+    let count: i32 = 0
+    let rc = Art.get_created_vms(vms, 1, mut count)
+    if rc != 0 { return 0u64 }
+    vms[0u64]
+}

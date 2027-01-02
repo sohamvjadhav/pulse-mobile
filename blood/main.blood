@@ -1,0 +1,77 @@
+namespace pulse
+
+// The Blood side of the Android ABI in android/AndroidApp.h. The host in
+// android/host/native_activity.c calls these four; the app itself lives behind the
+// handle they hand back.
+
+@derive(Copy, Eq) pub enum Msg { Ping }
+
+pub struct Model {
+    pings: u64 = 0
+}
+
+impl ui.App<Msg> for Model {
+    fn draw(s: Model, mut v: ui.View<Msg>) {
+        let _ = s
+        v.col("root", ui.Box { gap: 8.0 }, |mut v| {
+            v.text("title", "Pulse", ui.StyleId.none())
+        })
+    }
+
+    fn on(mut s: Model, msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match msg {
+            Msg.Ping => s.pings += 1,
+        }
+    }
+}
+
+pub struct Session {
+    pub surface: ui.android.Surface<Msg>
+    pub model: Model
+}
+
+@export("blood_android_open")
+pub fn android_open(snapshot: [u8]) -> u64 {
+    let _ = snapshot
+    let session = Session {
+        surface: ui.android.Surface.new<Msg>(256, ui.tokens.Theme.Dark),
+        model: Model {},
+    }
+    std.hot.try_box_new<Session>(move session) catch { _ => 0 }
+}
+
+@export("blood_android_close")
+pub fn android_close(handle: u64) -> bool {
+    std.hot.try_box_drop<Session>(handle)
+}
+
+@export("blood_android_event")
+pub fn android_event(
+    handle: u64,
+    kind: u32,
+    mods: u32,
+    a: i32,
+    b: i32,
+    now_ns: u64,
+    reduce_motion: bool,
+    text: [u8],
+) -> u32 needs { ui.WindowHost } {
+    let _ = reduce_motion
+    let _ = text
+    let ev = ui.engine.HostEvent { kind: kind, mods: mods, a: a, b: b, t_ns: now_ns }
+    let routed = std.hot.try_with_box_mut<Session, bool>(handle, |mut s| {
+        ui.android.route(mut s.surface.inner.window, mut s.model, ev)
+        ui.android.Surface.frame(mut s.surface, s.model, handle)
+        true
+    })
+    if routed is .Some(_) { 0 } else { 0 }
+}
+
+@export("blood_android_snapshot")
+pub fn android_snapshot(handle: u64, out: [u8]) -> u64 {
+    let _ = handle
+    let _ = out
+    0
+}
+
+pub fn main() {}
